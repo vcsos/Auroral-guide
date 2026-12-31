@@ -1,0 +1,2 @@
+本软件使用 MiSans 字体。字体由小米提供，保留原始文件，仅随 Aurora 站点使用。请勿单独分发。
+许可协议 https://hyperos.mi.com/font/download

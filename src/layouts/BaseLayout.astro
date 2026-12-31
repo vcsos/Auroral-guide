@@ -1,0 +1,65 @@
+---
+import '../styles/style.css';
+import '../styles/pages.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { withBase } from '../utils/paths';
+
+interface Props {
+  title?: string;
+  description?: string;
+  current?: 'home' | 'library' | 'projects' | 'picks' | 'about' | '';
+}
+
+const {
+  title = 'Aurora · 生存与认知',
+  description = '我是 Aurora，写 Java 后端，也在做 AI 面试助手「知链睿答」。',
+  current = '',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FDFDFB" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('a2-night') === 'true') {
+          document.documentElement.classList.add('night');
+          document.querySelector('meta[name=theme-color]').content = '#101821';
+        }
+      } catch {}
+    </script>
+    <meta name="description" content={description} />
+    <meta
+      name="font-credits"
+      content="默认 Noto Sans SC，可选 Noto Serif SC、MiSans。补充字形来自思源黑体，代码使用 JetBrains Mono。"
+    />
+    <link rel="icon" href={withBase('/assets/mark.svg')} />
+    <!-- BEGIN generated font preloads -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={withBase('/assets/fonts/subsets/sans-latin.b388ee10f024.woff2')} />
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={withBase('/assets/fonts/subsets/sans-home.5f3789bff844.woff2')} />
+    <!-- END generated font preloads -->
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body data-base={import.meta.env.BASE_URL}>
+    <a class="skip" href="#main">跳至内容</a>
+    <Header current={current} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer current={current} />
+    <div class="feedback" role="status" aria-live="polite"></div>
+    <div class="visually-hidden" id="sr-status" role="status" aria-live="polite" aria-atomic="true"></div>
+    <dialog id="site-dialog" aria-labelledby="modal-title" data-current={current}></dialog>
+    <script>
+      import { initGlobalShell } from '../scripts/theme';
+      import { initGlobalDialogs } from '../scripts/finder';
+      initGlobalShell();
+      initGlobalDialogs();
+    </script>
+  </body>
+</html>

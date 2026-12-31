@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../utils/paths';
+import { ic } from '../utils/icons';
+---
+
+<BaseLayout title="404 · Aurora" current="">
+  <div class="missing">
+    <h1>404<span class="visually-hidden"> 找不到页面</span></h1>
+    <div class="blank">
+      <div class="orbit">
+        <img src={withBase('/assets/mark.svg')} width="52" height="52" alt="" />
+      </div>
+      <p>没有找到这个页面，链接可能已失效。</p>
+    </div>
+    <div>
+      <a class="link" href={withBase('/')}>返回首页<Fragment set:html={ic('right', 16)} /></a>
+      <a class="link" href={withBase('/notes')}>浏览技术笔记<Fragment set:html={ic('right', 16)} /></a>
+    </div>
+  </div>
+</BaseLayout>

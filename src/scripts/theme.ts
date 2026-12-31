@@ -1,0 +1,108 @@
+import { ic } from '../utils/icons';
+import { readStore, saveStore, hydrateNoteRows, toggleBookmarkById, restoreModalFocus } from './storage';
+
+export function isNightMode(): boolean {
+  return document.documentElement.classList.contains('night') || readStore('night') === 'true';
+}
+
+export function applyTheme(dark: boolean): void {
+  document.documentElement.classList.toggle('night', dark);
+  document.body?.classList.toggle('night', dark);
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta && document.body) {
+    meta.content = getComputedStyle(document.body).getPropertyValue('--nav').trim() || (dark ? '#101821' : '#FDFDFB');
+  }
+  const btn = document.querySelector<HTMLButtonElement>('[data-do="night"]');
+  if (btn) {
+    const label = dark ? '切换到浅色' : '切换到深色';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.innerHTML = ic(dark ? 'sun' : 'moon', 20);
+  }
+  const menuTheme = document.querySelector<HTMLButtonElement>('[data-do="menu-theme"]');
+  if (menuTheme) {
+    menuTheme.textContent = dark ? '切换到浅色' : '切换到深色';
+  }
+  window.dispatchEvent(new CustomEvent('aurora:theme-changed', { detail: { dark } }));
+}
+
+export function toggleTheme(): boolean {
+  const next = !isNightMode();
+  saveStore('night', String(next));
+  applyTheme(next);
+  return next;
+}
+
+export function initGlobalShell(): void {
+  // Sync initial night class onto body & button icons
+  applyTheme(readStore('night') === 'true');
+  hydrateNoteRows();
+
+  // Sync platform shortcut key hint (⌘ K on Mac, Ctrl K elsewhere)
+  if (navigator.platform.includes('Mac')) {
+    for (const kbd of document.querySelectorAll<HTMLElement>('.searchbar kbd')) {
+      kbd.textContent = '⌘ K';
+    }
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog#site-dialog');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (dialog) {
+    dialog.addEventListener('close', () => {
+      const leaving = !!dialog.dataset.leaving;
+      delete dialog.dataset.leaving;
+      dialog.classList.remove('finder', 'viewer', 'single', 'qr-modal', 'share-modal');
+      delete dialog.dataset.image;
+      dialog.replaceChildren();
+      restoreModalFocus(leaving);
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const target = e.target as HTMLElement;
+    if (!target) return;
+
+    // Backdrop click on dialog
+    if (dialog && (target === dialog || target.matches('.viewer .viewport'))) {
+      dialog.close();
+      return;
+    }
+
+    // Skip link focus to main
+    const a = target.closest('a');
+    if (a?.classList.contains('skip')) {
+      e.preventDefault();
+      document.querySelector<HTMLElement>('main#main')?.focus({ preventScroll: true });
+      return;
+    }
+
+    const btn = target.closest<HTMLButtonElement>('button[data-do]');
+    if (!btn) return;
+    const action = btn.dataset.do;
+
+    switch (action) {
+      case 'night':
+        toggleTheme();
+        break;
+      case 'menu-theme':
+        toggleTheme();
+        break;
+      case 'bookmark':
+        if (btn.dataset.id) {
+          toggleBookmarkById(btn.dataset.id, btn.dataset.title || '');
+        }
+        break;
+      case 'dismiss-volatile':
+        btn.closest('.volatile')?.remove();
+        break;
+      case 'close':
+        dialog?.close();
+        break;
+      case 'top':
+        window.dispatchEvent(new CustomEvent('aurora:scroll-top'));
+        window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
+        break;
+    }
+  });
+}

@@ -1,0 +1,26 @@
+{
+  "name": "aiauroral-guide",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/build-search-index.mjs && node scripts/build-fonts.mjs --check && astro build",
+    "build:only": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "astro sync && astro check",
+    "fonts": "node scripts/build-fonts.mjs",
+    "fonts:rebalance": "node scripts/build-fonts.mjs --rebalance",
+    "fonts:check": "node scripts/build-fonts.mjs --check",
+    "search:index": "node scripts/build-search-index.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.16.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

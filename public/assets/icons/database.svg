@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" stroke="#152134" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+<defs><pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="5" fill="#EDF3F8" stroke="none"/><path d="M0 0V5" stroke-width="2.3"/></pattern></defs>
+<g transform="translate(0 77)">
+<path d="M25 0V17A39 13 0 0 0 103 17V0Z" fill="#fff"/>
+<path d="M26 1V17Q29 27 53 29V11Z" fill="url(#h)" stroke="none"/>
+<ellipse cx="64" cy="0" rx="39" ry="13" fill="#fff"/>
+<circle cx="88" cy="17" r="3" fill="#235DA3" stroke="#fff" stroke-width="1.4"/>
+<path d="M66 21L79 20" stroke-width="2"/></g><g transform="translate(0 54)">
+<path d="M25 0V17A39 13 0 0 0 103 17V0Z" fill="#fff"/>
+<path d="M26 1V17Q29 27 53 29V11Z" fill="url(#h)" stroke="none"/>
+<ellipse cx="64" cy="0" rx="39" ry="13" fill="#fff"/>
+<circle cx="88" cy="17" r="3" fill="#235DA3" stroke="#fff" stroke-width="1.4"/>
+<path d="M66 21L79 20" stroke-width="2"/></g><g transform="translate(0 31)">
+<path d="M25 0V17A39 13 0 0 0 103 17V0Z" fill="#fff"/>
+<path d="M26 1V17Q29 27 53 29V11Z" fill="url(#h)" stroke="none"/>
+<ellipse cx="64" cy="0" rx="39" ry="13" fill="#fff"/>
+<circle cx="88" cy="17" r="3" fill="#235DA3" stroke="#fff" stroke-width="1.4"/>
+<path d="M66 21L79 20" stroke-width="2"/></g>
+<ellipse cx="64" cy="31" rx="25" ry="7" stroke-width="1.5"/>
+<ellipse cx="64" cy="31" rx="10" ry="3" fill="#152134"/>
+<path d="M13 32V94M8 32H18M8 94H18M111 54H120M111 77H120" stroke-width="1.6"/>
+</svg>
