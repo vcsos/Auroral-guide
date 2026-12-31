@@ -16,6 +16,11 @@ interface Props {
 }
 
 const { note, chapters, sameShelfNotes, nearbyNotes, allNotesOrder } = Astro.props;
+// Markdown is cached independently of the build's deployment base.
+const articleHtml = (await Astro.slots.render('default')).replace(
+  /(<img\b[^>]*?\ssrc=")(\/assets\/[^"]+)"/g,
+  (_, prefix, src) => prefix + withBase(src) + '"',
+);
 const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
 const [headline, ...subParts] = note.data.title.split('：');
 const subtitle = subParts.join('：');
@@ -171,7 +176,7 @@ const bootPayload = {
         <button class="adopt" data-do="adopt"><Fragment set:html={ic('book', 16)} />从这里继续读</button>
       </div>
 
-      <slot />
+      <Fragment set:html={articleHtml} />
 
       {relatedProject && (
         <a class="related" href={withBase(`/projects/${relatedProject.id}`)}>
