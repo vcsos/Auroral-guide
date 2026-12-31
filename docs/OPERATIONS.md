@@ -1,0 +1,353 @@
+# Aurora 写作与界面修改手册
+
+想做什么，就从对应入口开始。下文的项目相对路径均以 `E:\AIAuroral-guide` 为起点。`E:\Aurora-writing` 是建议新建的 Obsidian 写作库示例，你可以换成自己的目录。
+
+| 任务 | 入口 |
+| --- | --- |
+| 新写一篇能构建的文章 | [1 写第一篇笔记](#1-写第一篇笔记) · [2 识别开头的字段](#2-识别开头的字段) |
+| 在 Obsidian 里写草稿、粘贴截图 | [3 设置 Obsidian](#3-设置-obsidian) |
+| 决定图片存哪里、显示在哪里、怎样压缩和查重 | [4 管理文章图片](#4-管理文章图片) |
+| 换首页文案、改作者资料、加短记或调布局 | [5 逐页找到修改位置](#5-逐页找到修改位置) · [6 常见改法](#6-常见改法) |
+| 预览、发布或查错 | [7 发布前检查](#7-发布前检查) · [8 常见问题](#8-常见问题) |
+
+> **先区分草稿和公开内容。** 当前项目没有 `draft` 或 `published` 筛选。放进 `src/content/notes/` 的 Markdown 可能生成公开页面，放进 `public/` 的文件即使没被页面引用也会随站点发布。私人笔记、原始截图和写作模板请留在写作库里。
+
+## 1 写第一篇笔记
+
+用 `git-history.md` 举例。直接写项目时，在 [src/content/notes/](../src/content/notes/) 新建这个文件。在 Obsidian 写作时，先在写作库的 `notes/` 里完成，定稿后再复制到项目。
+
+保存为 UTF-8 无 BOM，第一行就是 `---`。下面是一篇可以直接构建的示例，复制代码框里的全部内容即可。
+
+````markdown
+---
+title: "Git 历史：如何找回上次修改的线索"
+rawTitle: "查看 Git 提交历史"
+shortTitle: "查看提交历史"
+dir: "tools"
+date: "2026-12-31"
+minutes: 3
+intro: "用两条命令找出最近的三次提交，并缩小到一个文件。"
+---
+
+## 先看最近的提交
+
+在项目根目录打开终端，执行下面的命令。
+
+```bash
+git log -n 3 --oneline
+```
+
+## 再看某个文件
+
+### 只看首页
+
+```bash
+git log -n 3 --oneline -- src/pages/index.astro
+```
+
+如果首页最近没有改动，两条命令显示的提交就可能不同。
+````
+
+1. 发布前把日期、标题和摘要改成真实内容。文件名建议用小写英文、数字和短横线。这里的文章 ID 是 `git-history`，站内路径为 `/notes/git-history`。
+2. 在项目根目录运行 `npm run search:index` 和 `npm run dev`。打开终端给出的地址，在其后访问 `/notes/git-history`。已有开发服务时直接刷新。
+3. 从 `/notes/category/tools` 打开这篇文章。按 Ctrl+K 或 ⌘K 搜索「查看提交历史」，核实能从搜索结果进入正文。遇到新字缺字提示按[第 7 节](#7-发布前检查)处理。
+
+**文件名决定地址，`dir` 决定分类。** 目前请将发布文件平铺在 `src/content/notes/` 下。Astro 的 [内容集合](../src/content.config.ts) 会递归读取 Markdown，但 [搜索脚本](../scripts/build-search-index.mjs) 只读取顶层 `.md` 文件。改名也会改变收藏和进度所用的 ID，已有文章通常只改标题即可。
+
+## 2 识别开头的字段
+
+两道 `---` 中间的内容叫 **YAML frontmatter**，在 Obsidian 里叫「属性」。`title` 等是属性名，`#`、`##` 是正文标题标记。当前博客按 `dir` 分类，没有根据 `tags` 或正文里的 `#标签` 生成标签页。
+
+### 必填字段
+
+| 字段 | 写法示例 | 决定什么 |
+| --- | --- | --- |
+| `title` | `"Git 历史：查看上次修改"` | 列表和阅读页标题。中文全角冒号通常会把后半句排成副标题。 |
+| `rawTitle` | `"查看 Git 提交历史"` | 原题及搜索匹配。没有旧题时可与 `title` 相同。 |
+| `shortTitle` | `"查看提交历史"` | 阅读器左侧、学习路线和部分续读入口里的短名称。 |
+| `dir` | `"tools"` | 只能填 `java`、`ai`、`database`、`tools`，分别对应 Java 后端、AI 应用、数据库与缓存、开发工具。 |
+| `date` | `"2026-12-31"` | 发布日期和最新排序。使用双引号及补零的年月日。未来日期不会自动延迟发布。 |
+| `minutes` | `3` | 预计阅读分钟数，填正整数，手工估算，不带引号或单位。 |
+| `intro` | `"介绍这篇笔记解决的问题。"` | 页面描述、搜索摘要和分享卡备用文案。只写一行。 |
+
+### 可选字段
+
+| 字段 | 默认或示例 | 作用 |
+| --- | --- | --- |
+| `author` | 默认 `"Aurora"` | 署名和搜索作者。 |
+| `license` | 默认 `false` | 设为 `true` 会在文末显示 `CC BY-NC-SA 4.0`。按文章实际授权填写。 |
+| `featuredOrder` | 例如 `2` | 搜索弹窗空查询时的推荐顺序。普通文章省略，精选文章用不重复的正整数。 |
+| `featuredTitle` | `"哪次提交改了首页？"` | 首页精选卡片短标题，省略时回退到 `title`。 |
+| `featuredIntro` | `"从文件路径缩小排查范围。"` | 首页精选描述，也会用作分享卡默认文案。 |
+
+**书写规则**　每个字段独占一行，键名后用半角冒号和空格。文本使用英文双引号，数字和布尔值不加引号。推荐在文本中使用中文引号「」。暂时不要用单引号、多行 YAML、行尾注释或嵌套对象。搜索脚本按行解析，不能完整处理这些格式。可对照 [普通笔记 git.md](../src/content/notes/git.md) 和 [精选笔记 rag-basics.md](../src/content/notes/rag-basics.md)。
+
+### 正文如何变成阅读器
+
+- 页面已生成一级标题，正文直接从 `## 章节名` 开始。`### 小节名` 用于章节内导航。标题顶格写，井号后留空格，尽量用纯文字。
+- 第一个 `##` 对应 `#part0`，第二个对应 `#part1`，第一个章节下的第一个 `###` 是 `#part0-0`。开头先放正文或图片会额外生成「导读」，可能导致目录与实际章节错位。需要导言时明确写 `## 导读`。
+- 插入、删除或移动章节后，检查旧深链与续读位置。文章页的复制章节链接按钮可以取得新地址。`rag-basics` 第 0、9 章还有 [专用插图和旁注](../src/plugins/rehype-aurora-article.mjs)，改顺序要同步检查。
+- 代码用三个反引号包围，首行注明 `java`、`bash`、`sql`、`json` 或 `typescript` 等语言。表格按标准 Markdown 写，阅读器会加横向滚动容器。正文图片单独成段，前后各留一空行。
+- 同篇链接可用 `[再看某个文件](#part1)`。根路径部署时跨篇可用 `[读 Git 入门](/notes/git)`。使用子路径时需核对普通 Markdown 链接，现有布局只自动处理正文里的 `/assets/` 图片。`.astro` 文件中的站内链接统一使用 `withBase()`。
+
+## 3 设置 Obsidian
+
+推荐将**私人写作库与公开工程分开**。这样粘贴的原始截图、未写完的笔记和 Obsidian 配置不会意外进入构建。两个目录之间目前没有自动同步。
+
+```text
+E:\Aurora-writing\                       Obsidian 打开这一层
+├── notes\git-history.md                 可编辑原稿
+├── templates\aurora-note.md             文章模板
+└── assets\
+    ├── inbox\git-log.png                粘贴后重命名的原始截图
+    └── articles\git-history\git-log.webp  准备发布的图片
+
+E:\AIAuroral-guide\                      在这里运行 npm 命令
+├── src\content\notes\git-history.md      发布副本
+└── public\assets\articles\git-history\git-log.webp
+```
+
+### 初次配置
+
+1. 在 Obsidian 选择「打开本地仓库文件夹」或「Open folder as vault」，打开写作库。已有个人库时也可以在库内使用以下目录。参见 [Obsidian 仓库说明](https://obsidian.md/help/vault)。
+2. 创建 `notes`、`templates`、`assets/inbox` 和 `assets/articles`，把仓库中的 [aurora-note.md](./templates/aurora-note.md) 复制进写作库的 `templates`。
+3. 按下表调整设置。选项译名因版本可能略有不同，可对照 [文件与链接设置](https://obsidian.md/help/settings)、[附件](https://obsidian.md/help/attachments) 和 [Markdown 链接](https://obsidian.md/help/links)。
+
+| 在设置中打开 | 选项 | 建议值 |
+| --- | --- | --- |
+| 文件与链接 | 新建笔记的默认位置 | 指定文件夹 `notes` |
+| 文件与链接 | 新附件的默认位置 | 指定文件夹 `assets/inbox`。填写相对库根的目录，不填盘符。 |
+| 文件与链接 | 新链接格式 | 相对文件的路径（Relative path to file） |
+| 文件与链接 | 使用 Wiki 链接 | 关闭，让图片以 `![](...)` 形式插入 |
+| 文件与链接 | 自动更新内部链接 | 开启，在 Obsidian 内重命名或移动图片后检查链接 |
+| 编辑器 | 文档中的属性 | 源码（Source），便于核对双引号和字段类型 |
+| 核心插件 | 模板（Templates） | 启用，在插件设置里把模板文件夹设为 `templates` |
+
+### 日常写作
+
+在 `notes` 新建空白笔记并先改好文件名。光标放在第一行，用 Ctrl+P / ⌘P 打开命令面板，执行「模板：插入模板」，选择 `aurora-note`。模板中的 `{{title}}` 会取当前笔记名，`{{date:YYYY-MM-DD}}` 会填当天日期。把三个标题字段改成读者看到的中文，检查分类和分钟数。详细规则见 [Obsidian 模板](https://obsidian.md/help/Plugins/Templates) 和 [属性](https://obsidian.md/help/properties)。
+
+已有博客文章也可反向取回写作库。把 Markdown 复制到 `notes/`，把所引用的 `public/assets/articles/` 子目录按原结构复制到库的 `assets/articles/`，再把原稿图片路径开头的 `/assets/articles/` 改为 `../assets/articles/`。保留原大小写，尤其是已有的 `Tools` 等目录。
+
+> 如果只想用 Obsidian 改已有文章的文字，可直接把 `src/content/notes/` 作为库打开。这个目录中的所有文章都可能发布。不要在这里放模板或私人草稿。站点图片在库外，需在本地网站预览，提交时也要排除 Obsidian 生成的本地配置。
+
+## 4 管理文章图片
+
+### 同一张图的三种路径
+
+以 `git-history.md` 中的终端截图为例。每篇文章使用自己的图片目录，文件名采用简短的英文小写和短横线，便于移动、查重和在不同系统上部署。已有中文文件名可以保留。
+
+| 用在哪 | 路径 |
+| --- | --- |
+| 写作库 `notes/git-history.md` 中的路径 | `../assets/articles/git-history/git-log.webp` |
+| 项目中实际存放的文件 | `public/assets/articles/git-history/git-log.webp` |
+| 项目发布副本 Markdown 中的路径 | `/assets/articles/git-history/git-log.webp` |
+
+`public` 是站点公开文件的根。正文 URL 使用正斜杠，省去 `public`、Windows 盘符和部署前缀。即使将网站部署在 `/aurora/`，正文图片也仍写 `/assets/...`，[阅读布局](../src/layouts/PostLayout.astro) 会补前缀。
+
+### 从粘贴到发布
+
+1. 在 Obsidian 中把光标放在对应段落下方的空行，粘贴截图。检查文件是否落在 `assets/inbox/`，将截图重命名为 `git-log.png`。先裁掉多余边缘，并遮住令牌、账号、邮箱等不应公开的信息。
+2. 生成 `assets/articles/git-history/git-log.webp`。可以用本地图片工具「导出为 WebP」，也可以用下一节的命令。保留原始 PNG。
+3. 把原稿里指向 `inbox` 的临时引用换成 WebP，确认 Obsidian 预览可见。导出为新文件不会自动把旧 PNG 链接换成 WebP。
+4. 将成品图按相同子目录复制进项目的 `public/assets/articles/`。把定稿复制到 `src/content/notes/git-history.md`，仅在发布副本中把图片前缀 `../assets/articles/` 换成 `/assets/articles/`。复查每个替换，避免动到代码示例。
+5. 在开发站单独打开 `/assets/articles/git-history/git-log.webp`，再进正文点开大图。确认配图数量、放大、标题、前后切换和深色下的可读性。
+
+**图片出现在 Markdown 写入的位置**。想把图放在第一段上面，就在第一个 `##` 下、正文前插入。想放在某个步骤后，就紧跟该步骤，前后留空行。当前没有自动封面、首图置顶或 `cover` 字段。
+
+```markdown
+## 先看最近的提交
+
+运行命令后，先对照最上面的三行。
+
+![终端列出了最近三次提交的短哈希和说明](</assets/articles/git-history/git-log.webp> "最近三次提交")
+
+接下来缩小到一个文件。
+```
+
+方括号里写清图片说明了什么，双引号内的短标题用于看图器。要让图注始终可见，在图片下方另起一段写说明。`![[git-log.png]]`、`file:///E:/...`、`/public/assets/...` 均不适合作为发布稿图片地址。可对照仓库里已有的 [Git 图文笔记](../src/content/notes/git.md)。
+
+### 图片优化与查重
+
+[Astro 的 public 图片规则](https://docs.astro.build/en/guides/images/) 是原样复制。本站的 [Markdown 插件](../src/plugins/rehype-aurora-article.mjs) 会为能识别的本地 WebP 读取宽高并设置懒加载、异步解码，[阅读脚本](../src/scripts/reader.ts) 提供看图器。这些处理不会替你压缩原图。
+
+以下是建议起点，可按放大后的文字清晰度调整。当前 29 张文章配图共约 2.8 MiB，最大的约 196 KiB。优先处理新增大图，现有图片可以保留。
+
+| 图片内容 | 处理建议 | 验收方式 |
+| --- | --- | --- |
+| 界面、代码、流程图 | 先裁剪，宽度可从 1600 px 试起。小字和细线优先试无损 WebP。 | 放大后检查中文笔画、数字和箭头。可复制的代码优先用代码块。 |
+| 照片、大幅插图 | 可从宽 1600 px、WebP 质量 82 开始，不放大小图。 | 先争取每张约 100–300 KiB。模糊时提高质量，长图按步骤拆开。 |
+| 二维码、图标 | 二维码优先保留清晰边界和四周留白。分类及项目图标沿用 SVG。 | 二维码替换后实际扫码，图标在深浅模式分别检查。 |
+
+**可选的本地转换命令**　当前工程安装的依赖中可使用 `sharp`。在项目根目录先运行 `node -p "require('sharp').versions.sharp"`。若本机没有这个模块，使用上面的手动导出方法即可。下面的 PowerShell 例子处理单张静态图，输出到写作库，目标已存在时停止，避免覆盖。运行前修改第一行的库路径和具体文件名。
+
+```powershell
+$vault = 'E:\Aurora-writing'
+$sourceImage = Join-Path $vault 'assets\inbox\git-log.png'
+$targetImage = Join-Path $vault 'assets\articles\git-history\git-log.webp'
+
+@'
+const fs = require('node:fs');
+const path = require('node:path');
+const sharp = require('sharp');
+const [src, dest] = process.argv.slice(2);
+
+async function convert() {
+  const { data, info } = await sharp(src)
+    .autoOrient()
+    .resize({ width: 1600, withoutEnlargement: true })
+    .webp({ lossless: true })
+    .toBuffer({ resolveWithObject: true });
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, data, { flag: 'wx' });
+  console.log(info.width, info.height, Math.round(data.length / 1024), 'KiB', dest);
+}
+convert().catch(error => { console.error(error.message); process.exitCode = 1; });
+'@ | node - $sourceImage $targetImage
+```
+
+照片可把 `.webp({ lossless: true })` 改为 `.webp({ quality: 82 })`。无损编码仍可能经过前一步缩放，需要原始像素尺寸时去掉 `.resize(...)`。详见 [Sharp 缩放](https://sharp.pixelplumbing.com/api-resize/) 和 [WebP 参数](https://sharp.pixelplumbing.com/api-output/#webp)。
+
+**只读查重**　以下命令在项目根目录执行，按文件字节内容分组，仅列出重复路径。对原图查重时，将第一行的目录换成写作库内的 `assets\inbox`。
+
+```powershell
+Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
+  Get-FileHash -Algorithm SHA256 |
+  Group-Object Hash |
+  Where-Object Count -gt 1 |
+  ForEach-Object { $_.Group | Select-Object Hash, Path }
+```
+
+没有输出表示未发现字节完全相同的文件。裁剪、缩放或重新编码过的相似图片可能查不出来。相同图片跨文章复用时，可以让多篇 Markdown 指向同一个现有 URL。改名或移动前先全局搜索旧文件名，逐处修改引用并检查旧链接，不要根据查重结果直接批量删除。
+
+## 5 逐页找到修改位置
+
+先运行 `npm run dev`。在编辑器中用 Ctrl+Shift+F 搜索页面上看得见的一小段文字。**文案和列表**先看 [site.ts](../src/data/site.ts) 或 Markdown，**排列和按钮位置**看 `.astro`，**颜色和间距**看 `.css`，**点击后的行为**看 `<script>` 或 `src/scripts/`。
+
+### 全站共用部分
+
+| 修改目标 | 先打开 | 需要同步检查 |
+| --- | --- | --- |
+| 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
+| 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
+| 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 「最近修订」只在首页显示，文案和链接均需手动更新。 |
+| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记与路线，后者管项目、精选标题及关于栏目。 |
+| 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
+| 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
+| 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。 |
+
+### 15 类页面
+
+下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
+
+| 页面与地址 | 页面源码 | 内容和操作入口 |
+| --- | --- | --- |
+| 首页 `/` | [index.astro](../src/pages/index.astro) | `.hero-copy` 改标题与自述，`.hero-links` 改按钮，`.reading-pick` 改默认选读。星云看 [nebula.ts](../src/scripts/nebula.ts)。 |
+| 全部笔记 `/notes` | [notes/index.astro](../src/pages/notes/index.astro) | 搜索、分类、续读和筛选共用 [NotesCatalog.astro](../src/components/NotesCatalog.astro)。 |
+| 分类 `/notes/category/<dir>` | [分类模板](../src/pages/notes/category/%5Bdir%5D.astro) | `SHELVES` 决定路径和分类名，笔记的 `dir` 决定归属。 |
+| 学习路线 `/paths` | [paths.astro](../src/pages/paths.astro) | `TRACKS` 的 `goal`、`desc` 改文案，`ids` 改主线，`optional` 改选读。 |
+| 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮改布局。交互看 [reader.ts](../src/scripts/reader.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
+| 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | `PROJECTS` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
+| 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 正文、耗时条、延迟双删和上一篇/下一篇在模板。面试和权限演示在 [ProjectDemo.astro](../src/components/ProjectDemo.astro)。 |
+| 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | `SOURCE_NOTES` 每项依次为仓库名、显示名、介绍、关联笔记 ID。 |
+| 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | `DEVLOGS` 按数组顺序展示，`tag` 自动生成筛选项。 |
+| 精选推荐 `/picks` | [picks/index.astro](../src/pages/picks/index.astro) | `PICKS_DATA` 改文本、年份、官网和分享链接。图标与窗口预览在 [pick-art.ts](../src/data/pick-art.ts)。 |
+| 使用分享 `/picks/<id>` | [指南模板](../src/pages/picks/%5Bid%5D.astro) | 只有带 `guide` 的条目生成页面。`lead`、`steps`、`tips` 改正文，`related`、`project`、`repo` 改关联。 |
+| 关于 `/about` | [about.astro](../src/pages/about.astro) | 书信、签名和引言在页面。`TOOLBOX` 管工具栈，`PROFILE` 管邮箱、GitHub 与微信二维码。 |
+| 目前工作 `/now` | [now.astro](../src/pages/now.astro) | `NOW_DATA.updated`、`status`、`focus`、`reading`。 |
+| 年度目标 `/goals` | [goals.astro](../src/pages/goals.astro) | `GOALS_DATA.year`、`updated`、`motto`、`items`。状态可用「进行中」「计划中」「已完成」。原序号取自数组位置。 |
+| 缺失页 `/404.html` | [404.astro](../src/pages/404.astro) | 修改提示和返回链接，部署时由静态服务器配置未命中页面。 |
+
+## 6 常见改法
+
+### 修改首页第一屏和精选文章
+
+在 [首页](../src/pages/index.astro) 搜索「生存与认知」，改 `<h1>` 和下方的 `<p>`。如需同步浏览器标签页，改同文件的 `<BaseLayout title=...>`。站点名称还出现在顶部、页脚和分享卡里。首页「选读」可能被本机的继续阅读替代，要看新访客效果可用隐私窗口。
+
+下面以已发布的 `git-history.md` 为例，将它调到首页精选第一位，并保留五篇推荐。
+
+1. 在 [site.ts](../src/data/site.ts) 的 `FEATURED_IDS` 中把 `git-history` 放到首位，将不再推荐的 ID 移出。首页按数组顺序展示，最新列表则按 `date` 倒序取五篇。
+2. 在新文章顶部第二道 `---` **之前**插入下面三行。给其余精选文章调整 `featuredOrder`，移出推荐的文章删除这个字段。搜索弹窗的推荐顺序才能和首页一致。
+
+```yaml
+featuredOrder: 1
+featuredTitle: "哪次提交改了首页？"
+featuredIntro: "从三条提交记录开始，按文件路径定位一次修改。"
+```
+
+3. 运行 `npm run search:index`，刷新首页，对照「精选」和空搜索框里的推荐结果。`FEATURED_IDS` 还参与阅读页的相关笔记选择。
+
+### 加一篇短记或调整路线
+
+复制下面的对象到 `DEVLOGS` 数组中，按日期从新到旧插入。示例链接指向已有文章，可以直接预览。
+
+```ts
+{
+  date: '2026-12-31',
+  tag: '前端与工具',
+  source: '博客维护',
+  title: '修改首页后，怎样只看这个文件的提交？',
+  issue: '整个仓库的提交记录中混有文章和样式改动。',
+  fix: '用 git log -- src/pages/index.astro 查看与首页有关的提交。',
+  link: '/notes/git',
+  label: '回顾 Git 的基本概念',
+},
+```
+
+路线条目使用不带路径和扩展名的 ID，例如 `'git'`。在 `TRACKS` 中找到 `id: 'tools'`，按学习顺序编辑 `ids`。可补充的文章放入 `optional`，不会增加主线总数。若要新增分类，需要同步 [内容字段枚举](../src/content.config.ts)、`ShelfId`、`SHELVES`、搜索脚本的 `SHELF_TITLES` 和对应图标。
+
+### 改项目、推荐和联系方式
+
+- **项目**　`PROJECTS[].question` 是卡片上的问题，`stack` 是简短技术栈，`footStack` 在手记底部，`posts` 是关联笔记 ID。`intro` 和 `detail` 也用于搜索。要增加第三个项目，还需扩展 ID 类型、详情正文分支、演示组件、相邻链接和插图，否则可能套用 UniAuth 的内容。
+- **推荐**　有现成笔记时把 `shareHref` 写成 `'/notes/git'` 这样的站内路径。有独立指南时参照 `spring-ai`，填写 `guide` 并让 `shareHref` 指向 `'/picks/对应id'`。`year` 用数字，`category` 取 `'AI编程'` 或 `'效率开发'`。新工具在 `ICONS` 和 `PREVIEWS` 中使用相同 ID。
+- **联系**　修改 `PROFILE.email` 后验证复制和手动复制弹窗。微信图片默认是 `public/assets/wechat-qr.webp`，换图后检查 [about.astro](../src/pages/about.astro) 中的宽高与替代文字。改 GitHub 账号还需同步 `github`、`githubHandle`、`brandTag`、桌面导航、移动菜单和搜索结果中的仓库前缀。可全局搜索旧账号 `vcsos`。
+
+### 改颜色、字号、宽度和排版
+
+先在浏览器开发者工具里选中元素，临时调整生效的 CSS 变量，确认后再改下表的源文件。涉及全站规范时同步 [DESIGN.md](../DESIGN.md)。
+
+| 需求 | 文件 | 搜索这些变量或选择器 |
+| --- | --- | --- |
+| 主色、底色、文字、通用字号 | [style.css](../src/styles/style.css) | `--blue`、`--bg`、`--ink`、`--fs-body`、`--fs-hero` |
+| 调整顶部高度、留白、最大宽度 | [style.css](../src/styles/style.css) | `--bar`、`--gutter`、`--section-gap`、`--wrap-max`、`--case-max`、`--letter-max` |
+| 首页、分类、项目、推荐、关于页 | [pages.css](../src/styles/pages.css) | `.hero-copy`、`.shelves`、`.project`、`.demo`、`.pick-grid`、`.contact-cards` |
+| 阅读器正文、图片、代码、目录 | [reader.css](../src/styles/reader.css) | `.chapter`、`.plate`、`.illustration`、`.snippet`、`.chapter-list`。图片最大高度变量 `--image-max` 在 `style.css`。 |
+
+例如想减小首页主标题，在 `style.css` 中找到 `:root` 下的 `--fs-hero: 3.5rem`，先试 `3.25rem`，再查同名变量的手机断点。只想改变首页标题与简介的距离时，在 `pages.css` 中找 `.hero-copy` 的 `gap`，不要修改所有页面共用的间距值。
+
+站点浅色看 `:root`，深色看 `:root.night` 和 `body.night`。暖白是阅读器的 `main[data-paper="1"]`。Aa 的个人设置会覆盖部分默认值，调试时先点击「恢复默认设置」。字体生成区和预加载链接由 `npm run fonts` 管理，手工修改会导致下次校验失败。
+
+## 7 发布前检查
+
+首次准备环境请看 [项目说明](../README.md)。在项目根目录逐条执行，遇到错误先处理当前步骤。
+
+```powershell
+Set-Location -LiteralPath 'E:\AIAuroral-guide'
+npm run fonts
+npm run check
+npm run build
+npm run preview
+```
+
+- `fonts` 增量补字。完整构建会自动刷新搜索、只读核验字体、生成 `dist/`。常规更新无需重排字体，也不要改动 MiSans 原件。
+- `preview` 服务启动后，打开终端显示的地址。修改源码后需要重新构建才能在预览服务里看到新版。开发时用 `npm run dev`。
+- [ ] 在首页、分类、搜索和目标文章之间往返，检查标题、摘要、目录与锚点。若改了关联数据，再点开对应的项目、路线或推荐。
+- [ ] 至少检查 1440 px 与 390 px，切换浅色、深色和阅读暖白。测试中文搜索、一次 Esc 关闭弹窗、配图放大、复制代码。
+- [ ] 检查浏览器控制台及网络请求，确认无报错、无资源 404、页面无整体横向滚动。
+- [ ] 在另一个终端运行 `git status --short` 和 `git diff --stat`。确认包含新文章、成品图、改动的索引及必要的字体文件，排除原稿、原图和个人配置。
+- [ ] 部署 `dist/` 的内容。若部署在子路径，用实际前缀构建并验证搜索、图片、导航和正文链接。不要直接双击 HTML 文件验收。
+
+例如，站点地址以 `/aurora/` 开头时，在 `astro.config.mjs` 的 `defineConfig({ ... })` 内、`output` 同级添加 `base: '/aurora'`，然后重新构建。若站点直接使用域名根路径，保持当前配置即可。参见 [Astro 的 base 配置](https://docs.astro.build/en/reference/configuration-reference/#base)。
+
+## 8 常见问题
+
+| 现象 | 先检查 |
+| --- | --- |
+| 构建提示字段类型错误 | 比对第 2 节。日期、分类和标题写字符串，分钟数用正整数，`license` 用布尔值。 |
+| 页面有文章，搜索却找不到 | 确认文件在 `src/content/notes/` 顶层，扩展名为小写 `.md`，文件第一行是 `---`。执行 `npm run search:index`，刷新页面。 |
+| 首页精选和搜索推荐不同 | 分别检查 `FEATURED_IDS` 与各篇 `featuredOrder`，确认没有重复编号或旧 ID。 |
+| Obsidian 显示图片，网页不显示 | 查找残留的 `![[`、`inbox`、本机盘符和 `../assets/`。核对成品是否在 `public/assets/articles/`，再检查扩展名与大小写。 |
+| 手机菜单跟桌面导航不一致 | 同时检查 `Header.astro` 与 `finder.ts` 的 `openMenuModal`。 |
+| 文章锚点跳错 | 检查第一个 `##` 前是否有正文或图片，确认章节从 `part0` 开始。改顺序后更新引用。 |
+| 构建提示字库缺字或清单过期 | 先运行 `npm run fonts`。如果提示缺少源字库，按 README 补齐 `tools/font-sources/`。仍有未覆盖字符时根据报出的文件和码位定位。 |
+| 修改保存后界面没变化 | 检查当前打开的是开发服务还是旧的静态预览，再确认编辑的是 `src/` 中的源文件。 |
