@@ -17,13 +17,6 @@ function readWebpDimensions(filePath) {
   }
 }
 
-function hastText(node) {
-  if (!node) return '';
-  if (node.type === 'text') return node.value || '';
-  if (Array.isArray(node.children)) return node.children.map(hastText).join('');
-  return '';
-}
-
 function ragDiagramNode() {
   const arrowSvg = () => ({
     type: 'element',
@@ -146,7 +139,7 @@ export function auroraShikiTransformer() {
 export function rehypeAuroraArticle() {
   const publicDir = path.resolve(process.cwd(), 'public');
 
-  function transformTree(node, parent) {
+  function transformTree(node) {
     if (!node || typeof node !== 'object') return;
     if (node.type === 'element') {
       if ((node.tagName === 'th' || node.tagName === 'td') && node.properties) {
@@ -181,7 +174,7 @@ export function rehypeAuroraArticle() {
     if (Array.isArray(node.children)) {
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
-        transformTree(child, node);
+        transformTree(child);
         if (child.type === 'element' && child.tagName === 'table') {
           const alreadyWrapped =
             node.type === 'element' &&
@@ -202,7 +195,7 @@ export function rehypeAuroraArticle() {
   }
 
   return (tree, file) => {
-    transformTree(tree, null);
+    transformTree(tree);
 
     const filePath = String(file?.history?.[0] || '').replace(/\\/g, '/');
     const isNote = filePath.includes('/src/content/notes/');

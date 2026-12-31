@@ -1,0 +1,43 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { shelfById } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic } from '../utils/icons';
+
+interface Props {
+  note: CollectionEntry<'notes'>;
+  edited?: boolean;
+  series?: string;
+}
+
+const { note, edited = false, series = '' } = Astro.props;
+const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
+const displayTitle = edited && note.data.featuredTitle ? note.data.featuredTitle : note.data.title;
+const lead = edited && note.data.featuredIntro ? note.data.featuredIntro : '';
+---
+
+<div class="row" data-note-id={note.id}>
+  <a
+    class="post-link"
+    href={withBase(`/notes/${note.id}`)}
+    data-series={series || undefined}
+  >
+    <div>
+      <span class={`tag ${note.data.dir}`}>{shelfTitle}</span>
+      <time>{note.data.date.replaceAll('-', '.')}</time>
+      <span data-status-for={note.id}></span>
+    </div>
+    <b>{displayTitle}</b>
+    {lead && <p class="lead-copy">{lead}</p>}
+  </a>
+  <button
+    class="save-post"
+    data-do="bookmark"
+    data-id={note.id}
+    data-title={note.data.title}
+    aria-pressed="false"
+    title="收藏文章"
+    aria-label={`收藏文章 · ${note.data.title}`}
+    set:html={ic('bookmark', 20)}
+  />
+</div>

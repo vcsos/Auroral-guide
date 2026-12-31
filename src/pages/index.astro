@@ -1,10 +1,173 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SearchBar from '../components/SearchBar.astro';
+import NoteRow from '../components/NoteRow.astro';
+import { SHELVES, PROJECTS, FEATURED_IDS } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic, objectArt } from '../utils/icons';
+
+const allNotes = await getCollection('notes');
+const sorted = [...allNotes].sort((a, b) => b.data.date.localeCompare(a.data.date));
+const latestFive = sorted.slice(0, 5);
+const byId = new Map(allNotes.map(n => [n.id, n]));
+const featuredFive = FEATURED_IDS.map(id => byId.get(id)!).filter(Boolean);
+
+const notesMeta = allNotes.map(n => ({
+  id: n.id,
+  shortTitle: n.data.shortTitle,
+}));
 ---
 
 <BaseLayout title="Aurora · 生存与认知" current="home">
-  <div class="wrap page">
-    <h1>生存与认知</h1>
-    <p>Aurora Astro 骨架已就绪。</p>
+  <section class="horizon" id="hero">
+    <div class="nebula"><canvas aria-hidden="true"></canvas></div>
+    <div class="wrap hero-copy">
+      <h1>生存与认知</h1>
+      <p>我是 Aurora，写 Java 后端，<span>也在做 AI 面试助手「知链睿答」。</span></p>
+      <SearchBar />
+      <div class="hero-links">
+        <a class="primary" href={withBase('/notes')}>读文章 <Fragment set:html={ic('right', 16)} /></a>
+        <a href={withBase('/projects')}>看作品 <Fragment set:html={ic('right', 16)} /></a>
+      </div>
+      <div class="reading-pick" id="home-reading-pick">
+        <span>选读</span>
+        <a class="issue" href={withBase('/notes/rag-basics') + '#part9'}>
+          文档切成多长，才不会把答案切断？ <Fragment set:html={ic('right', 14)} />
+        </a>
+      </div>
+      <div class="motion-ui">
+        <span>拖动旋转</span>
+        <button data-do="motion" title="暂停星云动效" aria-label="暂停星云动效" set:html={ic('pause', 16)} />
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap home-sections">
+    <section id="topics">
+      <div class="head">
+        <h2>笔记分类</h2>
+        <a class="link" href={withBase('/notes')}>全部 {allNotes.length} 篇<Fragment set:html={ic('right', 16)} /></a>
+      </div>
+      <div class="shelves">
+        {SHELVES.map(s => {
+          const count = allNotes.filter(n => n.data.dir === s.id).length;
+          return (
+            <a class={`shelf ${s.id}`} href={withBase(`/notes/category/${s.id}`)}>
+              <div>
+                <h3>{s.title}</h3>
+                <p>{s.hint}</p>
+                <small>{count} 篇文章 <Fragment set:html={ic('right', 15)} /></small>
+              </div>
+              <Fragment set:html={objectArt(s.id)} />
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <div class="columns">
+      <section id="posts">
+        <div class="head">
+          <h2>文章</h2>
+          <div class="tabs">
+            <button data-do="featured" aria-pressed="true">精选</button>
+            <button data-do="latest" aria-pressed="false">最新</button>
+          </div>
+        </div>
+        <div class="rows" data-home-list="featured">
+          {featuredFive.map(n => <NoteRow note={n} edited={true} />)}
+        </div>
+        <div class="rows" data-home-list="latest" hidden>
+          {latestFive.map(n => <NoteRow note={n} edited={false} />)}
+        </div>
+      </section>
+
+      <section id="portfolio">
+        <div class="head">
+          <h2>实战项目</h2>
+          <a class="link" href={withBase('/projects')}>查看项目<Fragment set:html={ic('right', 16)} /></a>
+        </div>
+        <div class="projects">
+          {PROJECTS.map(p => (
+            <a class={`project ${p.id}`} href={withBase(`/projects/${p.id}`)}>
+              <div>
+                <h3>{p.title} <Fragment set:html={ic('arrow', 17)} /></h3>
+                <p>{p.type}</p>
+                <div class="project-question">{p.question}</div>
+                <small>{p.stack}</small>
+              </div>
+              <Fragment set:html={objectArt(p.id)} />
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <a class="road-promo" href={withBase('/opensource')}>
+      <div>
+        <b>开源代码</b>
+        <p>从 Java 集合练习到 LangChain4j，边读代码边翻笔记。</p>
+      </div>
+      <strong>查看仓库 <Fragment set:html={ic('right')} /></strong>
+    </a>
   </div>
+
+  <script type="application/json" id="home-notes-meta" set:html={JSON.stringify(notesMeta)} />
+  <script>
+    import { getCompleted, getReadingMap } from '../scripts/storage';
+    import { esc, withBase } from '../utils/paths';
+    import { ic } from '../utils/icons';
+
+    // Hydrate resume reading pick in-place (CLS = 0)
+    const metaEl = document.getElementById('home-notes-meta');
+    const pickBox = document.getElementById('home-reading-pick');
+    if (metaEl && pickBox) {
+      const notes: { id: string; shortTitle: string }[] = JSON.parse(metaEl.textContent || '[]');
+      const validIds = new Set(notes.map(n => n.id));
+      const completed = getCompleted(validIds);
+      const reading = getReadingMap();
+      const resume = notes
+        .filter(n => reading[n.id]?.progress && !completed.has(n.id))
+        .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
+      if (resume) {
+        const base = document.body.dataset.base || '/';
+        pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${reading[resume.id].part + 1} 节 ${ic('right', 14)}</a>`;
+      }
+    }
+
+    // Featured / Latest tab toggle with history.state persistence
+    const featBox = document.querySelector<HTMLElement>('[data-home-list="featured"]');
+    const lateBox = document.querySelector<HTMLElement>('[data-home-list="latest"]');
+    const featBtn = document.querySelector<HTMLButtonElement>('[data-do="featured"]');
+    const lateBtn = document.querySelector<HTMLButtonElement>('[data-do="latest"]');
+
+    function setRecent(recent: boolean) {
+      if (!featBox || !lateBox || !featBtn || !lateBtn) return;
+      featBox.hidden = recent;
+      lateBox.hidden = !recent;
+      featBtn.setAttribute('aria-pressed', String(!recent));
+      lateBtn.setAttribute('aria-pressed', String(recent));
+    }
+    if (history.state?.recent) setRecent(true);
+
+    document.addEventListener('click', e => {
+      const b = (e.target as HTMLElement)?.closest<HTMLButtonElement>('button[data-do="featured"], button[data-do="latest"]');
+      if (!b) return;
+      const recent = b.dataset.do === 'latest';
+      setRecent(recent);
+      history.replaceState({ ...history.state, recent }, '');
+    });
+
+    // Only load WebGL nebula module when viewport > 600px (zero phone payload)
+    const phoneQuery = matchMedia('(max-width: 600px)');
+    let nebulaLoaded = false;
+    function maybeLoadNebula() {
+      if (nebulaLoaded || phoneQuery.matches) return;
+      nebulaLoaded = true;
+      import('../scripts/nebula').then(m => m.initHomeNebula());
+    }
+    maybeLoadNebula();
+    phoneQuery.addEventListener('change', maybeLoadNebula);
+  </script>
 </BaseLayout>

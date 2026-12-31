@@ -1,0 +1,165 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NotebookHead from './NotebookHead.astro';
+import SearchBar from './SearchBar.astro';
+import NoteRow from './NoteRow.astro';
+import { SHELVES, shelfById, type ShelfId } from '../data/site';
+import { withBase } from '../utils/paths';
+
+interface Props {
+  activeDir?: ShelfId | '';
+}
+
+const { activeDir = '' } = Astro.props;
+const allNotes = await getCollection('notes');
+const sorted = [...allNotes].sort((a, b) => b.data.date.localeCompare(a.data.date));
+const list = activeDir ? sorted.filter(n => n.data.dir === activeDir) : sorted;
+
+const filterItems = [
+  { id: '', title: '全部', count: allNotes.length, href: '/notes' },
+  ...SHELVES.map(s => ({
+    id: s.id,
+    title: s.title,
+    count: allNotes.filter(n => n.data.dir === s.id).length,
+    href: `/notes/category/${s.id}`,
+  })),
+];
+
+// Extract chapter titles per note in current list for the "上次读到" resume banner
+function extractChapterTitles(body: string): string[] {
+  const titles: string[] = [];
+  let inFence = false;
+  let fenceLen = 0;
+  for (const line of (body || '').split(/\r?\n/)) {
+    const fm = line.match(/^(`{3,})/);
+    if (fm) {
+      if (!inFence) { inFence = true; fenceLen = fm[1].length; }
+      else if (fm[1].length >= fenceLen) { inFence = false; fenceLen = 0; }
+      continue;
+    }
+    if (!inFence && line.startsWith('## ')) titles.push(line.slice(3).trim());
+  }
+  return titles.length ? titles : ['导读'];
+}
+
+const resumeCandidates = list.map(n => ({
+  id: n.id,
+  shortTitle: n.data.shortTitle,
+  chapters: extractChapterTitles(n.body || ''),
+}));
+
+const activeShelf = activeDir ? shelfById(activeDir) : undefined;
+const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora` : '技术笔记 · Aurora';
+---
+
+<BaseLayout title={pageTitle} current="library">
+  <div class="narrow page">
+    <NotebookHead isPaths={false} />
+    <SearchBar />
+
+    <div class="filter" role="group" aria-label="笔记分类">
+      {filterItems.map(s => (
+        <a class={activeDir === s.id ? 'picked' : undefined} href={withBase(s.href)}>
+          {s.title} <small>{s.count}</small>
+        </a>
+      ))}
+    </div>
+
+    <div class="last-read" id="library-last-read" hidden></div>
+
+    <div class="study-options" role="group" aria-label="阅读状态">
+      <button data-do="scope" data-value="all" aria-pressed="true">全部文章</button>
+      <button data-do="scope" data-value="open" aria-pressed="false">未读完</button>
+      <button data-do="scope" data-value="done" aria-pressed="false">已读</button>
+    </div>
+
+    <div class="rows" id="library-rows">
+      {list.map(n => <NoteRow note={n} />)}
+    </div>
+
+    <div id="library-empty" hidden>
+      <div class="blank">
+        <div class="orbit">
+          <img src={withBase('/assets/mark.svg')} width="52" height="52" alt="" />
+        </div>
+        <p id="library-empty-text">这个分类暂时没有已读文章。</p>
+      </div>
+      <button class="clear-filter" data-do="scope" data-value="all">清除筛选</button>
+    </div>
+  </div>
+
+  <script type="application/json" id="library-resume-data" set:html={JSON.stringify(resumeCandidates)} />
+  <script>
+    import { announce, getCompleted, getReadingMap } from '../scripts/storage';
+    import { esc, withBase } from '../utils/paths';
+    import { ic } from '../utils/icons';
+
+    const dataEl = document.getElementById('library-resume-data');
+    const lastReadBox = document.getElementById('library-last-read');
+    const candidates: { id: string; shortTitle: string; chapters: string[] }[] = dataEl
+      ? JSON.parse(dataEl.textContent || '[]')
+      : [];
+    const validIds = new Set(candidates.map(c => c.id));
+    const completed = getCompleted(validIds);
+    const reading = getReadingMap();
+
+    // Populate "上次读到" bar if user has an unfinished article in this view
+    if (lastReadBox) {
+      const resume = candidates
+        .filter(n => reading[n.id]?.progress && !completed.has(n.id))
+        .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
+      if (resume) {
+        const base = document.body.dataset.base || '/';
+        const partTitle = resume.chapters[reading[resume.id].part] || resume.chapters[0] || '';
+        lastReadBox.innerHTML = `<a href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">上次读到 · ${esc(resume.shortTitle)} <span class="resume-part"><i>/</i> ${esc(partTitle)} ${ic('right', 15)}</span></a>`;
+        lastReadBox.hidden = false;
+      }
+    }
+
+    // Scope filtering (全部文章 / 未读完 / 已读)
+    const rowsBox = document.getElementById('library-rows');
+    const emptyBox = document.getElementById('library-empty');
+    const emptyText = document.getElementById('library-empty-text');
+    let currentScope = history.state?.scope || 'all';
+
+    function applyScope(scope: string, focusActive = false, shouldAnnounce = false) {
+      currentScope = scope;
+      const doneNow = getCompleted();
+      const rows = [...document.querySelectorAll<HTMLElement>('#library-rows > .row[data-note-id]')];
+      let visibleCount = 0;
+      for (const row of rows) {
+        const id = row.dataset.noteId!;
+        const show = scope === 'all' || doneNow.has(id) === (scope === 'done');
+        row.hidden = !show;
+        if (show) visibleCount++;
+      }
+      // Fix last-of-type bottom border when trailing rows are hidden
+      rows.forEach(r => (r.style.borderBlockEnd = ''));
+      const lastVisible = rows.filter(r => !r.hidden).at(-1);
+      if (lastVisible) lastVisible.style.borderBlockEnd = 'var(--border)';
+
+      if (rowsBox) rowsBox.hidden = visibleCount === 0;
+      if (emptyBox) emptyBox.hidden = visibleCount > 0;
+      if (emptyText) {
+        emptyText.textContent = scope === 'done' ? '这个分类暂时没有已读文章。' : '这个分类已经全部读完了。';
+      }
+      for (const btn of document.querySelectorAll<HTMLButtonElement>('.study-options [data-do="scope"]')) {
+        const active = btn.dataset.value === scope;
+        btn.setAttribute('aria-pressed', String(active));
+        if (focusActive && active) btn.focus({ preventScroll: true });
+      }
+      if (shouldAnnounce) announce(`当前显示 ${visibleCount} 篇文章`);
+    }
+
+    if (currentScope !== 'all') applyScope(currentScope);
+
+    document.addEventListener('click', e => {
+      const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>('button[data-do="scope"]');
+      if (!btn) return;
+      const val = btn.dataset.value || 'all';
+      applyScope(val, true, true);
+      history.replaceState({ ...history.state, scope: val }, '');
+    });
+  </script>
+</BaseLayout>

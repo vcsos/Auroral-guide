@@ -1,0 +1,14 @@
+---
+import NotesCatalog from '../../../components/NotesCatalog.astro';
+import { SHELVES, type ShelfId } from '../../../data/site';
+
+export function getStaticPaths() {
+  return SHELVES.map(s => ({
+    params: { dir: s.id },
+  }));
+}
+
+const { dir } = Astro.params as { dir: ShelfId };
+---
+
+<NotesCatalog activeDir={dir} />

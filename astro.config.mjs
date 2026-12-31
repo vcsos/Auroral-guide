@@ -11,6 +11,7 @@ export default defineConfig({
     syntaxHighlight: 'shiki',
     shikiConfig: {
       theme: 'github-light',
+      langs: ['java', 'xml', 'json', 'shell', 'bash', 'typescript', 'yaml', 'markdown', 'latex', 'sql', 'diff'],
       wrap: false,
       transformers: [auroraShikiTransformer()],
     },

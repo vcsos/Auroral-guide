@@ -1,0 +1,136 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NotebookHead from '../components/NotebookHead.astro';
+import { TRACKS } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic, objectArt } from '../utils/icons';
+
+const allNotes = await getCollection('notes');
+const byId = new Map(allNotes.map(n => [n.id, n]));
+---
+
+<BaseLayout title="学习路线 · 技术笔记 · Aurora" current="library">
+  <div class="narrow page itinerary">
+    <NotebookHead isPaths={true} />
+    <div class="tracks">
+      {TRACKS.map((track, tIdx) => (
+        <details
+          class={`route-book ${track.id}`}
+          id={track.id}
+          name="itinerary"
+          open={tIdx === 0}
+          data-track-ids={track.ids.join(',')}
+        >
+          <summary>
+            <Fragment set:html={objectArt(track.id)} />
+            <span>
+              <strong>{track.goal}</strong>
+              <small>
+                {track.desc}
+                {track.optional.length > 0 ? ` 另有 ${track.optional.length} 篇选读。` : ''}
+              </small>
+            </span>
+            <span class="route-count" data-track-count={track.id}>0 / {track.ids.length}　未开始</span>
+          </summary>
+
+          <div class="lessons">
+            {track.ids.map((id, i) => {
+              const note = byId.get(id)!;
+              return (
+                <a
+                  class={i === 0 ? 'next-step' : undefined}
+                  href={withBase(`/notes/${id}`)}
+                  data-resume={id}
+                  data-series={track.id}
+                  data-lesson-id={id}
+                >
+                  <span>0{i + 1}</span>
+                  <span>{note?.data.shortTitle || id}</span>
+                  <span class="lesson-state">{i === 0 ? <em>下一篇</em> : null}</span>
+                </a>
+              );
+            })}
+
+            {track.optional.length > 0 && (
+              <details class="optional">
+                <summary>选读 · {track.optional.length} 篇</summary>
+                {track.optional.map(id => {
+                  const note = byId.get(id)!;
+                  return (
+                    <a href={withBase(`/notes/${id}`)}>
+                      {note?.data.shortTitle || id} <Fragment set:html={ic('right', 16)} />
+                    </a>
+                  );
+                })}
+              </details>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+
+  <script>
+    import { badgeHtmlOf, getCompleted, getReadingMap } from '../scripts/storage';
+
+    const completed = getCompleted();
+    const reading = getReadingMap();
+    const books = [...document.querySelectorAll<HTMLDetailsElement>('.route-book')];
+
+    // Restore previously opened track from history.state
+    const chosenId = history.state?.track;
+    if (chosenId && books.some(b => b.id === chosenId)) {
+      for (const b of books) b.open = b.id === chosenId;
+    }
+
+    for (const book of books) {
+      const ids = (book.dataset.trackIds || '').split(',').filter(Boolean);
+      const finished = ids.filter(id => completed.has(id)).length;
+      const next = ids.find(id => !completed.has(id));
+      const status = !next
+        ? '已完成'
+        : finished || ids.some(id => reading[id]?.progress)
+          ? '学习中'
+          : '未开始';
+
+      const countEl = book.querySelector<HTMLElement>('[data-track-count]');
+      if (countEl) countEl.textContent = `${finished} / ${ids.length}　${status}`;
+
+      for (const link of book.querySelectorAll<HTMLAnchorElement>('a[data-lesson-id]')) {
+        const id = link.dataset.lessonId!;
+        const isNext = next === id;
+        link.classList.toggle('next-step', isNext);
+        const stateSlot = link.querySelector<HTMLElement>('.lesson-state');
+        if (stateSlot) {
+          stateSlot.innerHTML = isNext ? '<em>下一篇</em>' : badgeHtmlOf(id, completed, reading);
+        }
+      }
+    }
+
+    // Persist track open state and series context on navigation
+    document.querySelector('main')?.addEventListener(
+      'toggle',
+      ev => {
+        const item = ev.target as HTMLElement;
+        if (item.matches('.route-book[open]') && item.isConnected) {
+          history.replaceState({ ...history.state, track: item.id }, '');
+          const header = document.querySelector('header');
+          if (item.matches(':focus-within') && header && item.getBoundingClientRect().top < header.offsetHeight) {
+            item.scrollIntoView({ block: 'start' });
+          }
+        }
+      },
+      true,
+    );
+
+    document.addEventListener('click', e => {
+      const a = (e.target as HTMLElement)?.closest<HTMLAnchorElement>('a[data-series]');
+      if (a?.dataset.series) {
+        try {
+          sessionStorage.setItem('a2-series', a.dataset.series);
+        } catch {}
+      }
+    });
+  </script>
+</BaseLayout>
