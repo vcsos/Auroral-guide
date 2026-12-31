@@ -53,6 +53,11 @@ let panelTab: FinderTab = 'search';
 let panelState: Partial<Record<FinderTab, { text: string; offset: number; href?: string }>> = {};
 let activeHit = -1;
 let openIntent = false;
+let composingTarget: EventTarget | null = null;
+
+function isImeKey(e: KeyboardEvent): boolean {
+  return e.isComposing || e.key === 'Process' || e.target === composingTarget;
+}
 
 function baseOf(): string {
   return document.body?.dataset.base || '/';
@@ -417,7 +422,11 @@ export function openFinderModal(tab: FinderTab = 'search'): void {
     refreshPanel();
   };
   field.onkeydown = e => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeKey(e)) {
+      // A native search input can otherwise clear the entire query before compositionend.
+      if (e.key === 'Escape') e.preventDefault();
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       dialog.close();
@@ -439,6 +448,16 @@ export function initGlobalDialogs(): void {
   const dialog = document.querySelector<HTMLDialogElement>('dialog#site-dialog');
   if (!dialog) return;
 
+  // Some IMEs omit isComposing on individual candidate-selection keystrokes.
+  document.addEventListener('compositionstart', e => {
+    composingTarget = e.target;
+  });
+  function endComposition(e: Event) {
+    if (e.target === composingTarget) composingTarget = null;
+  }
+  document.addEventListener('compositionend', endComposition);
+  document.addEventListener('focusout', endComposition);
+
   window.addEventListener('aurora:bookmarks-changed', (ev: Event) => {
     if (dialog.open && dialog.classList.contains('finder')) {
       const id = (ev as CustomEvent).detail?.id;
@@ -447,7 +466,7 @@ export function initGlobalDialogs(): void {
   });
 
   dialog.addEventListener('keydown', e => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeKey(e)) return;
     const target = e.target as HTMLElement;
     if (dialog.classList.contains('finder') && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && target.matches('input,.hit')) {
       e.preventDefault();
@@ -468,6 +487,7 @@ export function initGlobalDialogs(): void {
   });
 
   document.addEventListener('keydown', e => {
+    if (isImeKey(e)) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (!dialog.open) openFinderModal('search');

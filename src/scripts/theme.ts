@@ -38,8 +38,8 @@ export function initGlobalShell(): void {
   applyTheme(readStore('night') === 'true');
   hydrateNoteRows();
 
-  // Sync platform shortcut key hint (⌘ K on Mac, Ctrl K elsewhere)
-  if (navigator.platform.includes('Mac')) {
+  // This only changes the hint. Both shortcuts work on every platform.
+  if (/\b(?:Macintosh|Mac OS X|iPhone|iPad|iPod)\b/i.test(navigator.userAgent)) {
     for (const kbd of document.querySelectorAll<HTMLElement>('.searchbar kbd')) {
       kbd.textContent = '⌘ K';
     }
