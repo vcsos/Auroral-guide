@@ -1,0 +1,12 @@
+---
+import { getEntries } from 'astro:content';
+import NoteRow from './NoteRow.astro';
+
+interface Props { ids: string[]; title: string }
+const { ids, title } = Astro.props;
+const notes = await getEntries(ids.map(id => ({ collection: 'notes' as const, id })));
+---
+<h2>{title}</h2>
+<div class="rows">
+  {notes.map(note => <NoteRow note={note} />)}
+</div>

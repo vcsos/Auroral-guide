@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectDemo from '../../components/ProjectDemo.astro';
+import RelatedNotes from '../../components/RelatedNotes.astro';
+import TextLink from '../../components/TextLink.astro';
+import { PROJECTS, type ProjectItem } from '../../data/site';
+import { ic, objectArt } from '../../utils/icons';
+import { withBase } from '../../utils/paths';
+
+export function getStaticPaths() {
+  return PROJECTS.map(project => ({ params: { id: project.id }, props: { project } }));
+}
+
+interface Props { project: ProjectItem }
+const { project } = Astro.props;
+const interview = project.id === 'interview';
+---
+<BaseLayout current="projects" title={`${project.title} · 项目手记 · Aurora`} description={project.intro}>
+  <div class="narrow page case-page">
+    <a class="back" href={withBase('/projects')}><Fragment set:html={ic('back', 17)} />项目手记</a>
+    <div class="case-mast">
+      <div><h1>{project.title}</h1><p>{project.type}</p></div>
+      <Fragment set:html={objectArt(project.id)} />
+    </div>
+    {interview ? (
+      <section class="case-story">
+        <h2>让提交请求先返回</h2>
+        <p>做知链睿答时，我把简历分析、资料向量化和面试报告生成放在了同步请求里。用户点完提交，要等这一趟处理结束，才能收到响应。</p>
+        <p>后来我把这三类任务都交给 Redis Stream。接口负责提交任务，消费者在后台并发处理。某次处理失败，还能单独重试。</p>
+        <figure class="timing">
+          <figcaption>任务提交接口的响应时间</figcaption>
+          <div><span>同步处理</span><i></i><b>约 15 秒</b></div>
+          <div><span>异步提交</span><i></i><b>200 毫秒</b></div>
+          <p>数据来自原项目记录。这里计到接口返回为止，后台生成报告还需要时间。</p>
+        </figure>
+        <h2>十条一批，先把文档存进去</h2>
+        <p>当时用的 DashScope 接口，每次最多接收 10 条输入。我先用 TokenTextSplitter 切分文档，再把片段分批提交。得到的 1024 维向量存入 PostgreSQL，由 pgvector 和 HNSW 索引负责相似度检索。</p>
+        <TextLink href="/notes/rag-basics#part9">文档切分时，怎样保留上下文？</TextLink>
+        <h2>问题太短，先改写再检索</h2>
+        <p>我会先把模糊的提问改写成可以检索的句子，再根据问题长度调整返回条数和相似度阈值。遇到很短的关键词，还要检查原文里有没有实际出现过这个词。筛完这些片段，再交给模型。</p>
+        <p>会话中断后，Redis 和 PostgreSQL 保存的记录还能用来恢复上下文，核对哪些问题已经问过。</p>
+      </section>
+    ) : (
+      <section class="case-story">
+        <h2>把一个角色的权限收回去</h2>
+        <p>在 UniAuth 里，我把角色权限放在 MySQL 里，常用的结果缓存在 Redis。给角色撤掉一项权限时，有个细节容易漏掉。数据库已经改了，下一次读取却可能还拿到旧缓存。</p>
+        <dl class="case-sequence">
+          <dt>写入</dt><dd>先更新 MySQL 里的角色与权限关系。</dd>
+          <dt>失效</dt><dd>更新完成后，立即删除 Redis 里对应的缓存。</dd>
+          <dt>再检查一次</dt><dd>间隔一段时间再删一次，减少并发读取把旧值重新写回缓存的影响。</dd>
+        </dl>
+        <p>这套延迟双删的做法仍然留有短暂的不一致窗口。讨论撤权时，要把缓存刷新和登录状态分开看。</p>
+        <TextLink href="/notes/redis-core#part24">翻到 Redis 笔记里的缓存一致性</TextLink>
+        <h2>按钮消失以后</h2>
+        <p>登录时，我用 Spring Security 的过滤器链处理认证，用随机 Token 和 Redis 维护登录状态。进入后台后，角色决定前端路由树和可见按钮。即便用户直接请求接口，服务端仍会检查这项操作的权限。</p>
+      </section>
+    )}
+    <ProjectDemo id={project.id} />
+    {!interview && (
+      <section class="case-story">
+        <h2>操作记录放在哪里？</h2>
+        <p>我给关键操作加了自定义注解，用 AOP 统一采集日志。写入数据库的工作交给独立线程池，业务请求就不用等日志落库。</p>
+      </section>
+    )}
+    <div class="case-foot">{project.footStack}</div>
+    <RelatedNotes title="相关笔记" ids={project.posts} />
+    {interview ? (
+      <TextLink href="/projects/auth">下一篇 · UniAuth 的角色权限</TextLink>
+    ) : (
+      <TextLink href="/projects/interview">上一篇 · 知链睿答的异步任务</TextLink>
+    )}
+  </div>
+</BaseLayout>

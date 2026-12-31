@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import TextLink from '../components/TextLink.astro';
+import { DEVLOGS } from '../data/site';
+
+const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
+---
+<BaseLayout current="projects" title="开发短记 · 实战项目 · Aurora">
+  <div class="narrow page logs">
+    <SectionHead current="devlog" />
+    <div class="filter log-filter" role="group" aria-label="短记主题">
+      {tags.map(tag => (
+        <button class:list={{ picked: tag === '全部' }} data-do="log-tag" data-tag={tag} aria-pressed={tag === '全部'}>
+          {tag} <small>{DEVLOGS.filter(item => tag === '全部' || item.tag === tag).length}</small>
+        </button>
+      ))}
+    </div>
+    {DEVLOGS.map(item => (
+      <section data-tag={item.tag}>
+        <div class="log-meta">
+          <time datetime={item.date}>{item.date.replaceAll('-', '.')}</time>
+          <span>{item.tag}</span><small>{item.source}</small>
+        </div>
+        <h2>{item.title}</h2>
+        <p>{item.issue}</p><p>{item.fix}</p>
+        <TextLink href={item.link}>{item.label}</TextLink>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<script>
+  import { choiceGroup } from '../scripts/choice';
+  import { announce } from '../scripts/storage';
+
+  const logs = document.querySelectorAll<HTMLElement>('.logs section');
+  const tags = choiceGroup('[data-do="log-tag"]', 'logTag', () => filter(true));
+  function filter(speak = false) {
+    let count = 0;
+    for (const log of logs) {
+      log.hidden = tags.value !== '全部' && tags.value !== log.dataset.tag;
+      if (!log.hidden) count++;
+    }
+    if (speak) announce(`当前显示 ${count} 条短记`);
+  }
+  filter();
+</script>

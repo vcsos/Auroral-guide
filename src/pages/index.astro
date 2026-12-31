@@ -3,7 +3,8 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchBar from '../components/SearchBar.astro';
 import NoteRow from '../components/NoteRow.astro';
-import { SHELVES, PROJECTS, FEATURED_IDS } from '../data/site';
+import ProjectList from '../components/ProjectList.astro';
+import { SHELVES, FEATURED_IDS } from '../data/site';
 import { withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
@@ -88,19 +89,7 @@ const notesMeta = allNotes.map(n => ({
           <h2>实战项目</h2>
           <a class="link" href={withBase('/projects')}>查看项目<Fragment set:html={ic('right', 16)} /></a>
         </div>
-        <div class="projects">
-          {PROJECTS.map(p => (
-            <a class={`project ${p.id}`} href={withBase(`/projects/${p.id}`)}>
-              <div>
-                <h3>{p.title} <Fragment set:html={ic('arrow', 17)} /></h3>
-                <p>{p.type}</p>
-                <div class="project-question">{p.question}</div>
-                <small>{p.stack}</small>
-              </div>
-              <Fragment set:html={objectArt(p.id)} />
-            </a>
-          ))}
-        </div>
+        <ProjectList heading="h3" />
       </section>
     </div>
 

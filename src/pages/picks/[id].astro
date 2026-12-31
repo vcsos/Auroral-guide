@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RelatedNotes from '../../components/RelatedNotes.astro';
+import RepositoryLink from '../../components/RepositoryLink.astro';
+import TextLink from '../../components/TextLink.astro';
+import { PICKS_DATA, PROJECTS, SOURCE_NOTES, type PickItem, type PickGuide } from '../../data/site';
+import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
+import { withBase } from '../../utils/paths';
+import { ic, objectArt } from '../../utils/icons';
+
+export function getStaticPaths() {
+  return PICKS_DATA.flatMap(item => item.guide
+    ? [{ params: { id: item.id }, props: { item, guide: item.guide } }]
+    : []);
+}
+
+interface Props { item: PickItem; guide: PickGuide }
+const { item, guide } = Astro.props;
+const project = PROJECTS.find(p => p.id === guide.project);
+const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
+---
+<BaseLayout current="picks" title={`${item.name} · 使用分享 · Aurora`} description={item.summary}>
+  <div class="narrow page case-page pick-detail">
+    <a class="back" href={withBase('/picks')}><Fragment set:html={ic('back', 17)} />精选推荐</a>
+    <div class="pick-detail-head">
+      <div class="pick-icon" set:html={pickIconSvg(item.id)} />
+      <div>
+        <div class="pick-detail-tags"><span>{item.category}</span><time>{item.year}</time></div>
+        <h1>{item.name}</h1>
+        <p>{item.subtitle}</p>
+      </div>
+      <a class="pick-official" href={item.url} target="_blank" rel="noopener noreferrer">
+        直达官网<Fragment set:html={ic('arrow', 16)} />
+      </a>
+    </div>
+    <div class="pick-detail-shot" set:html={pickPreviewSvg(item.id)} />
+    <section class="case-story">
+      <p>{guide.lead}</p>
+      <h2>使用分享与核心步骤</h2>
+      <div class="pick-steps">
+        {guide.steps.map(step => <div class="pick-step"><h3>{step.title}</h3><p>{step.body}</p></div>)}
+      </div>
+      <div class="pick-tip"><b>实践提示</b><p>{guide.tips}</p></div>
+    </section>
+    {project && (
+      <a class="related pick-rel" href={withBase(`/projects/${project.id}`)}>
+        <Fragment set:html={objectArt(project.id)} />
+        <div><small>关联实战项目</small><b>{project.title} · {project.type}</b></div>
+        <Fragment set:html={ic('right')} />
+      </a>
+    )}
+    {repo && <div class="pick-repo"><small>配套开源仓库</small><RepositoryLink repo={repo[0]} /></div>}
+    {guide.related?.length ? <RelatedNotes title="相关技术笔记" ids={guide.related} /> : null}
+    <TextLink href="/picks" icon="back">返回精选推荐</TextLink>
+  </div>
+</BaseLayout>

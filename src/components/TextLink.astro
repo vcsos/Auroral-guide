@@ -1,0 +1,12 @@
+---
+import { ic, type IconName } from '../utils/icons';
+import { withBase } from '../utils/paths';
+
+interface Props {
+  href: string;
+  icon?: IconName;
+}
+
+const { href, icon = 'right' } = Astro.props;
+---
+<a class="link" href={withBase(href)}><slot /><Fragment set:html={ic(icon, 16)} /></a>

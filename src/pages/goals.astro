@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import TextLink from '../components/TextLink.astro';
+import EmptyFilter from '../components/EmptyFilter.astro';
+import { GOALS_DATA } from '../data/site';
+import { ic } from '../utils/icons';
+
+const { year, updated, motto, items } = GOALS_DATA;
+const filters = ['全部', '进行中', '计划中'];
+if (items.some(item => item.status === '已完成')) filters.push('已完成');
+---
+<BaseLayout current="about" title={`${year} 年度目标 · 关于 · Aurora`} description={motto}>
+  <div class="narrow page bio letter goals-page">
+    <SectionHead current="goals" />
+    <div class="goals-hero">
+      <div class="goals-year"><span>{year} 年度计划</span><small>更新于 {updated}</small></div>
+      <p class="goals-motto">{motto}</p>
+      <div class="goals-stats" role="group" aria-label="按状态筛选年度目标">
+        {filters.map(status => (
+          <button data-do="goal-status" data-value={status} aria-pressed={status === '全部'}>
+            {status} <small>{items.filter(item => status === '全部' || item.status === status).length}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+    <ol class="goal-list">
+      {items.map((item, index) => (
+        <li class="goal-item" data-status={item.status} value={index + 1}>
+          <span class="goal-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+          <div class="goal-main">
+            <div class="goal-meta">
+              <span class="goal-tag">{item.tag}</span>
+              <span class:list={['goal-status', { 'is-active': item.status === '进行中', 'is-done': item.status === '已完成' }]}>
+                {item.status === '已完成' && <Fragment set:html={ic('check', 14)} />}{item.status}
+              </span>
+            </div>
+            <h2>{item.title}</h2>
+            <p>{item.detail}</p>
+            {item.link && <TextLink href={item.link}>{item.label}</TextLink>}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <EmptyFilter message="该状态下暂时没有年度目标。" action="goal-reset">查看全部目标</EmptyFilter>
+    <div class="picks"><TextLink href="/now">查看目前工作</TextLink><TextLink href="/about">回到关于页</TextLink></div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { choiceGroup } from '../scripts/choice';
+  import { announce } from '../scripts/storage';
+
+  const list = document.querySelector<HTMLOListElement>('.goal-list')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  const statuses = choiceGroup('[data-do="goal-status"]', 'goalStatus', () => filter('当前显示'));
+
+  function filter(message = '') {
+    let count = 0;
+    for (const goal of list.querySelectorAll('li')) {
+      goal.hidden = statuses.value !== '全部' && statuses.value !== goal.dataset.status;
+      if (!goal.hidden) count++;
+    }
+    list.hidden = count === 0;
+    empty.hidden = count > 0;
+    if (message) announce(`${message} ${count} 项年度目标`);
+  }
+  empty.querySelector('button')!.addEventListener('click', () => {
+    statuses.reset();
+    filter('已显示全部');
+  });
+  filter();
+</script>

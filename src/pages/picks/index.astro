@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import EmptyFilter from '../../components/EmptyFilter.astro';
+import { PICKS_DATA } from '../../data/site';
+import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
+import { withBase } from '../../utils/paths';
+import { ic } from '../../utils/icons';
+
+const categories = ['全部', ...new Set(PICKS_DATA.map(item => item.category))];
+const years = [...new Set(PICKS_DATA.map(item => item.year))].sort((a, b) => b - a);
+const info = '日常主力 AI 编程工具与效率开发组件。点击名称直达官网，点击「使用分享」查看上手教程与实践记录。';
+---
+<BaseLayout current="picks" title="精选推荐 · Aurora" description={info}>
+  <div class="wrap page picks-page">
+    <SectionHead current="picks" info={info} />
+    <div class="pick-toolbar">
+      <div class="filter pick-filter" role="group" aria-label="推荐分类">
+        {categories.map(category => (
+          <button class:list={{ picked: category === '全部' }} data-do="pick-cat" data-value={category} aria-pressed={category === '全部'}>
+            {category} <small>{PICKS_DATA.filter(item => category === '全部' || item.category === category).length}</small>
+          </button>
+        ))}
+      </div>
+      <div class="study-options pick-years" role="group" aria-label="按年份筛选">
+        <button data-do="pick-year" data-value="全部" aria-pressed="true">全部年份</button>
+        {years.map(year => <button data-do="pick-year" data-value={year} aria-pressed="false">{year} 年</button>)}
+      </div>
+    </div>
+    {years.map(year => {
+      const items = PICKS_DATA.filter(item => item.year === year);
+      return (
+        <section class="pick-year-group" data-year={year}>
+          <div class="pick-year-head"><h2>{year}</h2><small>{items.length} 项推荐</small></div>
+          <div class="pick-grid">
+            {items.map(item => (
+              <article class="pick-card" data-category={item.category}>
+                <div class="pick-shot" set:html={pickPreviewSvg(item.id)} />
+                <div class="pick-body">
+                  <div class="pick-top">
+                    <div class="pick-icon" set:html={pickIconSvg(item.id)} />
+                    <div class="pick-meta">
+                      <a class="pick-name" href={item.url} target="_blank" rel="noopener noreferrer">
+                        {item.name}<Fragment set:html={ic('arrow', 15)} />
+                      </a>
+                      <small>{item.subtitle}</small>
+                    </div>
+                    {item.shareHref && (
+                      <a class="pick-share" href={withBase(item.shareHref)}>使用分享<Fragment set:html={ic('arrow', 14)} /></a>
+                    )}
+                  </div>
+                  <p class="pick-desc">{item.summary}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      );
+    })}
+    <EmptyFilter message="当前筛选条件下暂无推荐项目。" action="pick-reset">重置筛选</EmptyFilter>
+  </div>
+</BaseLayout>
+
+<script>
+  import { choiceGroup } from '../../scripts/choice';
+  import { announce } from '../../scripts/storage';
+
+  const groups = document.querySelectorAll<HTMLElement>('.pick-year-group');
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  const categories = choiceGroup('[data-do="pick-cat"]', 'pickCat', () => filter('当前显示'));
+  const years = choiceGroup('[data-do="pick-year"]', 'pickYear', () => filter('当前显示'));
+
+  function filter(message = '') {
+    const counts = new Map<string, number>();
+    let visible = 0;
+    for (const group of groups) {
+      const inYear = years.value === '全部' || years.value === group.dataset.year;
+      let count = 0;
+      for (const card of group.querySelectorAll<HTMLElement>('.pick-card')) {
+        const category = card.dataset.category!;
+        if (inYear) {
+          counts.set('全部', (counts.get('全部') ?? 0) + 1);
+          counts.set(category, (counts.get(category) ?? 0) + 1);
+        }
+        card.hidden = !inYear || (categories.value !== '全部' && categories.value !== category);
+        if (!card.hidden) count++;
+      }
+      group.hidden = count === 0;
+      group.querySelector('.pick-year-head small')!.textContent = `${count} 项推荐`;
+      visible += count;
+    }
+    for (const button of categories.buttons) {
+      button.querySelector('small')!.textContent = String(counts.get(button.dataset.value!) ?? 0);
+    }
+    empty.hidden = visible !== 0;
+    if (message) announce(`${message} ${visible} 项推荐`);
+  }
+
+  empty.querySelector('button')!.addEventListener('click', () => {
+    years.reset();
+    categories.reset();
+    filter('已重置筛选，当前显示');
+  });
+  filter();
+</script>

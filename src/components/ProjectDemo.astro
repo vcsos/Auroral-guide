@@ -1,0 +1,80 @@
+---
+import type { ProjectItem } from '../data/site';
+import { ic } from '../utils/icons';
+import { withBase } from '../utils/paths';
+
+interface Props { id: ProjectItem['id'] }
+const { id } = Astro.props;
+const interview = id === 'interview';
+const tabs = interview ? ['模拟面试', '追问思路'] : ['管理员', '访客'];
+const permissions = [
+  ['账户管理', '查看用户', 'user:read'],
+  ['角色管理', '分配角色', 'role:bind'],
+  ['操作日志', '导出日志', 'log:export'],
+];
+---
+<div class="case-heading">
+  <h2>{interview ? '拿混合检索练一次追问' : '同一个后台，两种角色'}</h2><small>交互示例</small>
+</div>
+<div class={`demo ${id}`} data-id={id}>
+  <div class="demo-top">
+    <b>{interview ? '检索问答' : '资源权限'}</b>
+    <div>
+      {tabs.map((tab, i) => (
+        <button data-do="demo" data-index={i} aria-pressed={i === 0}>{tab}</button>
+      ))}
+    </div>
+  </div>
+  <div class="panel" aria-live="polite" aria-atomic="true">
+    {interview ? (
+      <>
+        <div class="chat" data-panel="0">
+          <b><Fragment set:html={ic('spark', 16)} /> 模拟面试官</b>
+          <p>向量检索已经能理解语义，为什么还要加入关键词检索？</p>
+          <p>精确的错误码和类名容易在向量检索中丢失。可以用两路召回，再合并排序。</p>
+          <a class="case-note" href={withBase('/notes/rag-basics#part11')}>
+            <Fragment set:html={ic('book', 16)} /> RAG · 为什么需要混合检索？ <Fragment set:html={ic('right', 16)} />
+          </a>
+        </div>
+        <div class="review-note" data-panel="1" hidden>
+          <b>再追问一句</b>
+          <p>如果用户只记得错误码的一部分，两路检索各自找回了什么？</p>
+          <p>可以拿同一个问题分别做关键词检索和向量检索，比较前五条结果中有没有对应的原文，再决定合并后如何排序。</p>
+          <a class="case-note" href={withBase('/notes/rag-basics#part12')}>
+            读笔记 · 怎么做混合检索？ <Fragment set:html={ic('right', 16)} />
+          </a>
+        </div>
+      </>
+    ) : (
+      <>
+        <p class="role-note" data-panel="0">管理员可以查看账户、分配角色并导出日志。</p>
+        <p class="role-note" data-panel="1" hidden>访客只能查看账户列表，不能分配角色或导出日志。</p>
+        <div class="matrix">
+          <div><b>资源</b><b>操作</b><b>权限标识</b><b>访问结果</b></div>
+          {permissions.map(([resource, action, code], i) => (
+            <div>
+              <span>{resource}</span><span>{action}</span><code>{code}</code>
+              <strong class="yes" data-panel={i === 0 ? undefined : '0'}><Fragment set:html={ic('check', 15)} /> 允许</strong>
+              {i > 0 && <strong data-panel="1" hidden><Fragment set:html={ic('close', 15)} /> 拒绝</strong>}
+            </div>
+          ))}
+        </div>
+        <details class="perms">
+          <summary>查看权限标识</summary>
+          {permissions.map(([, action, code]) => <div>{action}<code>{code}</code></div>)}
+        </details>
+      </>
+    )}
+  </div>
+</div>
+
+<script>
+  import { choiceGroup } from '../scripts/choice';
+
+  const content = document.querySelectorAll<HTMLElement>('.demo [data-panel]');
+  const tabs = choiceGroup('[data-do="demo"]', 'demoChoice', update);
+  function update() {
+    for (const item of content) item.hidden = item.dataset.panel !== tabs.value;
+  }
+  update();
+</script>

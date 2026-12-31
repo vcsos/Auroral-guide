@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import TextLink from '../components/TextLink.astro';
+import { PROFILE, TOOLBOX } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic, objectArt, GITHUB_MARK } from '../utils/icons';
+---
+<BaseLayout current="about" title="关于 Aurora · Aurora">
+  <div class="narrow page bio letter">
+    <SectionHead current="about" />
+    <div class="letter-body">
+      <p>你好，我是 Aurora，做 Java 后端开发，也写一些智能体和检索方面的笔记。</p>
+      <p>这里留着一篇<a href={withBase('/notes/network-analysis')}>计算机网络课程设计</a>。当时要用 SNMP 分析网络流量，我用 Java 做界面，也把用 Claude Code 辅助完成这次作业的过程写了下来。</p>
+      <p>做<a href={withBase('/projects/interview')}>知链睿答</a>时，向量接口一次最多收 10 条输入。一份面试资料拆开，很容易超过这个数。我得先决定一段留多长，再把切好的片段分批送进去。</p>
+      <p>这件事我分两处写。想看长文在哪里断开、怎么保留上下文，可以翻<a href={withBase('/notes/rag-basics#part9')}>文档切分</a>。想知道上传资料后为什么不用一直等，就读<a href={withBase('/projects/interview')}>任务提交的异步改造</a>。</p>
+      <p>还有些笔记是为面试整理的。如果你也在复习 Java，可以先看看<a href={withBase('/notes/java-collection-questions-01')}>集合</a>和<a href={withBase('/notes/java-concurrent-questions-01')}>线程池</a>。</p>
+      <div class="signature">Aurora <Fragment set:html={objectArt('java')} /></div>
+    </div>
+    <blockquote>祝生命一万次暴雨，一万次蝴蝶陨落，一万次山青崛起。</blockquote>
+    <section class="about-block">
+      <h2>常用工具与技术栈</h2>
+      <dl class="tool-list">
+        {TOOLBOX.map(tool => (
+          <div><dt>{tool.group}</dt><dd><span>{tool.items}</span><TextLink href={tool.link}>{tool.label}</TextLink></dd></div>
+        ))}
+      </dl>
+    </section>
+    <section class="about-block">
+      <div class="head"><h2>联系与名片</h2><TextLink href="/now">看看我目前在做什么</TextLink></div>
+      <p class="contact-note">欢迎交流 Java 后端、RAG 与 AI 应用工程化实践，也欢迎针对文章错漏或开源项目直接沟通。</p>
+      <div class="contact-cards">
+        <a class="contact-item" href={PROFILE.github} target="_blank" rel="noopener noreferrer">
+          <Fragment set:html={GITHUB_MARK} /><div><b>GitHub</b><small>{PROFILE.brandTag}</small></div><Fragment set:html={ic('arrow', 16)} />
+        </a>
+        <button class="contact-item" data-do="copy-email" title="点击复制联系邮箱">
+          <Fragment set:html={ic('mail', 20)} /><div><b>电子邮箱</b><small>{PROFILE.email}</small></div><span class="contact-act">复制</span>
+        </button>
+        <button class="contact-item" data-do="wechat-qr" title="打开微信二维码">
+          <Fragment set:html={ic('qr', 20)} /><div><b>微信交流</b><small>点击展开二维码</small></div><span class="contact-act">扫码</span>
+        </button>
+      </div>
+    </section>
+    <div class="picks"><TextLink href="/notes">翻看技术笔记</TextLink><TextLink href="/projects">读项目手记</TextLink></div>
+  </div>
+
+  <template id="wechat">
+    <div class="modal qr-box">
+      <div class="head">
+        <h2 id="modal-title">微信交流</h2>
+        <button data-do="close" title="关闭" aria-label="关闭" set:html={ic('close', 20)} />
+      </div>
+      <div class="qr-frame">
+        <img src={withBase(PROFILE.wechatQr)} width="640" height="945" alt="Aurora 微信二维码（AIAuroral）" />
+      </div>
+      <p class="qr-hint">{PROFILE.wechatHint}</p>
+      <div class="qr-foot">
+        <button data-do="copy-email"><Fragment set:html={ic('mail', 16)} />或复制邮箱 · {PROFILE.email}</button>
+      </div>
+    </div>
+  </template>
+  <template id="manual-email">
+    <div class="modal">
+      <div class="head">
+        <h2 id="modal-title">手动复制邮箱</h2>
+        <button data-do="close" title="关闭" aria-label="关闭" set:html={ic('close', 20)} />
+      </div>
+      <input aria-label="电子邮箱" readonly value={PROFILE.email} />
+    </div>
+  </template>
+</BaseLayout>
+
+<script>
+  import { notify, showModalDialog } from '../scripts/storage';
+
+  const dialog = document.querySelector<HTMLDialogElement>('#site-dialog')!;
+  const manual = document.querySelector<HTMLTemplateElement>('#manual-email')!;
+  const wechat = document.querySelector<HTMLTemplateElement>('#wechat')!;
+  const email = manual.content.querySelector('input')!.value;
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      notify('已复制邮箱 ' + email);
+    } catch {
+      dialog.className = '';
+      dialog.replaceChildren(manual.content.cloneNode(true));
+      showModalDialog(dialog);
+      const field = dialog.querySelector('input')!;
+      field.focus();
+      field.select();
+    }
+  }
+
+  document.querySelector('[data-do="copy-email"]')!.addEventListener('click', copyEmail);
+  document.querySelector('[data-do="wechat-qr"]')!.addEventListener('click', () => {
+    dialog.className = 'qr-modal';
+    dialog.replaceChildren(wechat.content.cloneNode(true));
+    dialog.querySelector('[data-do="copy-email"]')!.addEventListener('click', copyEmail);
+    showModalDialog(dialog);
+  });
+</script>

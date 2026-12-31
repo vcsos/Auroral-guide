@@ -1,0 +1,29 @@
+---
+import { ic } from '../utils/icons';
+import { withBase } from '../utils/paths';
+
+const projects = { projects: '项目手记', opensource: '开源项目', devlog: '开发短记' };
+const about = { about: '关于 Aurora', now: '目前工作', goals: '年度目标' };
+
+interface Props {
+  current: keyof typeof projects | keyof typeof about | 'picks';
+  info?: string;
+}
+
+const { current, info } = Astro.props;
+const isProject = current in projects;
+const links = isProject ? projects : about;
+const title = current === 'picks' ? '精选推荐' : isProject ? '实战项目' : about[current as keyof typeof about];
+---
+<div class="page-head">
+  <a href={withBase('/')} class="back"><Fragment set:html={ic('back', 17)} />首页</a>
+  <h1>{title}</h1>
+  {info && <p>{info}</p>}
+</div>
+{current !== 'picks' && (
+  <div class="notes-nav" role="navigation" aria-label={isProject ? '项目分类' : '关于栏目'}>
+    {Object.entries(links).map(([id, label]) => (
+      <a href={withBase('/' + id)} aria-current={current === id ? 'page' : undefined}>{label}</a>
+    ))}
+  </div>
+)}

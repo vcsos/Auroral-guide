@@ -1,0 +1,13 @@
+---
+import { withBase } from '../utils/paths';
+
+interface Props { message: string; action: string }
+const { message, action } = Astro.props;
+---
+<div data-empty hidden>
+  <div class="blank">
+    <div class="orbit"><img src={withBase('/assets/mark.svg')} width="52" height="52" alt="" /></div>
+    <p>{message}</p>
+  </div>
+  <button class="clear-filter" data-do={action}><slot /></button>
+</div>

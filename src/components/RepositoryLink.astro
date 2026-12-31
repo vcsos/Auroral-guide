@@ -1,0 +1,10 @@
+---
+import { PROFILE } from '../data/site';
+import { GITHUB_MARK, ic } from '../utils/icons';
+
+interface Props { repo: string }
+const { repo } = Astro.props;
+---
+<a class="repository" href={`${PROFILE.github}/${repo}`} target="_blank" rel="noopener noreferrer">
+  <Fragment set:html={GITHUB_MARK} /> {PROFILE.githubHandle}/{repo} <Fragment set:html={ic('arrow', 15)} />
+</a>

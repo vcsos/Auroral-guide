@@ -115,12 +115,12 @@
 .case-page>.link{margin-top:var(--s6)}
 /* 开源、短记、信件 */
 .source-entry{display:grid;grid-template-columns:var(--repo-columns);gap:var(--s8);padding-block:var(--s6)}
-.source-entry+.source-entry,.logs section+section{border-top:var(--border)}
+.source-entry+.source-entry,.logs section:not([hidden])~section{border-top:var(--border)}
 .source-entry h2,.logs h2{font-size:var(--fs-h3)}
 .repository,.source-entry .link{margin-top:var(--s2)}
 .repository{font:var(--fs-meta)/var(--lh-meta) var(--mono);white-space:normal}
 .logs section{padding-bottom:var(--s8)}
-.logs section+section{padding-top:var(--s8)}
+.logs section:not([hidden])~section{padding-top:var(--s8)}
 .log-filter{margin-top:0;margin-bottom:var(--s6)}
 .log-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3);font-size:var(--fs-small);color:var(--muted)}
 .log-meta span{color:var(--blue);background:var(--pale);padding:2px var(--s2);border-radius:var(--radius-code);font-weight:var(--medium)}
@@ -183,7 +183,7 @@
 .pick-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--s3) var(--s6);margin-block:var(--s4) var(--s6);border-bottom:var(--border);padding-bottom:var(--s2)}
 .pick-filter{margin:0}
 .pick-years{margin:0}
-.pick-year-group+.pick-year-group{margin-top:var(--s10)}
+.pick-year-group:not([hidden])~.pick-year-group{margin-top:var(--s10)}
 .pick-year-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);padding-bottom:var(--s3);margin-bottom:var(--s5);border-bottom:var(--border)}
 .pick-year-head h2{font-variant-numeric:tabular-nums;font-size:var(--fs-h2)}
 .pick-year-head small{font-size:var(--fs-small);color:var(--muted)}
@@ -296,7 +296,7 @@
   .timing>div{grid-template-columns:1fr auto;gap:var(--s1)}
   .timing i{grid-area:2/1/3/-1}
   .logs section{padding-bottom:var(--s6)}
-  .logs section+section{padding-top:var(--s6)}
+  .logs section:not([hidden])~section{padding-top:var(--s6)}
   .signature .object{width:var(--s12)}
   .letter blockquote,.picks,.about-block{margin-top:var(--s6)}
   .pick-body{padding:var(--s4)}

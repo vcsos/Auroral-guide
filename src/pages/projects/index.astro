@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import ProjectList from '../../components/ProjectList.astro';
+---
+<BaseLayout current="projects" title="实战项目 · Aurora">
+  <div class="narrow page">
+    <SectionHead current="projects" />
+    <ProjectList heading="h2" />
+  </div>
+</BaseLayout>

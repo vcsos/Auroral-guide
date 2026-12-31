@@ -1,0 +1,21 @@
+---
+import { PROJECTS } from '../data/site';
+import { ic, objectArt } from '../utils/icons';
+import { withBase } from '../utils/paths';
+
+interface Props { heading: 'h2' | 'h3' }
+const { heading: Heading } = Astro.props;
+---
+<div class="projects">
+  {PROJECTS.map(p => (
+    <a class={`project ${p.id}`} href={withBase(`/projects/${p.id}`)}>
+      <div>
+        <Heading>{p.title} <Fragment set:html={ic('arrow', 17)} /></Heading>
+        <p>{p.type}</p>
+        <div class="project-question">{p.question}</div>
+        <small>{p.stack}</small>
+      </div>
+      <Fragment set:html={objectArt(p.id)} />
+    </a>
+  ))}
+</div>
