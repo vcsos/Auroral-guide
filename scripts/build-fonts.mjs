@@ -1,4 +1,4 @@
-// Offline build. No npm dependencies or site framework required.
+// Python uses the local Node catalog to exclude unpublished Markdown.
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +8,10 @@ const commands = process.env.PYTHON
   : process.platform === 'win32' ? [['python'], ['py', '-3']] : [['python3'], ['python']]
 
 for (const [cmd, ...options] of commands) {
-  const result = spawnSync(cmd, [...options, '-B', '-X', 'utf8', script, ...process.argv.slice(2)], { stdio: 'inherit' })
+  const result = spawnSync(cmd, [...options, '-B', '-X', 'utf8', script, ...process.argv.slice(2)], {
+    stdio: 'inherit',
+    env: { ...process.env, NODE: process.execPath },
+  })
   if (result.error?.code === 'ENOENT') continue
   if (result.error) throw result.error
   process.exit(result.status ?? 1)

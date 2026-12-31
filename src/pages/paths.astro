@@ -1,20 +1,24 @@
 ---
-import { getCollection } from 'astro:content';
+import { getNoteIndex } from '../utils/catalog';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NotebookHead from '../components/NotebookHead.astro';
 import { TRACKS } from '../data/site';
 import { withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
-const allNotes = await getCollection('notes');
-const byId = new Map(allNotes.map(n => [n.id, n]));
+const { byId } = await getNoteIndex();
+const tracks = TRACKS.map(track => ({
+  ...track,
+  ids: track.ids.filter(id => byId.has(id)),
+  optional: track.optional.filter(id => byId.has(id)),
+})).filter(track => track.ids.length || track.optional.length);
 ---
 
 <BaseLayout title="学习路线 · 技术笔记 · Aurora" current="library">
   <div class="narrow page itinerary">
     <NotebookHead isPaths={true} />
     <div class="tracks">
-      {TRACKS.map((track, tIdx) => (
+      {tracks.map((track, tIdx) => (
         <details
           class={`route-book ${track.id}`}
           id={track.id}

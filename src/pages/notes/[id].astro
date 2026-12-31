@@ -1,52 +1,29 @@
 ---
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { render, type CollectionEntry } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
-import { FEATURED_IDS } from '../../data/site';
+import { getNoteIndex, previewDrafts } from '../../utils/catalog';
+import { chaptersOf } from '../../utils/chapters';
 
 export async function getStaticPaths() {
-  const allNotes = await getCollection('notes');
-  return allNotes.map(note => ({
+  const { notes: allNotes, featured: featuredNotes, drafts } = await getNoteIndex();
+  const pages = previewDrafts ? [...allNotes, ...drafts] : allNotes;
+  return pages.map(note => ({
     params: { id: note.id },
-    props: { note, allNotes },
+    props: { note, allNotes, featuredNotes },
   }));
 }
 
 interface Props {
   note: CollectionEntry<'notes'>;
   allNotes: CollectionEntry<'notes'>[];
+  featuredNotes: CollectionEntry<'notes'>[];
 }
 
-const { note, allNotes } = Astro.props;
+const { note, allNotes, featuredNotes } = Astro.props;
 const { Content } = await render(note);
 
-// Extract top-level ## chapter titles in document order (ignoring code fences)
-function extractChapters(body: string): string[] {
-  const list: string[] = [];
-  let inFence = false;
-  let fenceLen = 0;
-  for (const line of (body || '').split(/\r?\n/)) {
-    const fm = line.match(/^(`{3,})/);
-    if (fm) {
-      if (!inFence) {
-        inFence = true;
-        fenceLen = fm[1].length;
-      } else if (fm[1].length >= fenceLen) {
-        inFence = false;
-        fenceLen = 0;
-      }
-      continue;
-    }
-    if (!inFence && line.startsWith('## ')) list.push(line.slice(3).trim());
-  }
-  return list.length ? list : ['导读'];
-}
-
-const chapters = extractChapters(note.body || '');
-
-// Match design-v4 ordering of notes
-const byId = new Map(allNotes.map(n => [n.id, n]));
+const { chapterTitles: chapters } = chaptersOf(note.body || '');
 const sameShelfNotes = allNotes.filter(x => x.data.dir === note.data.dir);
-const featuredNotes = FEATURED_IDS.map(id => byId.get(id)!).filter(Boolean);
 const nearbyNotes = [
   ...allNotes.filter(x => x.data.dir === note.data.dir && x.id !== note.id),
   ...featuredNotes.filter(x => x.data.dir !== note.data.dir),

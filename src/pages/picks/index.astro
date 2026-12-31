@@ -1,4 +1,5 @@
 ---
+import { getNoteIndex } from '../../utils/catalog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import EmptyFilter from '../../components/EmptyFilter.astro';
@@ -7,6 +8,7 @@ import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
 import { withBase } from '../../utils/paths';
 import { ic } from '../../utils/icons';
 
+const { canLink } = await getNoteIndex();
 const categories = ['全部', ...new Set(PICKS_DATA.map(item => item.category))];
 const years = [...new Set(PICKS_DATA.map(item => item.year))].sort((a, b) => b - a);
 const info = '日常主力 AI 编程工具与效率开发组件。点击名称直达官网，点击「使用分享」查看上手教程与实践记录。';
@@ -45,7 +47,7 @@ const info = '日常主力 AI 编程工具与效率开发组件。点击名称�
                       </a>
                       <small>{item.subtitle}</small>
                     </div>
-                    {item.shareHref && (
+                    {item.shareHref && canLink(item.shareHref) && (
                       <a class="pick-share" href={withBase(item.shareHref)}>使用分享<Fragment set:html={ic('arrow', 14)} /></a>
                     )}
                   </div>

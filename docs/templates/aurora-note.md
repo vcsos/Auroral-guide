@@ -8,6 +8,7 @@ minutes: 5
 intro: "用一句话说明读者能解决什么问题。"
 author: "Aurora"
 license: false
+draft: true
 ---
 
 ## 遇到了什么问题

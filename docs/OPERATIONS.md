@@ -5,16 +5,17 @@
 | 任务 | 入口 |
 | --- | --- |
 | 新写一篇能构建的文章 | [1 写第一篇笔记](#1-写第一篇笔记) · [2 识别开头的字段](#2-识别开头的字段) |
+| 新建草稿、预览、发布或撤回 | [草稿与发布](#草稿与发布) · [一键导入](#一键导入) |
 | 在 Obsidian 里写草稿、粘贴截图 | [3 设置 Obsidian](#3-设置-obsidian) |
 | 决定图片存哪里、显示在哪里、怎样压缩和查重 | [4 管理文章图片](#4-管理文章图片) |
 | 换首页文案、改作者资料、加短记或调布局 | [5 逐页找到修改位置](#5-逐页找到修改位置) · [6 常见改法](#6-常见改法) |
 | 预览、发布或查错 | [7 发布前检查](#7-发布前检查) · [8 常见问题](#8-常见问题) |
 
-> **先区分草稿和公开内容。** 当前项目没有 `draft` 或 `published` 筛选。放进 `src/content/notes/` 的 Markdown 可能生成公开页面，放进 `public/` 的文件即使没被页面引用也会随站点发布。私人笔记、原始截图和写作模板请留在写作库里。
+> **第一次使用**　把写作库里的 Markdown 拖到 [Windows 导入入口](../scripts/import-obsidian.cmd)，或直接看 [一键导入](#一键导入)。正式发布前可在本机 [预览草稿](#草稿与发布)。请只导入准备进入项目的笔记，草稿状态不会限制别人查看 Git 仓库里的源文件。
 
 ## 1 写第一篇笔记
 
-用 `git-history.md` 举例。直接写项目时，在 [src/content/notes/](../src/content/notes/) 新建这个文件。在 Obsidian 写作时，先在写作库的 `notes/` 里完成，定稿后再复制到项目。
+用 `git-history.md` 举例。直接写项目时，在 [src/content/notes/](../src/content/notes/) 新建这个文件。在 Obsidian 写作时，在写作库的 `notes/` 里完成后用导入器生成项目副本。
 
 保存为 UTF-8 无 BOM，第一行就是 `---`。下面是一篇可以直接构建的示例，复制代码框里的全部内容即可。
 
@@ -27,6 +28,7 @@ dir: "tools"
 date: "2026-12-31"
 minutes: 3
 intro: "用两条命令找出最近的三次提交，并缩小到一个文件。"
+draft: true
 ---
 
 ## 先看最近的提交
@@ -48,11 +50,25 @@ git log -n 3 --oneline -- src/pages/index.astro
 如果首页最近没有改动，两条命令显示的提交就可能不同。
 ````
 
-1. 发布前把日期、标题和摘要改成真实内容。文件名建议用小写英文、数字和短横线。这里的文章 ID 是 `git-history`，站内路径为 `/notes/git-history`。
-2. 在项目根目录运行 `npm run search:index` 和 `npm run dev`。打开终端给出的地址，在其后访问 `/notes/git-history`。已有开发服务时直接刷新。
-3. 从 `/notes/category/tools` 打开这篇文章。按 Ctrl+K 或 ⌘K 搜索「查看提交历史」，核实能从搜索结果进入正文。遇到新字缺字提示按[第 7 节](#7-发布前检查)处理。
+1. 将标题、日期和摘要改成自己的内容。上例设置了 `draft: true`，普通首页和搜索暂时看不到它。
+2. 在项目根目录执行 `npm run dev:drafts`。打开终端给出的本地地址，访问 `/notes/git-history`，检查文章顶部的「草稿预览」、目录和正文。
+3. 停止预览，执行 `npm run notes -- publish git-history` 和 `npm run dev`。从 `/notes/category/tools` 进入文章，再按 Ctrl+K / ⌘K 搜索「查看提交历史」。
 
-**文件名决定地址，`dir` 决定分类。** 目前请将发布文件平铺在 `src/content/notes/` 下。Astro 的 [内容集合](../src/content.config.ts) 会递归读取 Markdown，但 [搜索脚本](../scripts/build-search-index.mjs) 只读取顶层 `.md` 文件。改名也会改变收藏和进度所用的 ID，已有文章通常只改标题即可。
+**文件名决定地址，`dir` 决定分类。** [内容集合](../src/content.config.ts) 与 [搜索索引](../scripts/lib/search.mjs) 递归读取 `src/content/notes/` 下的 `.md` 文件。文件名使用小写英文、数字和短横线，全站唯一。`tools/git-history.md` 和 `git-history.md` 都对应 `/notes/git-history`，不能同时存在。不要使用保留 ID `category`。移动文件到其他子目录可保留原地址，改名会改变收藏与进度使用的 ID。
+
+### 草稿与发布
+
+| 操作 | 在项目根目录执行 |
+| --- | --- |
+| 列出全部文章及状态 | `npm run notes -- list` |
+| 只看草稿 | `npm run notes -- drafts` |
+| 本机预览，终端打印草稿地址 | `npm run dev:drafts` |
+| 将项目副本设为公开 | `npm run notes -- publish git-history` |
+| 将项目副本转回草稿 | `npm run notes -- draft git-history` |
+
+普通开发服务和静态构建不提供草稿页面。草稿预览仅绑定本机回环地址，可通过文章直达链接查看，首页、路线、相关推荐和搜索仍只列出公开文章。草稿可暂缺部分字段，发布时必须满足下一节的字段要求。
+
+发布与撤回命令会更新项目笔记的 `draft` 和本地搜索索引。原始 Obsidian 文件不会改变。**线上生效需要重新构建，并让新产物替换旧站点**。只追加文件的部署方式会遗留已撤回的 HTML 和图片。公开过的内容还可能存在于缓存和 Git 历史里。
 
 ## 2 识别开头的字段
 
@@ -76,23 +92,24 @@ git log -n 3 --oneline -- src/pages/index.astro
 | --- | --- | --- |
 | `author` | 默认 `"Aurora"` | 署名和搜索作者。 |
 | `license` | 默认 `false` | 设为 `true` 会在文末显示 `CC BY-NC-SA 4.0`。按文章实际授权填写。 |
-| `featuredOrder` | 例如 `2` | 搜索弹窗空查询时的推荐顺序。普通文章省略，精选文章用不重复的正整数。 |
+| `draft` | 项目原生笔记省略时默认 `false` | 设为 `true` 隐藏。首次导入无状态的外部原稿默认是草稿。请使用布尔值。 |
+| `featuredOrder` | 例如 `2` | 首页及空搜索推荐共用的顺序。正整数越小越靠前，同号按日期倒序、再按 ID 排。普通文章省略。 |
 | `featuredTitle` | `"哪次提交改了首页？"` | 首页精选卡片短标题，省略时回退到 `title`。 |
 | `featuredIntro` | `"从文件路径缩小排查范围。"` | 首页精选描述，也会用作分享卡默认文案。 |
 
-**书写规则**　每个字段独占一行，键名后用半角冒号和空格。文本使用英文双引号，数字和布尔值不加引号。推荐在文本中使用中文引号「」。暂时不要用单引号、多行 YAML、行尾注释或嵌套对象。搜索脚本按行解析，不能完整处理这些格式。可对照 [普通笔记 git.md](../src/content/notes/git.md) 和 [精选笔记 rag-basics.md](../src/content/notes/rag-basics.md)。
+**书写规则**　每个字段独占一行，键名后用半角冒号和空格。文本使用英文双引号，数字和布尔值不加引号。推荐在文本中使用中文引号「」。页面和搜索都按 YAML 解析。可以用单引号和折叠多行摘要，字符串字段不要写成列表。可对照 [普通笔记 git.md](../src/content/notes/git.md) 和 [精选笔记 rag-basics.md](../src/content/notes/rag-basics.md)。
 
 ### 正文如何变成阅读器
 
 - 页面已生成一级标题，正文直接从 `## 章节名` 开始。`### 小节名` 用于章节内导航。标题顶格写，井号后留空格，尽量用纯文字。
-- 第一个 `##` 对应 `#part0`，第二个对应 `#part1`，第一个章节下的第一个 `###` 是 `#part0-0`。开头先放正文或图片会额外生成「导读」，可能导致目录与实际章节错位。需要导言时明确写 `## 导读`。
+- 第一个 `##` 对应 `#part0`，第二个对应 `#part1`，第一个章节下的第一个 `###` 是 `#part0-0`。开头先放正文或图片会自动生成「导读」，占用 `#part0`。需要导言时明确写 `## 导读`。
 - 插入、删除或移动章节后，检查旧深链与续读位置。文章页的复制章节链接按钮可以取得新地址。`rag-basics` 第 0、9 章还有 [专用插图和旁注](../src/plugins/rehype-aurora-article.mjs)，改顺序要同步检查。
 - 代码用三个反引号包围，首行注明 `java`、`bash`、`sql`、`json` 或 `typescript` 等语言。表格按标准 Markdown 写，阅读器会加横向滚动容器。正文图片单独成段，前后各留一空行。
-- 同篇链接可用 `[再看某个文件](#part1)`。根路径部署时跨篇可用 `[读 Git 入门](/notes/git)`。使用子路径时需核对普通 Markdown 链接，现有布局只自动处理正文里的 `/assets/` 图片。`.astro` 文件中的站内链接统一使用 `withBase()`。
+- 同篇链接可用 `[再看某个文件](#part1)`。跨篇可用 `[读 Git 入门](/notes/git)`。阅读布局会给站内根路径和正文图片补部署前缀，未发布文章的链接保留文字、隐藏跳转。`.astro` 文件中的站内链接统一使用 `withBase()`。
 
 ## 3 设置 Obsidian
 
-推荐将**私人写作库与公开工程分开**。这样粘贴的原始截图、未写完的笔记和 Obsidian 配置不会意外进入构建。两个目录之间目前没有自动同步。
+推荐将**私人写作库与公开工程分开**。这样粘贴的原始截图、未写完的笔记和 Obsidian 配置不会意外进入构建。导入由你主动触发，写作库中的后续修改不会自动覆盖项目副本。
 
 ```text
 E:\Aurora-writing\                       Obsidian 打开这一层
@@ -104,7 +121,7 @@ E:\Aurora-writing\                       Obsidian 打开这一层
 
 E:\AIAuroral-guide\                      在这里运行 npm 命令
 ├── src\content\notes\git-history.md      发布副本
-└── public\assets\articles\git-history\git-log.webp
+└── src\note-images\<哈希>.webp          自动生成的图片
 ```
 
 ### 初次配置
@@ -118,7 +135,7 @@ E:\AIAuroral-guide\                      在这里运行 npm 命令
 | 文件与链接 | 新建笔记的默认位置 | 指定文件夹 `notes` |
 | 文件与链接 | 新附件的默认位置 | 指定文件夹 `assets/inbox`。填写相对库根的目录，不填盘符。 |
 | 文件与链接 | 新链接格式 | 相对文件的路径（Relative path to file） |
-| 文件与链接 | 使用 Wiki 链接 | 关闭，让图片以 `![](...)` 形式插入 |
+| 文件与链接 | 使用 Wiki 链接 | 建议关闭，插入标准 Markdown。导入器也支持 `![[...]]` |
 | 文件与链接 | 自动更新内部链接 | 开启，在 Obsidian 内重命名或移动图片后检查链接 |
 | 编辑器 | 文档中的属性 | 源码（Source），便于核对双引号和字段类型 |
 | 核心插件 | 模板（Templates） | 启用，在插件设置里把模板文件夹设为 `templates` |
@@ -127,13 +144,66 @@ E:\AIAuroral-guide\                      在这里运行 npm 命令
 
 在 `notes` 新建空白笔记并先改好文件名。光标放在第一行，用 Ctrl+P / ⌘P 打开命令面板，执行「模板：插入模板」，选择 `aurora-note`。模板中的 `{{title}}` 会取当前笔记名，`{{date:YYYY-MM-DD}}` 会填当天日期。把三个标题字段改成读者看到的中文，检查分类和分钟数。详细规则见 [Obsidian 模板](https://obsidian.md/help/Plugins/Templates) 和 [属性](https://obsidian.md/help/properties)。
 
-已有博客文章也可反向取回写作库。把 Markdown 复制到 `notes/`，把所引用的 `public/assets/articles/` 子目录按原结构复制到库的 `assets/articles/`，再把原稿图片路径开头的 `/assets/articles/` 改为 `../assets/articles/`。保留原大小写，尤其是已有的 `Tools` 等目录。
+旧站点手工维护的博客文章也可反向取回写作库。把 Markdown 复制到 `notes/`，把所引用的 `public/assets/articles/` 子目录按原结构复制到库的 `assets/articles/`，再把原稿图片路径开头的 `/assets/articles/` 改为 `../assets/articles/`。保留原大小写，尤其是已有的 `Tools` 等目录。
 
-> 如果只想用 Obsidian 改已有文章的文字，可直接把 `src/content/notes/` 作为库打开。这个目录中的所有文章都可能发布。不要在这里放模板或私人草稿。站点图片在库外，需在本地网站预览，提交时也要排除 Obsidian 生成的本地配置。
+### 一键导入
+
+**Windows 拖放**　把单个 `.md` 文件拖到项目的 `scripts\import-obsidian.cmd`。它以草稿方式导入，窗口会显示文章 ID、输出地址和图片处理结果。已有副本内容不同会停下，更新时请用命令行核对。
+
+**命令行**　在项目根目录执行。第一条只读预览，第二条执行导入。`--vault` 可省略，程序会向上查找含 `.obsidian` 的库根。找不到时，如果文件在 `notes` 目录下，就以其上层为库根，否则以文件所在目录为库根。附件在别处时请显式指定。
+
+```powershell
+npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --dry-run
+npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --draft
+```
+
+| 选项 | 用法 |
+| --- | --- |
+| `--dry-run` | 校验并在内存中试转换，显示计划中的新文件、复用结果和体积，不写文章或图片。 |
+| `--vault "E:\Aurora-writing"` | 显式指定写作库边界。禁止读取库外附件。 |
+| `--id git-history` | 自定义文章 ID。默认依次使用原稿的 `slug` 和文件名。中文文件名默认生成稳定的 `note-…` 短 ID，第一次导入时可指定更好记的名称。 |
+| `--dir tools` | 指定分类，优先于原稿。两边都未填写时使用 `tools`。 |
+| `--draft` / `--publish` | 强制指定项目副本状态，二选一。首次无参数时尊重原稿的 `draft`，原稿未指定则默认为草稿。 |
+| `--update` | 用同一来源更新已有项目副本。省略状态选项时保留项目当前的发布状态。 |
+| `--width 1600` / `--quality 82` | 设置图片最大宽度和有损质量，默认值分别为 1600 和 82。小图不放大。 |
+| `--lossless` | 使用无损 WebP 编码，仍受最大宽度控制。需要完整像素时同时指定足够大的 `--width`。 |
+
+原稿可以没有 YAML。导入器从正文一级标题或文件名取标题，使用首段生成摘要，补齐短标题、原题、日期、阅读时间等字段。正文开头的一级标题会移除以免重复。自定义属性保留在原稿，项目副本只写本站字段和用于识别相对源路径的 `obsidianSource` 指纹。
+
+**更新已导入的文章**　继续在 Obsidian 中修改原稿。先用同样的路径和参数加 `--dry-run`，看到需要更新后改用 `--update`。若首次用过 `--id`、`--dir` 或图片参数，更新时沿用。相同内容不会重复写入。导入器不覆盖其他来源或手写文章，也不会自动合并你在项目副本中改过的正文。移动原稿后若指纹不匹配，先核对原位置与目标 ID。
+
+```powershell
+npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --update
+npm run notes -- drafts
+npm run notes -- publish git-history
+```
+
+**链接转换**　支持 `![[图 1.png]]`、`![[截图.png|600]]`、`![说明](../assets/inbox/图%201.png)`、Markdown 引用式图片和带标题的图片。Wiki 宽度提示由站点响应式布局接管。`[[git|Git 入门]]`、`[Git](git.md)` 会转成站内文章路径，标题定位支持二级和三级标题。目标笔记需能在项目或库中找到，跨篇链接不会代替你导入另一篇笔记。外部 HTTP(S) 图片保留原链接，不下载。代码块和行内代码里的示例不转换。
 
 ## 4 管理文章图片
 
-### 同一张图的三种路径
+### 自动导入的图片
+
+直接把图粘贴进 Obsidian，检查画面里没有令牌、账号和私人信息，然后导入笔记。无须手动转格式或改变原稿路径。比如两处都用到了 `图 1.png`，生成结果如下。
+
+| 位置 | 导入后的内容 |
+| --- | --- |
+| 写作库 | `assets/inbox/图 1.png` 和原 Markdown 保持原样 |
+| 项目图片库 | `src/note-images/<内容哈希>.webp`，同一成品只存一次 |
+| 项目 Markdown | `![说明](</assets/articles/obsidian/<内容哈希>.webp> "短标题")`，实际文件名为 64 位十六进制字符加扩展名 |
+| 发布结果 | `dist/assets/articles/obsidian/<内容哈希>.webp`，只输出被已发布文章引用的图片 |
+
+导入器处理静态 PNG、JPEG、WebP、AVIF 和 GIF，按图片方向纠正后等比缩小。尺寸合适且没有待清除元数据的小型 WebP 会尽量复用原字节。动图和 HTML 图片请先改为静态图及 Markdown 图片。遇到缺图、损坏文件、无法确定的同名附件或越界路径时，会中止写入并给出原因。
+
+同一篇内按源文件内容避免重复转换，跨文章按成品 WebP 的 SHA-256 复用。不同尺寸、质量或裁剪可能生成不同文件。同一张图仍有其他公开文章使用时，撤回其中一篇不会让图片失效。撤回最后一篇引用它的文章后，新构建不再输出这张图。项目图片库保留文件，重新发布可继续使用。
+
+> **隐私边界**　导入器不会把草稿图写入 `public/`。对旧版 `public/assets/articles/` 下的图片，普通构建也会排除仅由草稿 Markdown 引用的副本，保留源文件。未被任何文章引用的旧文件仍可能公开。不要把私人原图放入 `public/` 或提交到公开仓库。
+
+### 手动维护旧文章的图片
+
+已经使用自动导入的文章可以跳过下面的手工步骤。
+
+#### 同一张图的三种路径
 
 以 `git-history.md` 中的终端截图为例。每篇文章使用自己的图片目录，文件名采用简短的英文小写和短横线，便于移动、查重和在不同系统上部署。已有中文文件名可以保留。
 
@@ -145,7 +215,7 @@ E:\AIAuroral-guide\                      在这里运行 npm 命令
 
 `public` 是站点公开文件的根。正文 URL 使用正斜杠，省去 `public`、Windows 盘符和部署前缀。即使将网站部署在 `/aurora/`，正文图片也仍写 `/assets/...`，[阅读布局](../src/layouts/PostLayout.astro) 会补前缀。
 
-### 从粘贴到发布
+#### 从粘贴到发布
 
 1. 在 Obsidian 中把光标放在对应段落下方的空行，粘贴截图。检查文件是否落在 `assets/inbox/`，将截图重命名为 `git-log.png`。先裁掉多余边缘，并遮住令牌、账号、邮箱等不应公开的信息。
 2. 生成 `assets/articles/git-history/git-log.webp`。可以用本地图片工具「导出为 WebP」，也可以用下一节的命令。保留原始 PNG。
@@ -167,9 +237,9 @@ E:\AIAuroral-guide\                      在这里运行 npm 命令
 
 方括号里写清图片说明了什么，双引号内的短标题用于看图器。要让图注始终可见，在图片下方另起一段写说明。`![[git-log.png]]`、`file:///E:/...`、`/public/assets/...` 均不适合作为发布稿图片地址。可对照仓库里已有的 [Git 图文笔记](../src/content/notes/git.md)。
 
-### 图片优化与查重
+#### 图片优化与查重
 
-[Astro 的 public 图片规则](https://docs.astro.build/en/guides/images/) 是原样复制。本站的 [Markdown 插件](../src/plugins/rehype-aurora-article.mjs) 会为能识别的本地 WebP 读取宽高并设置懒加载、异步解码，[阅读脚本](../src/scripts/reader.ts) 提供看图器。这些处理不会替你压缩原图。
+[Astro 的 public 图片规则](https://docs.astro.build/en/guides/images/) 是原样复制。本站的 [Markdown 插件](../src/plugins/rehype-aurora-article.mjs) 会为能识别的本地 WebP 读取宽高并设置懒加载、异步解码，[阅读脚本](../src/scripts/reader.ts) 提供看图器。手动放入 `public` 的原图需要自行压缩。
 
 以下是建议起点，可按放大后的文字清晰度调整。当前 29 张文章配图共约 2.8 MiB，最大的约 196 KiB。优先处理新增大图，现有图片可以保留。
 
@@ -266,8 +336,7 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 
 下面以已发布的 `git-history.md` 为例，将它调到首页精选第一位，并保留五篇推荐。
 
-1. 在 [site.ts](../src/data/site.ts) 的 `FEATURED_IDS` 中把 `git-history` 放到首位，将不再推荐的 ID 移出。首页按数组顺序展示，最新列表则按 `date` 倒序取五篇。
-2. 在新文章顶部第二道 `---` **之前**插入下面三行。给其余精选文章调整 `featuredOrder`，移出推荐的文章删除这个字段。搜索弹窗的推荐顺序才能和首页一致。
+在新文章顶部第二道 `---` 之前插入下面三行。给其余四篇精选文章设置 `2` 到 `5` 的编号，从移出推荐的文章中删除 `featuredOrder`。如果是从 Obsidian 导入的文章，请修改原稿再用 `--update` 更新。
 
 ```yaml
 featuredOrder: 1
@@ -275,7 +344,7 @@ featuredTitle: "哪次提交改了首页？"
 featuredIntro: "从三条提交记录开始，按文件路径定位一次修改。"
 ```
 
-3. 运行 `npm run search:index`，刷新首页，对照「精选」和空搜索框里的推荐结果。`FEATURED_IDS` 还参与阅读页的相关笔记选择。
+刷新首页，对照「精选」和空搜索框里的推荐结果。它们共用 [同一份排序规则](../src/utils/note-index.ts)，无需另改 ID 列表。首页最新仍按日期倒序取五篇。
 
 ### 加一篇短记或调整路线
 
@@ -294,7 +363,7 @@ featuredIntro: "从三条提交记录开始，按文件路径定位一次修改�
 },
 ```
 
-路线条目使用不带路径和扩展名的 ID，例如 `'git'`。在 `TRACKS` 中找到 `id: 'tools'`，按学习顺序编辑 `ids`。可补充的文章放入 `optional`，不会增加主线总数。若要新增分类，需要同步 [内容字段枚举](../src/content.config.ts)、`ShelfId`、`SHELVES`、搜索脚本的 `SHELF_TITLES` 和对应图标。
+路线条目使用不带路径和扩展名的 ID，例如 `'git'`。在 `TRACKS` 中找到 `id: 'tools'`，按学习顺序编辑 `ids`。可补充的文章放入 `optional`，不会增加主线总数。若要新增分类，需要同步 [内容字段枚举](../src/utils/note-index.ts)、`ShelfId`、`SHELVES` 和对应图标。
 
 ### 改项目、推荐和联系方式
 
@@ -334,6 +403,7 @@ npm run preview
 - [ ] 在首页、分类、搜索和目标文章之间往返，检查标题、摘要、目录与锚点。若改了关联数据，再点开对应的项目、路线或推荐。
 - [ ] 至少检查 1440 px 与 390 px，切换浅色、深色和阅读暖白。测试中文搜索、一次 Esc 关闭弹窗、配图放大、复制代码。
 - [ ] 检查浏览器控制台及网络请求，确认无报错、无资源 404、页面无整体横向滚动。
+- [ ] 涉及发布或导入脚本时运行 `npm test`。发布新文章时确认构建结果里的搜索条目和配图一致。
 - [ ] 在另一个终端运行 `git status --short` 和 `git diff --stat`。确认包含新文章、成品图、改动的索引及必要的字体文件，排除原稿、原图和个人配置。
 - [ ] 部署 `dist/` 的内容。若部署在子路径，用实际前缀构建并验证搜索、图片、导航和正文链接。不要直接双击 HTML 文件验收。
 
@@ -344,9 +414,11 @@ npm run preview
 | 现象 | 先检查 |
 | --- | --- |
 | 构建提示字段类型错误 | 比对第 2 节。日期、分类和标题写字符串，分钟数用正整数，`license` 用布尔值。 |
-| 页面有文章，搜索却找不到 | 确认文件在 `src/content/notes/` 顶层，扩展名为小写 `.md`，文件第一行是 `---`。执行 `npm run search:index`，刷新页面。 |
-| 首页精选和搜索推荐不同 | 分别检查 `FEATURED_IDS` 与各篇 `featuredOrder`，确认没有重复编号或旧 ID。 |
-| Obsidian 显示图片，网页不显示 | 查找残留的 `![[`、`inbox`、本机盘符和 `../assets/`。核对成品是否在 `public/assets/articles/`，再检查扩展名与大小写。 |
+| 搜索找不到文章 | 先用 `npm run notes -- list` 确认它是公开状态。刷新页面重新载入索引，静态站需重新构建。 |
+| 首页精选和搜索推荐不同 | 检查文章的 `featuredOrder`，重新构建，并确认浏览器没有缓存旧版 `search-index.json`。 |
+| 同名附件冲突 | 在原稿里补全相对路径，例如 `![截图](../assets/inbox/log.png)`，再用 `--dry-run` 复查。 |
+| 更新时提示目标已存在 | 检查是否使用相同库根、原稿路径和 ID。仅在确认同来源、需要更新副本时加 `--update`。 |
+| 导入后找不到图片 | 草稿用 `npm run dev:drafts` 查看。确认 `src/note-images/` 的成品随笔记一起保存，发布后重建。旧文章另检查 `public/assets/articles/` 下的大小写和扩展名。 |
 | 手机菜单跟桌面导航不一致 | 同时检查 `Header.astro` 与 `finder.ts` 的 `openMenuModal`。 |
 | 文章锚点跳错 | 检查第一个 `##` 前是否有正文或图片，确认章节从 `part0` 开始。改顺序后更新引用。 |
 | 构建提示字库缺字或清单过期 | 先运行 `npm run fonts`。如果提示缺少源字库，按 README 补齐 `tools/font-sources/`。仍有未覆盖字符时根据报出的文件和码位定位。 |

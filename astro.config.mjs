@@ -1,8 +1,10 @@
 import { defineConfig } from 'astro/config';
 import { auroraShikiTransformer, rehypeAuroraArticle } from './src/plugins/rehype-aurora-article.mjs';
+import { publication } from './scripts/lib/publication.mjs';
 
 export default defineConfig({
   output: 'static',
+  integrations: [publication()],
   compressHTML: false,
   build: {
     format: 'directory',

@@ -1,5 +1,6 @@
 ---
 import { ic, type IconName } from '../utils/icons';
+import { getNoteIndex } from '../utils/catalog';
 import { withBase } from '../utils/paths';
 
 interface Props {
@@ -8,5 +9,6 @@ interface Props {
 }
 
 const { href, icon = 'right' } = Astro.props;
+const show = !href.startsWith('/notes/') || (await getNoteIndex()).canLink(href);
 ---
-<a class="link" href={withBase(href)}><slot /><Fragment set:html={ic(icon, 16)} /></a>
+{show && <a class="link" href={withBase(href)}><slot /><Fragment set:html={ic(icon, 16)} /></a>}

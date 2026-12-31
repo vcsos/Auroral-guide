@@ -1,4 +1,5 @@
 ---
+import { getNoteIndex } from '../utils/catalog';
 import { withBase } from '../utils/paths';
 import { ic } from '../utils/icons';
 
@@ -7,12 +8,13 @@ interface Props {
 }
 
 const { current = '' } = Astro.props;
+const showRevision = current === 'home' && (await getNoteIndex()).byId.has('rag-basics');
 ---
 
 <footer>
   <div class="wrap foot">
     <span>© 2026 Aurora <i>·</i> 生存与认知</span>
-    {current === 'home' && (
+    {showRevision && (
       <a class="revision" href={withBase('/notes/rag-basics') + '#part9'}>
         最近修订 · RAG 文档拆分，补充了检查语义缺失的旁注
       </a>

@@ -156,7 +156,9 @@ export function rehypeAuroraArticle() {
       if (node.tagName === 'img' && node.properties?.src) {
         const src = String(node.properties.src);
         const rel = decodeURIComponent(src).replace(/^\/+/, '');
-        const abs = path.join(publicDir, rel);
+        const abs = /^assets\/articles\/obsidian\/[0-9a-f]{64}\.webp$/.test(rel)
+          ? path.resolve('src/note-images', path.basename(rel))
+          : path.join(publicDir, rel);
         const dims = readWebpDimensions(abs);
         node.properties.className = ['illustration'];
         node.properties.loading = 'lazy';

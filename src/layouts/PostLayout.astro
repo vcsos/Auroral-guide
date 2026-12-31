@@ -16,11 +16,15 @@ interface Props {
 }
 
 const { note, chapters, sameShelfNotes, nearbyNotes, allNotesOrder } = Astro.props;
+const publishedIds = new Set(allNotesOrder.map(item => item.id));
 // Markdown is cached independently of the build's deployment base.
-const articleHtml = (await Astro.slots.render('default')).replace(
-  /(<img\b[^>]*?\ssrc=")(\/assets\/[^"]+)"/g,
-  (_, prefix, src) => prefix + withBase(src) + '"',
-);
+const articleHtml = (await Astro.slots.render('default'))
+  .replace(/(<img\b[^>]*?\ssrc=")(\/assets\/[^"]+)"/g, (_, prefix, src) => prefix + withBase(src) + '"')
+  .replace(/(<a\b[^>]*?)\shref="(\/(?!\/)[^"]*)"/g, (_, prefix, href) => {
+    const id = /^\/notes\/([^/#?]+)/.exec(href)?.[1];
+    if (id && id !== 'category' && !publishedIds.has(id)) return prefix;
+    return prefix + ' href="' + withBase(href) + '"';
+  });
 const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
 const [headline, ...subParts] = note.data.title.split('：');
 const subtitle = subParts.join('：');
@@ -53,7 +57,7 @@ const bootPayload = {
     featuredIntro: note.data.featuredIntro,
   },
   chapters,
-  tracks: TRACKS.map(t => ({ id: t.id, ids: t.ids })),
+  tracks: TRACKS.map(t => ({ id: t.id, ids: t.ids.filter(id => publishedIds.has(id)) })),
   notesOrder: allNotesOrder,
 };
 ---
@@ -81,6 +85,7 @@ const bootPayload = {
         <a href={withBase('/notes')}>技术笔记</a>
         <i>/</i>
         <a href={withBase(`/notes/category/${note.data.dir}`)}>{shelfTitle}</a>
+        {note.data.draft && <strong>草稿预览</strong>}
       </div>
 
       <h1>

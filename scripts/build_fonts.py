@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 try:
@@ -58,7 +59,7 @@ def characters(source):
 
 # Scan authored content, including strings used only in interactive states.
 SOURCE_GLOBS = (
-    "content/notes/*.md", "data/*.ts", "pages/**/*.astro", "components/**/*.astro",
+    "content/notes/**/*.md", "data/*.ts", "pages/**/*.astro", "components/**/*.astro",
     "layouts/**/*.astro", "scripts/**/*.ts", "utils/**/*.ts", "plugins/*.mjs", "styles/*.css",
 )
 HOME_FILES = {
@@ -70,12 +71,22 @@ HOME_FILES = {
 
 def inventory(style, layout):
     src = ROOT / "src"
+    # Ask the same YAML parser and publication filter used by the website.
+    result = subprocess.run(
+        [os.environ.get("NODE", "node"), "scripts/notes.mjs", "files"], cwd=ROOT,
+        stdout=subprocess.PIPE, encoding="utf8",
+    )
+    if result.returncode:
+        raise ValueError("无法读取已发布的笔记清单")
+    published = set(json.loads(result.stdout))
     inputs = {CSS: style, HTML: layout}
     sources = {}
     core = set()
     for pattern in SOURCE_GLOBS:
         for path in sorted(src.glob(pattern)):
             name = path.relative_to(src).as_posix()
+            if path.suffix == ".md" and f"src/{name}" not in published:
+                continue
             text = inputs[path] if path in inputs else path.read_text(encoding="utf8")
             if path.suffix == ".css":
                 text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
@@ -91,8 +102,8 @@ def inventory(style, layout):
             elif path.suffix == ".md":
                 for value in re.findall(r"^featured(?:Title|Intro): *(.*)$", text.split("\n---", 1)[0], re.M):
                     core.update(characters(value))
-    if not any(name.startswith("src/content/notes/") for name in sources):
-        raise ValueError("未找到笔记源文件 src/content/notes/*.md")
+    if not published.issubset(sources):
+        raise ValueError("发布清单与笔记源文件不一致")
     sources["ASCII"] = {chr(cp) for cp in range(32, 127)}
     usage = Counter(c for chars in sources.values() for c in chars)
     return core, sources, usage

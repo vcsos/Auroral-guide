@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+// Shared by the Astro collection, search, fonts and the Obsidian importer.
+export const noteSchema = z.object({
+  title: z.string().trim().min(1),
+  rawTitle: z.string(),
+  shortTitle: z.string().trim().min(1),
+  dir: z.enum(['java', 'ai', 'database', 'tools']),
+  date: z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.string().date()),
+  minutes: z.number().int().positive(),
+  intro: z.string(),
+  author: z.string().default('Aurora'),
+  license: z.boolean().default(false),
+  draft: z.boolean().default(false),
+  featuredOrder: z.number().int().positive().optional(),
+  featuredTitle: z.string().optional(),
+  featuredIntro: z.string().optional(),
+});
+
+export type NoteData = z.infer<typeof noteSchema>;
+
+// Let unfinished drafts omit presentation fields. Publishing always uses the strict schema.
+export const collectionSchema = z.preprocess(value => {
+  if (value && typeof value === 'object' && 'draft' in value && value.draft === true) {
+    return {
+      title: '草稿', rawTitle: '', shortTitle: '草稿', dir: 'tools', date: '1970-01-01',
+      minutes: 1, intro: '', ...value,
+    };
+  }
+  return value;
+}, noteSchema);
+
+export function noteId(file: string): string {
+  const id = file.split(/[\\/]/).pop()!.replace(/\.md$/, '');
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id === 'category') {
+    throw new Error('Invalid note ID in ' + file + ' (expected lower-case kebab-case)');
+  }
+  return id;
+}
+
+export function createNoteIndex<T extends { id: string; data: NoteData }>(entries: T[]) {
+  const seen = new Set<string>();
+  for (const { id } of entries) {
+    if (seen.has(id)) throw new Error('Duplicate note ID: ' + id);
+    seen.add(id);
+  }
+  const byDate = (a: T, b: T) => b.data.date.localeCompare(a.data.date) || a.id.localeCompare(b.id, 'en');
+  const notes = entries.filter(n => !n.data.draft).sort(byDate);
+  const drafts = entries.filter(n => n.data.draft).sort(byDate);
+  const featured = notes.filter(n => n.data.featuredOrder !== undefined)
+    .sort((a, b) => a.data.featuredOrder! - b.data.featuredOrder! || byDate(a, b));
+  const byId = new Map(notes.map(n => [n.id, n]));
+  function canLink(href: string) {
+    const match = /^\/notes\/([^/#?]+)(?:[/?#]|$)/.exec(href);
+    return !match || match[1] === 'category' || byId.has(match[1]);
+  }
+  return { notes, drafts, byId, featured, canLink };
+}

@@ -1,4 +1,5 @@
 ---
+import { getNoteIndex } from '../utils/catalog';
 import type { ProjectItem } from '../data/site';
 import { ic } from '../utils/icons';
 import { withBase } from '../utils/paths';
@@ -6,6 +7,7 @@ import { withBase } from '../utils/paths';
 interface Props { id: ProjectItem['id'] }
 const { id } = Astro.props;
 const interview = id === 'interview';
+const showNote = interview && (await getNoteIndex()).byId.has('rag-basics');
 const tabs = interview ? ['模拟面试', '追问思路'] : ['管理员', '访客'];
 const permissions = [
   ['账户管理', '查看用户', 'user:read'],
@@ -32,17 +34,17 @@ const permissions = [
           <b><Fragment set:html={ic('spark', 16)} /> 模拟面试官</b>
           <p>向量检索已经能理解语义，为什么还要加入关键词检索？</p>
           <p>精确的错误码和类名容易在向量检索中丢失。可以用两路召回，再合并排序。</p>
-          <a class="case-note" href={withBase('/notes/rag-basics#part11')}>
+          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#part11')}>
             <Fragment set:html={ic('book', 16)} /> RAG · 为什么需要混合检索？ <Fragment set:html={ic('right', 16)} />
-          </a>
+          </a>}
         </div>
         <div class="review-note" data-panel="1" hidden>
           <b>再追问一句</b>
           <p>如果用户只记得错误码的一部分，两路检索各自找回了什么？</p>
           <p>可以拿同一个问题分别做关键词检索和向量检索，比较前五条结果中有没有对应的原文，再决定合并后如何排序。</p>
-          <a class="case-note" href={withBase('/notes/rag-basics#part12')}>
+          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#part12')}>
             读笔记 · 怎么做混合检索？ <Fragment set:html={ic('right', 16)} />
-          </a>
+          </a>}
         </div>
       </>
     ) : (

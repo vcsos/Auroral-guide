@@ -19,17 +19,28 @@ Aurora 是一个用 Astro 构建的中文技术博客。它把 Java 后端、AI 
 
 全站用 **Ctrl+K / ⌘K** 打开搜索。搜索覆盖笔记、项目、开源仓库、开发短记、推荐和目标。收藏、历史、进度和阅读偏好保存在当前浏览器中，换设备不会自动同步。
 
-## 建议先做的三项改进
+## 从 Obsidian 发布一篇文章
 
-以下是开发计划，当前版本尚未提供这些功能。优先顺序按日常写作中出错的影响排列。
+Windows 上可将一篇 `.md` 拖到 [import-obsidian.cmd](./scripts/import-obsidian.cmd)，首次导入会生成草稿。也可以在项目根目录用 PowerShell 操作。下例中的写作库路径请替换为自己的路径。
 
-| 顺序 | 要解决的问题 | 做到什么程度就够用 |
-| --- | --- | --- |
-| 1. 草稿隔离与统一索引 | 目前没有草稿开关。文章路由能读子目录，搜索只读顶层。首页精选与搜索推荐也分两处维护。 | 让页面和搜索共用同一份已发布内容及精选顺序。加一篇草稿，确认页面、列表、搜索和公开资源都不泄露草稿内容。 |
-| 2. 从 Obsidian 导入文章和图片 | 目前要手动复制文件、转 WebP、改路径。 | 选择一篇笔记，先预览将要导入的文件和链接，再转换图片、按内容复用相同文件、生成站内路径。保留原稿和原图，重跑不产生副本。 |
-| 3. 发布前自动查错 | 改文件名、增删章节或移动图片，可能留下失效的地址。 | 构建时检查图片、文章 ID、路线、项目关联、章节锚点与搜索条目。发现问题时给出来源文件和失效目标，分别验证根路径与子路径。 |
+```powershell
+npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --dry-run
+npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --draft
+npm run notes -- drafts
+npm run dev:drafts
+```
 
-**给读者的下一项功能**可以选 RSS 订阅。等正式站点地址确定，再一起配置站点地图和规范链接。现阶段优先让新文章能稳定发布、被搜到、点得开。
+在预览服务的地址后打开 `/notes/git-history`。确认内容后停止预览，运行 `npm run notes -- publish git-history`，再按下文检查和构建。撤回用 `npm run notes -- draft git-history`。这些操作改变本地发布状态，不会上传网站。
+
+- 导入器保留原稿和原图，按内容去重，将新图片转换为 WebP 并改写引用。重复导入相同内容不产生副本，更新同一来源需显式加 `--update`。
+- 文章页、首页、分类、路线、搜索和字体扫描共用发布规则。`draft: true` 只供草稿预览。首页与搜索推荐都使用 `featuredOrder`，无需维护第二份 ID 列表。
+- 只有公开文章引用的导入图片才会生成到 `dist/`。草稿隔离针对网站产物，项目源码中的草稿和图片仍能被仓库读者看到。私人材料请保留在写作库中。
+
+详见 [草稿与发布](./docs/OPERATIONS.md#草稿与发布) 和 [导入选项](./docs/OPERATIONS.md#一键导入)。
+
+## 下一步
+
+优先补齐发布前的失效链接与章节锚点检查。确定正式站点地址后再增加 RSS、站点地图与规范链接。
 
 ## 本地启动
 
@@ -41,7 +52,7 @@ npm run search:index
 npm run dev
 ```
 
-首次安装依赖时运行 `npm ci`。已有可用依赖时直接运行 `npm run dev`。打开终端打印的本地地址，编辑源码后查看效果。开发期间更新搜索内容还需运行 `npm run search:index` 并刷新页面。
+首次安装依赖时运行 `npm ci`。已有可用依赖时直接运行 `npm run dev`。打开终端打印的本地地址，编辑源码后查看效果。开发服务按请求生成搜索内容，修改笔记后刷新页面再搜索即可。
 
 ## 项目结构
 
@@ -52,6 +63,7 @@ npm run dev
 | [src/pages](./src/pages/) · [src/layouts](./src/layouts/) · [src/components](./src/components/) | 路由页面、全站与阅读布局、共用组件 |
 | [src/styles](./src/styles/) · [DESIGN.md](./DESIGN.md) | 三层原生 CSS、主题、断点和设计规范 |
 | [src/scripts](./src/scripts/) · [src/plugins](./src/plugins/) | 浏览器交互和构建时的 Markdown 处理 |
+| `src/note-images/` | 首次导入图片时建立的 WebP 存储目录，文件名由内容哈希决定 |
 | [public/assets](./public/assets/) | 可公开访问的配图、图标、二维码和本地字体 |
 | [scripts](./scripts/) | 搜索索引和字体分片构建工具 |
 | `dist/` | 静态构建结果。部署这个目录的内容，修改源码后重新生成。 |
@@ -84,6 +96,9 @@ npm run fonts:check
 # 开发时单独刷新搜索
 npm run search:index
 
-# 只调试 Astro 编译时使用，跳过索引生成和字体核验
+# 运行导入与发布回归测试
+npm test
+
+# 只调试 Astro 编译时使用，跳过字体核验
 npm run build:only
 ```

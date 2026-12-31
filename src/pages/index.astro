@@ -1,19 +1,15 @@
 ---
-import { getCollection } from 'astro:content';
+import { getNoteIndex } from '../utils/catalog';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchBar from '../components/SearchBar.astro';
 import NoteRow from '../components/NoteRow.astro';
 import ProjectList from '../components/ProjectList.astro';
-import { SHELVES, FEATURED_IDS } from '../data/site';
+import { SHELVES } from '../data/site';
 import { withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
-const allNotes = await getCollection('notes');
-const sorted = [...allNotes].sort((a, b) => b.data.date.localeCompare(a.data.date));
-const latestFive = sorted.slice(0, 5);
-const byId = new Map(allNotes.map(n => [n.id, n]));
-const featuredFive = FEATURED_IDS.map(id => byId.get(id)!).filter(Boolean);
-
+const { notes: allNotes, featured: featuredNotes, canLink } = await getNoteIndex();
+const latestFive = allNotes.slice(0, 5);
 const notesMeta = allNotes.map(n => ({
   id: n.id,
   shortTitle: n.data.shortTitle,
@@ -33,9 +29,11 @@ const notesMeta = allNotes.map(n => ({
       </div>
       <div class="reading-pick" id="home-reading-pick">
         <span>选读</span>
-        <a class="issue" href={withBase('/notes/rag-basics') + '#part9'}>
-          文档切成多长，才不会把答案切断？ <Fragment set:html={ic('right', 14)} />
-        </a>
+        {canLink('/notes/rag-basics') ? (
+          <a class="issue" href={withBase('/notes/rag-basics') + '#part9'}>
+            文档切成多长，才不会把答案切断？ <Fragment set:html={ic('right', 14)} />
+          </a>
+        ) : <a class="issue" href={withBase('/notes')}>翻看技术笔记</a>}
       </div>
       <div class="motion-ui">
         <span>拖动旋转</span>
@@ -77,7 +75,7 @@ const notesMeta = allNotes.map(n => ({
           </div>
         </div>
         <div class="rows" data-home-list="featured">
-          {featuredFive.map(n => <NoteRow note={n} edited={true} />)}
+          {featuredNotes.map(n => <NoteRow note={n} edited={true} />)}
         </div>
         <div class="rows" data-home-list="latest" hidden>
           {latestFive.map(n => <NoteRow note={n} edited={false} />)}

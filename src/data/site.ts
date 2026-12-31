@@ -76,8 +76,6 @@ export const SHELVES: Shelf[] = [
   { id: 'tools', title: '开发工具', hint: 'Git · IDEA · Maven' },
 ];
 
-export const FEATURED_IDS = ['rag-basics', 'java-concurrency', 'workflow', 'mysql-core', 'redis-core'] as const;
-
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'interview',
