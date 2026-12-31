@@ -40,7 +40,7 @@ npm run dev:drafts
 
 ## 下一步
 
-优先补齐发布前的失效链接与章节锚点检查。确定正式站点地址后再增加 RSS、站点地图与规范链接。
+确定正式站点地址后再增加 RSS、站点地图与规范链接。
 
 ## 本地启动
 
@@ -65,7 +65,7 @@ npm run dev
 | [src/scripts](./src/scripts/) · [src/plugins](./src/plugins/) | 浏览器交互和构建时的 Markdown 处理 |
 | `src/note-images/` | 首次导入图片时建立的 WebP 存储目录，文件名由内容哈希决定 |
 | [public/assets](./public/assets/) | 可公开访问的配图、图标、二维码和本地字体 |
-| [scripts](./scripts/) | 搜索索引和字体分片构建工具 |
+| [scripts](./scripts/) | 搜索索引、字体分片与发布前自动检查工具 |
 | `dist/` | 静态构建结果。部署这个目录的内容，修改源码后重新生成。 |
 
 页面使用 Astro 静态多页路由和按需加载的原生 TypeScript。站内链接通过 [withBase()](./src/utils/paths.ts) 适配部署前缀。正文图片在阅读布局中处理前缀。网站运行时不需要数据库、服务端渲染或外部字体服务。
@@ -87,18 +87,21 @@ npm run build
 npm run preview
 ```
 
-逐条运行，前一步成功后再继续。`npm run build` 会重建搜索索引、只读核验字体，再执行 Astro 构建。`npm run preview` 用于预览已构建的 `dist/`。其余常用命令如下。
+逐条运行，前一步成功后再继续。`npm run build` 会先检查源文件与站内关联，再重建搜索索引、只读核验字体并执行 Astro 构建，构建完成后自动核对输出页面、配图、章节锚点与搜索索引。`npm run preview` 用于预览已构建的 `dist/`。其余常用命令如下。
 
 ```powershell
+# 只读复查源文件、关联、搜索索引与已构建产物
+npm run audit
+
 # 核验全站字符与字体分片完整性（只读）
 npm run fonts:check
 
 # 开发时单独刷新搜索
 npm run search:index
 
-# 运行导入与发布回归测试
+# 运行导入、发布与自动检查回归测试
 npm test
 
-# 只调试 Astro 编译时使用，跳过字体核验
+# 只调试 Astro 编译时使用，跳过字体核验（构建完成后仍会核对输出与索引）
 npm run build:only
 ```

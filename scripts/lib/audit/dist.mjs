@@ -1,0 +1,484 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+import { parse as parseHtml } from 'parse5';
+import { imageFiles, imagePrefix } from '../../../src/utils/note-images.ts';
+import { imageKey } from '../../../src/utils/read-image.ts';
+import { privateImages } from '../publication.mjs';
+import {
+  createIssue,
+  htmlReferences,
+  inventoryOf,
+  localTarget,
+  location,
+  normalizeBase,
+  normalizeTypography,
+  slash,
+  walkHtml,
+} from './files.mjs';
+
+function attrOf(node, name) {
+  return node.attrs?.find(a => a.name === name)?.value;
+}
+
+function hasClass(node, cls) {
+  const raw = attrOf(node, 'class');
+  return raw ? raw.split(/\s+/).includes(cls) : false;
+}
+
+function textOf(node) {
+  let out = '';
+  for (const child of node.childNodes || []) {
+    if (child.nodeName === '#text') out += child.value;
+    else if (child.tagName && child.tagName !== 'button') out += textOf(child);
+  }
+  return out;
+}
+
+function nodeStartOffset(node) {
+  return node.sourceCodeLocation?.startTag?.startOffset ?? node.sourceCodeLocation?.startOffset ?? 0;
+}
+
+export function detectConfiguredBase(root) {
+  const cfgFile = path.resolve(root, 'astro.config.mjs');
+  if (!fs.existsSync(cfgFile)) return null;
+  const text = fs.readFileSync(cfgFile, 'utf8');
+  const sf = ts.createSourceFile('astro.config.mjs', text, ts.ScriptTarget.Latest, true);
+  let found = null;
+  function visit(node) {
+    if (
+      ts.isPropertyAssignment(node) &&
+      (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+      node.name.text === 'base' &&
+      (ts.isStringLiteral(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer))
+    ) {
+      found = normalizeBase(node.initializer.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(sf);
+  return found;
+}
+
+function routeInfoOfHtml(relInDist) {
+  if (relInDist === 'index.html') {
+    return { routes: ['/'], pageDir: '/' };
+  }
+  if (relInDist.endsWith('/index.html')) {
+    const clean = '/' + relInDist.slice(0, -'/index.html'.length);
+    return { routes: [clean, clean + '/'], pageDir: clean + '/' };
+  }
+  const withHtml = '/' + relInDist;
+  const withoutHtml = withHtml.replace(/\.html$/, '');
+  return { routes: [withHtml, withoutHtml], pageDir: withHtml };
+}
+
+function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, outDir, issues }) {
+  const requiredPages = [
+    'index.html',
+    '404.html',
+    'notes/index.html',
+    'paths/index.html',
+    'projects/index.html',
+    'opensource/index.html',
+    'devlog/index.html',
+    'picks/index.html',
+    'about/index.html',
+    'now/index.html',
+    'goals/index.html',
+  ];
+  for (const s of site.SHELVES || []) requiredPages.push(`notes/category/${s.id}/index.html`);
+  for (const p of site.PROJECTS || []) requiredPages.push(`projects/${p.id}/index.html`);
+  for (const item of site.PICKS_DATA || []) {
+    const page = `picks/${item.id}/index.html`;
+    if (item.guide) requiredPages.push(page);
+    else if (distInv.exact.has(page)) {
+      issues.push(createIssue(`${outRel}/${page}:1:1`, page, `未配置 guide 的推荐条目不应生成独立页面`));
+    }
+  }
+  for (const note of noteIndex.notes) requiredPages.push(`notes/${note.id}/index.html`);
+
+  for (const page of requiredPages) {
+    if (!distInv.exact.has(page)) {
+      issues.push(createIssue(`${outRel}:1:1`, `${outRel}/${page}`, '缺少预期的构建页面（构建产物可能不完整或已过期）'));
+    }
+  }
+
+  // Ensure drafts and draft-only assets are never emitted into dist
+  for (const draft of noteIndex.drafts) {
+    const draftPage = `notes/${draft.id}/index.html`;
+    if (distInv.exact.has(draftPage)) {
+      issues.push(createIssue(`${outRel}/${draftPage}:1:1`, draft.id, `草稿文章 ${draft.file} 被意外输出到了构建目录`));
+    }
+  }
+
+  const publishedManaged = new Set();
+  for (const note of noteIndex.notes) {
+    let names;
+    try {
+      names = imageFiles(note.body);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      publishedManaged.add(name);
+      const relAsset = `assets/articles/obsidian/${name}`;
+      if (!distInv.exact.has(relAsset)) {
+        issues.push(createIssue(`${note.file}:1:1`, imagePrefix + name, `公开文章引用的托管图片未输出到 ${outRel}/${relAsset}`));
+      } else {
+        const bytes = fs.readFileSync(path.join(outDir, relAsset));
+        if (imageKey(bytes) !== name) {
+          issues.push(createIssue(`${outRel}/${relAsset}:1:1`, relAsset, '输出的托管图片已损坏或哈希与文件名不一致'));
+        }
+      }
+    }
+  }
+
+  for (const file of distInv.list) {
+    if (file.startsWith('assets/articles/obsidian/')) {
+      const name = file.slice('assets/articles/obsidian/'.length);
+      if (!publishedManaged.has(name)) {
+        issues.push(createIssue(`${outRel}/${file}:1:1`, file, '构建目录包含未被任何公开文章引用的托管图片（草稿图片泄漏或过期产物）'));
+      }
+    }
+  }
+
+  const blockedLegacy = privateImages(noteIndex);
+  for (const blockedUrl of blockedLegacy) {
+    const rel = blockedUrl.replace(/^\/+/, '');
+    if (distInv.exact.has(rel)) {
+      issues.push(createIssue(`${outRel}/${rel}:1:1`, blockedUrl, '仅供草稿引用的旧版文章图片残留在构建目录中'));
+    }
+  }
+}
+
+function verifyReaderPage(note, page, issues) {
+  const { relFile, raw, doc } = page;
+  let articleNode = null;
+  let bootScriptNode = null;
+  const tocTrees = [];
+
+  walkHtml(doc, (node, inTemplate) => {
+    if (inTemplate) return;
+    if (node.tagName === 'article' && !articleNode) articleNode = node;
+    if (node.tagName === 'script' && attrOf(node, 'id') === 'reader-boot-data') bootScriptNode = node;
+    if (node.tagName === 'div' && hasClass(node, 'toc-tree')) tocTrees.push(node);
+  });
+
+  if (!articleNode) {
+    issues.push(createIssue(`${relFile}:1:1`, note.id, '阅读页缺少 <article> 容器'));
+    return;
+  }
+
+  const chapterSections = [];
+  walkHtml(articleNode, (node, inTemplate) => {
+    if (!inTemplate && node.tagName === 'section' && hasClass(node, 'chapter')) {
+      chapterSections.push(node);
+    }
+  });
+
+  const expectedChapters = note.chapterTitles;
+  if (chapterSections.length !== expectedChapters.length) {
+    issues.push(
+      createIssue(
+        location(relFile, raw, nodeStartOffset(articleNode)),
+        `chapters(${chapterSections.length})`,
+        `阅读页章节数（${chapterSections.length}）与源文件 ${note.file} 章节数（${expectedChapters.length}）不一致`,
+      ),
+    );
+  }
+
+  const limit = Math.min(chapterSections.length, expectedChapters.length);
+  for (let i = 0; i < limit; i++) {
+    const sec = chapterSections[i];
+    const expectedId = `part${i}`;
+    const actualId = attrOf(sec, 'id') || '';
+    if (actualId !== expectedId) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(sec)),
+          actualId || '(无 id)',
+          `章节锚点编号错误，预期为 #${expectedId}`,
+        ),
+      );
+    }
+
+    const h2 = (sec.childNodes || []).find(c => c.tagName === 'h2');
+    if (!h2) {
+      issues.push(createIssue(location(relFile, raw, nodeStartOffset(sec)), expectedId, `章节 #${expectedId} 缺少 <h2> 标题`));
+    } else {
+      const actualTitle = textOf(h2);
+      const expTitle = expectedChapters[i];
+      if (normalizeTypography(actualTitle) !== normalizeTypography(expTitle)) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(h2)),
+            actualTitle.trim() || expectedId,
+            `章节 #${expectedId} 标题与源文件 ${note.file} 不一致（预期：「${expTitle}」）`,
+          ),
+        );
+      }
+    }
+
+    const h3Nodes = [];
+    for (const child of sec.childNodes || []) {
+      if (child.tagName === 'h3') h3Nodes.push(child);
+    }
+    const expectedSubs = note.subheadings[i] || [];
+    if (h3Nodes.length !== expectedSubs.length) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(sec)),
+          expectedId,
+          `章节 #${expectedId} 的三级标题数量（${h3Nodes.length}）与源文件（${expectedSubs.length}）不一致`,
+        ),
+      );
+    }
+    const subLimit = Math.min(h3Nodes.length, expectedSubs.length);
+    for (let j = 0; j < subLimit; j++) {
+      const h3 = h3Nodes[j];
+      const expectedSubId = `part${i}-${j}`;
+      const actualSubId = attrOf(h3, 'id') || '';
+      if (actualSubId !== expectedSubId) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(h3)),
+            actualSubId || '(无 id)',
+            `三级标题锚点编号错误，预期为 #${expectedSubId}`,
+          ),
+        );
+      }
+      const actualSubTitle = textOf(h3);
+      if (normalizeTypography(actualSubTitle) !== normalizeTypography(expectedSubs[j])) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(h3)),
+            actualSubTitle.trim() || expectedSubId,
+            `三级标题 #${expectedSubId} 与源文件 ${note.file} 不一致（预期：「${expectedSubs[j]}」）`,
+          ),
+        );
+      }
+    }
+  }
+
+  for (const tree of tocTrees) {
+    const links = (tree.childNodes || []).filter(c => c.tagName === 'a' && attrOf(c, 'data-part') !== undefined);
+    if (links.length !== expectedChapters.length) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(tree)),
+          `toc(${links.length})`,
+          `目录章节条目数（${links.length}）与源文件（${expectedChapters.length}）不一致`,
+        ),
+      );
+      continue;
+    }
+    links.forEach((a, i) => {
+      const href = attrOf(a, 'href');
+      const title = textOf(a).trim();
+      if (href !== `#part${i}` || title !== expectedChapters[i]) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(a)),
+            href || title,
+            `目录第 ${i + 1} 项与章节 #part${i}（「${expectedChapters[i]}」）不一致`,
+          ),
+        );
+      }
+    });
+  }
+
+  if (!bootScriptNode) {
+    issues.push(createIssue(`${relFile}:1:1`, 'reader-boot-data', '阅读页缺少 #reader-boot-data 启动数据'));
+  } else {
+    try {
+      const bootJson = JSON.parse(textOf(bootScriptNode));
+      if (
+        bootJson.note?.id !== note.id ||
+        !Array.isArray(bootJson.chapters) ||
+        bootJson.chapters.length !== expectedChapters.length ||
+        bootJson.chapters.some((t, idx) => t !== expectedChapters[idx])
+      ) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(bootScriptNode)),
+            'reader-boot-data',
+            `阅读页启动数据 chapters 与源文件 ${note.file} 不一致`,
+          ),
+        );
+      }
+    } catch (error) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(bootScriptNode)),
+          'reader-boot-data',
+          `阅读页启动 JSON 解析失败：${error.message}`,
+        ),
+      );
+    }
+  }
+}
+
+export function auditDist({
+  root = process.cwd(),
+  outDir = path.resolve(root, 'dist'),
+  base,
+  sourceResult,
+  checkCompleteness = true,
+} = {}) {
+  const issues = [];
+  const absRoot = path.resolve(root);
+  const absOut = path.resolve(outDir);
+  const relOut = slash(path.relative(absRoot, absOut)) || 'dist';
+  const outLabel = relOut.startsWith('..') ? slash(absOut) : relOut;
+
+  if (!fs.existsSync(absOut)) {
+    issues.push(createIssue(`${outLabel}:1:1`, outLabel, '静态构建输出目录不存在（请先运行 npm run build）'));
+    return { issues, pagesByRoute: new Map(), distInv: { list: [], exact: new Set(), lower: new Map() }, base: normalizeBase(base || '/') };
+  }
+
+  const distInv = inventoryOf(absOut);
+  const htmlFiles = distInv.list.filter(f => f.endsWith('.html'));
+  if (!htmlFiles.length) {
+    issues.push(createIssue(`${outLabel}:1:1`, outLabel, '构建输出目录中没有任何 HTML 文件'));
+    return { issues, pagesByRoute: new Map(), distInv, base: normalizeBase(base || '/') };
+  }
+
+  const configuredBase = base !== undefined ? normalizeBase(base) : detectConfiguredBase(absRoot);
+  let detectedBodyBase = null;
+
+  const pages = [];
+  const pagesByRoute = new Map();
+
+  for (const relInDist of htmlFiles) {
+    const absHtml = path.join(absOut, relInDist);
+    const raw = fs.readFileSync(absHtml, 'utf8');
+    const relFile = outLabel + '/' + relInDist;
+    const doc = parseHtml(raw, { sourceCodeLocationInfo: true });
+    const anchors = new Set(['top']);
+    const refs = [];
+
+    walkHtml(doc, (node, inTemplate) => {
+      if (!inTemplate && node.tagName === 'body' && detectedBodyBase === null) {
+        const db = attrOf(node, 'data-base');
+        if (db !== undefined) detectedBodyBase = normalizeBase(db);
+      }
+      if (!inTemplate) {
+        const idAttr = node.attrs?.find(a => a.name === 'id');
+        if (idAttr) {
+          if (!idAttr.value.trim()) {
+            const off = node.sourceCodeLocation?.attrs?.id?.startOffset ?? nodeStartOffset(node);
+            issues.push(createIssue(location(relFile, raw, off), 'id=""', 'HTML 元素包含空 id 属性'));
+          } else {
+            anchors.add(idAttr.value);
+          }
+        }
+        if (node.tagName === 'a') {
+          const nameVal = attrOf(node, 'name');
+          if (nameVal) anchors.add(nameVal);
+        }
+      }
+      for (const ref of htmlReferences(node)) refs.push(ref);
+    });
+
+    const { routes, pageDir } = routeInfoOfHtml(relInDist);
+    const page = { relInDist, relFile, raw, doc, anchors, refs, routes, pageDir };
+    pages.push(page);
+    for (const r of routes) {
+      if (!pagesByRoute.has(r)) pagesByRoute.set(r, page);
+    }
+  }
+
+  const effectiveBase = configuredBase ?? detectedBodyBase ?? '/';
+  if (configuredBase !== null && detectedBodyBase !== null && configuredBase !== detectedBodyBase) {
+    issues.push(
+      createIssue(
+        `${outLabel}/index.html:1:1`,
+        `data-base="${detectedBodyBase}"`,
+        `构建产物的部署前缀（${detectedBodyBase}）与当前配置（${configuredBase}）不一致，请重新运行 npm run build`,
+      ),
+    );
+  }
+
+  if (sourceResult && checkCompleteness) {
+    verifyExpectedOutputFiles({
+      outRel: outLabel,
+      distInv,
+      noteIndex: sourceResult.noteIndex,
+      site: sourceResult.site,
+      outDir: absOut,
+      issues,
+    });
+  }
+
+  // Verify every HTML reference (links, images, stylesheets, scripts, preloads, anchors)
+  for (const page of pages) {
+    for (const ref of page.refs) {
+      const where = location(page.relFile, page.raw, ref.attr.startOffset);
+      let target;
+      try {
+        target = localTarget(ref.url, page.pageDir, effectiveBase);
+      } catch (error) {
+        issues.push(createIssue(where, ref.url, error.message));
+        continue;
+      }
+      if (!target) continue;
+
+      const isPureHash = String(ref.url).trim().startsWith('#');
+      if (isPureHash) {
+        if (target.hash && !page.anchors.has(target.hash)) {
+          issues.push(createIssue(where, ref.url, `当前页面缺少锚点 #${target.hash}`));
+        }
+        continue;
+      }
+
+      const isAssetTag = ref.image || ref.tag === 'script' || ref.tag === 'link';
+      if (isAssetTag) {
+        const relAsset = target.path.replace(/^\/+/, '');
+        if (!relAsset || target.path.endsWith('/')) {
+          issues.push(createIssue(where, ref.url, `静态资源不存在：${outLabel}/${relAsset}`));
+          continue;
+        }
+        if (!distInv.exact.has(relAsset)) {
+          const wrongCase = distInv.lower.get(relAsset.toLowerCase());
+          const reason = wrongCase
+            ? `资源路径大小写不匹配，实际文件为 ${outLabel}/${wrongCase}`
+            : `${ref.image ? '图片' : '静态资源'}不存在：${outLabel}/${relAsset}`;
+          issues.push(createIssue(where, ref.url, reason));
+        }
+        continue;
+      }
+
+      const cleanPath = target.path === '/' ? '/' : target.path.replace(/\/$/, '');
+      const targetPage = pagesByRoute.get(target.path) || pagesByRoute.get(cleanPath);
+      if (targetPage) {
+        if (target.hash && !targetPage.anchors.has(target.hash)) {
+          issues.push(createIssue(where, ref.url, `目标页面 ${targetPage.relFile} 缺少锚点 #${target.hash}`));
+        }
+        continue;
+      }
+
+      if (!target.path.endsWith('/')) {
+        const relAsset = target.path.replace(/^\/+/, '');
+        if (distInv.exact.has(relAsset)) continue;
+        const wrongCase = distInv.lower.get(relAsset.toLowerCase());
+        if (wrongCase) {
+          issues.push(createIssue(where, ref.url, `链接资源路径大小写不匹配，实际文件为 ${outLabel}/${wrongCase}`));
+          continue;
+        }
+      }
+
+      issues.push(createIssue(where, ref.url, `站内链接指向的页面不存在：${target.path}`));
+    }
+  }
+
+  // Verify reader chapters, subheadings, smartypants typography, TOC and boot data for published notes
+  if (sourceResult) {
+    for (const note of sourceResult.noteIndex.notes) {
+      const page = pagesByRoute.get(`/notes/${note.id}`);
+      if (page) verifyReaderPage(note, page, issues);
+    }
+  }
+
+  return { issues, pagesByRoute, distInv, base: effectiveBase };
+}

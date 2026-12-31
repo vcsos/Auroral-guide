@@ -11,17 +11,21 @@ export function parseNote(file, raw) {
     const { frontmatter, content } = parseFrontmatter(raw.replace(/^\uFEFF/, ''));
     return { id, file, data: collectionSchema.parse(frontmatter), body: content };
   } catch (error) {
-    throw new Error(file + ': ' + error.message);
+    throw new Error(file + ': ' + error.message, { cause: error });
   }
 }
 
-export function readNoteIndex(root = process.cwd()) {
+export function noteFiles(root = process.cwd()) {
   const dir = path.resolve(root, NOTES);
-  const entries = fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+  return fs.readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter(e => e.isFile() && e.name.endsWith('.md'))
     .map(e => path.relative(root, path.join(e.parentPath, e.name)).replaceAll('\\', '/'))
     .filter(file => !file.split('/').some(part => part.startsWith('.')))
-    .sort()
+    .sort();
+}
+
+export function readNoteIndex(root = process.cwd()) {
+  const entries = noteFiles(root)
     .map(file => parseNote(file, fs.readFileSync(path.resolve(root, file), 'utf8')));
   return createNoteIndex(entries);
 }

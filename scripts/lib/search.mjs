@@ -4,12 +4,12 @@ import * as siteMod from '../../src/data/site.ts';
 import { chaptersOf } from '../../src/utils/chapters.ts';
 import { readNoteIndex } from './collection.mjs';
 
-export function searchPayload(index = readNoteIndex()) {
+export function searchPayload(index = readNoteIndex(), site = siteMod) {
   const { featured, byId, canLink } = index;
   const notes = index.notes.map(({ id, data, body }) => ({
     id,
     dir: data.dir,
-    category: siteMod.shelfById(data.dir).title,
+    category: site.shelfById(data.dir).title,
     title: data.title,
     shortTitle: data.shortTitle,
     rawTitle: data.rawTitle,
@@ -22,7 +22,7 @@ export function searchPayload(index = readNoteIndex()) {
   return {
     featuredIds: featured.map(n => n.id),
     notes,
-    projects: siteMod.PROJECTS.map(p => ({
+    projects: site.PROJECTS.map(p => ({
       id: p.id,
       title: p.title,
       type: p.type,
@@ -30,8 +30,8 @@ export function searchPayload(index = readNoteIndex()) {
       stack: p.stack,
       detail: p.detail,
     })),
-    repos: siteMod.SOURCE_NOTES.map(([repo, name, description, id]) => [repo, name, description, byId.has(id) ? id : '']),
-    devlogs: siteMod.DEVLOGS.map(d => ({
+    repos: site.SOURCE_NOTES.map(([repo, name, description, id]) => [repo, name, description, byId.has(id) ? id : '']),
+    devlogs: site.DEVLOGS.map(d => ({
       date: d.date,
       tag: d.tag,
       source: d.source,
@@ -39,7 +39,7 @@ export function searchPayload(index = readNoteIndex()) {
       issue: d.issue,
       fix: d.fix,
     })),
-    picks: siteMod.PICKS_DATA.map(p => ({
+    picks: site.PICKS_DATA.map(p => ({
       id: p.id,
       name: p.name,
       subtitle: p.subtitle,
@@ -49,8 +49,8 @@ export function searchPayload(index = readNoteIndex()) {
       href: p.shareHref && canLink(p.shareHref) ? p.shareHref : '/picks',
     })),
     goals: {
-      year: siteMod.GOALS_DATA.year,
-      items: siteMod.GOALS_DATA.items.map(g => ({
+      year: site.GOALS_DATA.year,
+      items: site.GOALS_DATA.items.map(g => ({
         tag: g.tag,
         status: g.status,
         title: g.title,

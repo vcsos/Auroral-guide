@@ -43,11 +43,28 @@ export function excludePrivateCopies(out, index, root = process.cwd()) {
 }
 
 export function publication() {
+  let base = '/';
   return {
     name: 'aurora-publication',
     hooks: {
+      'astro:config:done': ({ config }) => { base = config.base; },
       'astro:build:start': () => { writeSearchIndex(); },
-      'astro:build:done': ({ dir }) => excludePrivateCopies(fileURLToPath(dir), readNoteIndex()),
+      'astro:build:done': async ({ dir }) => {
+        const outDir = fileURLToPath(dir);
+        excludePrivateCopies(outDir, readNoteIndex());
+        const { runAudit } = await import('./audit/index.mjs');
+        const result = await runAudit({
+          outDir,
+          base,
+          checkSource: true,
+          checkIndex: true,
+          checkDist: true,
+        });
+        if (!result.ok) {
+          for (const issue of result.issues) console.error(issue.message);
+          throw new Error(`发布前自动检查未通过（共 ${result.issues.length} 处问题）`);
+        }
+      },
       'astro:server:setup': ({ server }) => {
         server.middlewares.use((req, res, next) => {
           const pathname = req.url?.split('?')[0] || '';
