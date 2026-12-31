@@ -1,0 +1,255 @@
+---
+import '../styles/reader.css';
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import NoteRow from '../components/NoteRow.astro';
+import { PROJECTS, TRACKS, shelfById } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic, objectArt } from '../utils/icons';
+
+interface Props {
+  note: CollectionEntry<'notes'>;
+  chapters: string[];
+  sameShelfNotes: CollectionEntry<'notes'>[];
+  nearbyNotes: CollectionEntry<'notes'>[];
+  allNotesOrder: { id: string; title: string }[];
+}
+
+const { note, chapters, sameShelfNotes, nearbyNotes, allNotesOrder } = Astro.props;
+const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
+const [headline, ...subParts] = note.data.title.split('：');
+const subtitle = subParts.join('：');
+const tailMatch = headline.match(/^(.+)(核心知识全面解析)$/);
+
+const relatedProject = PROJECTS.find(p => p.posts.includes(note.id));
+const currentIndex = sameShelfNotes.findIndex(x => x.id === note.id);
+const prevNote = currentIndex > 0 ? sameShelfNotes[currentIndex - 1] : undefined;
+const nextNote = currentIndex >= 0 && currentIndex < sameShelfNotes.length - 1 ? sameShelfNotes[currentIndex + 1] : undefined;
+
+const showTocFilter = chapters.length >= 9;
+
+const prefGroups: [string, string, string[]][] = [
+  ['tree', '书籍目录', ['展开当前章', '全部展开']],
+  ['face', '正文字体', ['无衬线', '宋体', 'MiSans']],
+  ['leading', '行间距', ['紧凑', '标准', '宽松']],
+  ['spacing', '段间距', ['0.75×', '1×', '1.25×', '1.5×']],
+  ['measure', '阅读宽度', ['舒适', '标准', '全宽']],
+  ['paper', '阅读背景', ['纯白', '暖白', '深色']],
+  ['links', '链接颜色', ['微信蓝', '跟随主题']],
+];
+
+const bootPayload = {
+  note: {
+    id: note.id,
+    title: note.data.title,
+    category: shelfTitle,
+    date: note.data.date,
+    intro: note.data.intro,
+    featuredIntro: note.data.featuredIntro,
+  },
+  chapters,
+  tracks: TRACKS.map(t => ({ id: t.id, ids: t.ids })),
+  notesOrder: allNotesOrder,
+};
+---
+
+<BaseLayout title={`${note.data.title} · Aurora`} description={note.data.intro} current="library">
+  <div class="reading wrap">
+    <aside class="left" aria-label="同类文章">
+      <div class="pin">
+        <a href={withBase('/notes')} class="back"><Fragment set:html={ic('back', 16)} />全部文章</a>
+        <h2>{shelfTitle}</h2>
+        {sameShelfNotes.map(x => (
+          <a
+            class={x.id === note.id ? 'selected' : undefined}
+            aria-current={x.id === note.id ? 'page' : undefined}
+            href={withBase(`/notes/${x.id}`)}
+          >
+            {x.data.shortTitle}
+          </a>
+        ))}
+      </div>
+    </aside>
+
+    <article>
+      <div class="crumb">
+        <a href={withBase('/notes')}>技术笔记</a>
+        <i>/</i>
+        <a href={withBase(`/notes/category/${note.data.dir}`)}>{shelfTitle}</a>
+      </div>
+
+      <h1>
+        {tailMatch ? (
+          <>
+            <span class="title-tail">{tailMatch[1]}</span>
+            <span class="title-tail">{tailMatch[2]}</span>
+          </>
+        ) : (
+          headline
+        )}
+        {subtitle && (
+          <>
+            <span class="visually-hidden">：</span>
+            <span class="subtitle">{subtitle}</span>
+          </>
+        )}
+      </h1>
+
+      <div class="meta">
+        <div class="byline">
+          <span title="作者"><Fragment set:html={ic('person', 16)} />{note.data.author}</span>
+          <time datetime={note.data.date} title="发布日期"><Fragment set:html={ic('calendar', 16)} />{note.data.date}</time>
+          <span title="预计阅读时间"><Fragment set:html={ic('clock', 16)} />约 {note.data.minutes} 分钟</span>
+        </div>
+        <div class="actions">
+          <button id="aa" popovertarget="preferences" aria-label="阅读偏好" title="阅读偏好">Aa</button>
+          <button data-do="immerse" title="沉浸阅读" aria-label="沉浸阅读" set:html={ic('expand', 20)} />
+          <button
+            class="save-post"
+            data-do="bookmark"
+            data-id={note.id}
+            data-title={note.data.title}
+            aria-pressed="false"
+            title="收藏文章"
+            aria-label={`收藏文章 · ${note.data.title}`}
+            set:html={ic('bookmark', 20)}
+          />
+          <button data-do="share-card" title="生成分享卡片" aria-label="生成分享卡片" set:html={ic('share', 20)} />
+          <button data-do="copy" title="复制文章链接" aria-label="复制文章链接" set:html={ic('link', 20)} />
+        </div>
+      </div>
+
+      <div id="preferences" popover="auto" role="dialog" aria-label="阅读偏好">
+        <div class="pref-head">
+          <strong>阅读偏好</strong>
+          <button
+            popovertarget="preferences"
+            popovertargetaction="hide"
+            aria-label="关闭阅读偏好"
+            set:html={ic('close', 18)}
+          />
+        </div>
+        <div class="pref-size">
+          字体大小
+          <button data-step="-1" aria-label="缩小字号">−</button>
+          <output>18 px</output>
+          <button data-step="1" aria-label="增大字号">+</button>
+        </div>
+        {prefGroups.map(([key, label, items]) => (
+          <fieldset>
+            <legend>{label}</legend>
+            <div>
+              {items.map((v, i) => (
+                <button data-pref={key} data-choice={i}>{v}</button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <button data-reset>恢复默认设置</button>
+      </div>
+
+      <div class="chapter-tools">
+        <details class="chapter-nav">
+          <summary><Fragment set:html={ic('list', 17)} /> <span>第 1 / {chapters.length} 节　{chapters[0] || ''}</span></summary>
+          <div class="chapter-list">
+            {showTocFilter && (
+              <div class="toc-search">
+                <label>
+                  <Fragment set:html={ic('search', 15)} />
+                  <input type="search" aria-label="筛选本页章节" placeholder="查找章节" autocomplete="off" />
+                </label>
+                <small role="status"></small>
+              </div>
+            )}
+            <div class="toc-tree">
+              {chapters.map((title, i) => (
+                <a data-part={i} href={`#part${i}`}>{title}</a>
+              ))}
+            </div>
+          </div>
+        </details>
+        <button class="adopt" data-do="adopt"><Fragment set:html={ic('book', 16)} />从这里继续读</button>
+      </div>
+
+      <slot />
+
+      {relatedProject && (
+        <a class="related" href={withBase(`/projects/${relatedProject.id}`)}>
+          <Fragment set:html={objectArt(relatedProject.id)} />
+          <div>
+            <small>项目手记</small>
+            <b>{relatedProject.title} · {relatedProject.type}</b>
+          </div>
+          <Fragment set:html={ic('right')} />
+        </a>
+      )}
+
+      <div class="out">
+        <button class="finish" data-do="finish" aria-pressed="false">
+          <Fragment set:html={ic('book', 18)} />标记为已读
+        </button>
+        <p>作者 {note.data.author}{note.data.license ? ' · CC BY-NC-SA 4.0' : ''}</p>
+      </div>
+
+      <div class="neighbours" role="navigation" aria-label="连续阅读">
+        {prevNote ? (
+          <a href={withBase(`/notes/${prevNote.id}`)}>
+            <small>← 上一篇</small>
+            <strong>{prevNote.data.title}</strong>
+          </a>
+        ) : (
+          <span></span>
+        )}
+        {nextNote ? (
+          <a href={withBase(`/notes/${nextNote.id}`)}>
+            <small>下一篇 →</small>
+            <strong>{nextNote.data.title}</strong>
+          </a>
+        ) : (
+          <span></span>
+        )}
+      </div>
+
+      <h2>推荐阅读</h2>
+      <div class="rows">
+        {nearbyNotes.map(n => <NoteRow note={n} />)}
+      </div>
+    </article>
+
+    <aside class="right" aria-label="本文目录">
+      <div class="pin">
+        <div class="toc-head">
+          <h2>本文目录</h2>
+          <small class="toc-count">0%</small>
+          {showTocFilter && (
+            <div class="toc-search">
+              <label>
+                <Fragment set:html={ic('search', 15)} />
+                <input type="search" aria-label="筛选本页章节" placeholder="查找章节" autocomplete="off" />
+              </label>
+              <small role="status"></small>
+            </div>
+          )}
+        </div>
+        <div class="toc-tree">
+          {chapters.map((title, i) => (
+            <a data-part={i} href={`#part${i}`}>{title}</a>
+          ))}
+        </div>
+        <button data-do="top"><Fragment set:html={ic('up', 15)} />返回顶部</button>
+      </div>
+    </aside>
+
+    <button data-do="immerse" class="exit-focus"><Fragment set:html={ic('collapse', 17)} /> 退出沉浸</button>
+  </div>
+
+  <script type="application/json" id="reader-boot-data" set:html={JSON.stringify(bootPayload)} />
+  <script>
+    import { initReader, type ReaderBootPayload } from '../scripts/reader';
+    const el = document.getElementById('reader-boot-data');
+    if (el) {
+      const payload: ReaderBootPayload = JSON.parse(el.textContent || '{}');
+      initReader(payload);
+    }
+  </script>
+</BaseLayout>
