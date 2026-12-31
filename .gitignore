@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Astro build output & generated types
+dist/
+.astro/
+
+# Local raw build-only font sources (~29 MB, keep out of git)
+tools/font-sources/
+scripts/__pycache__/
+tools/__pycache__/
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.zip
