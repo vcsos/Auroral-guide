@@ -25,9 +25,9 @@ export function choiceGroup(selector: string, key: string, onChange: () => void)
   return {
     buttons,
     get value() { return valueOf(selected); },
-    reset() {
+    reset(focus = true) {
       select(buttons[0]);
-      selected.focus();
+      if (focus) selected.focus();
     },
   };
 }

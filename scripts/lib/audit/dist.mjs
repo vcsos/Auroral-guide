@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { parse as parseHtml } from 'parse5';
 import { parse as parseCss, walk as walkCss } from 'css-tree';
 import { imageFiles, imagePrefix } from '../../../src/utils/note-images.ts';
+import { buildKnowledgeGraph, devlogAnchors, hasKnowledge } from '../../../src/utils/knowledge-graph.ts';
 import { imageKey } from '../../../src/utils/read-image.ts';
 import { privateImages } from '../publication.mjs';
 import {
@@ -182,7 +183,164 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, outDir, i
   }
 }
 
-function verifyReaderPage(note, page, issues) {
+function normalizeInternalHref(rawHref, pageDir, base) {
+  const target = localTarget(rawHref, pageDir, base);
+  if (!target) return null;
+  const clean = target.path === '/' ? '/' : target.path.replace(/\/+$/, '');
+  return clean + (target.hash ? '#' + target.hash : '');
+}
+
+function verifyKnowledgeSection(note, page, expected, effectiveBase, site, draftIds, issues) {
+  const { relFile, raw, doc } = page;
+  let articleNode = null;
+  walkHtml(doc, (node, inTemplate) => {
+    if (!inTemplate && node.tagName === 'article' && !articleNode) articleNode = node;
+  });
+  if (!articleNode) return;
+
+  const sections = [];
+  walkHtml(articleNode, (node, inTemplate) => {
+    if (!inTemplate && node.tagName === 'section' && hasClass(node, 'knowledge-links')) {
+      sections.push(node);
+    }
+  });
+
+  const shouldShow = expected && hasKnowledge(expected);
+  if (!shouldShow) {
+    if (sections.length > 0) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(sections[0])),
+          'knowledge-links',
+          `文章 ${note.id} 没有任何公开知识关联，不应渲染空的关联容器`,
+        ),
+      );
+    }
+    return;
+  }
+
+  if (sections.length === 0) {
+    issues.push(
+      createIssue(
+        location(relFile, raw, nodeStartOffset(articleNode)),
+        note.id,
+        '阅读页缺少预期的知识关联区域 .knowledge-links',
+      ),
+    );
+    return;
+  }
+  if (sections.length > 1) {
+    issues.push(
+      createIssue(
+        location(relFile, raw, nodeStartOffset(sections[1])),
+        'knowledge-links',
+        '阅读页包含重复的知识关联区域 .knowledge-links',
+      ),
+    );
+  }
+
+  const rootSec = sections[0];
+  const groupNodes = new Map();
+  walkHtml(rootSec, (node, inTemplate) => {
+    if (inTemplate) return;
+    const g = attrOf(node, 'data-knowledge-group');
+    if (g) {
+      if (groupNodes.has(g)) {
+        issues.push(createIssue(location(relFile, raw, nodeStartOffset(node)), g, `知识关联分组 ${g} 重复渲染`));
+      } else {
+        groupNodes.set(g, node);
+      }
+    }
+  });
+
+  const githubBase = String(site.PROFILE?.github || 'https://github.com/vcsos').replace(/\/+$/, '');
+  const expectedByGroup = {
+    projects: expected.projects.map(p => p.href),
+    tracks: expected.tracks.map(t => t.href),
+    backlinks: expected.backlinks.map(n => `/notes/${n.id}`),
+    picks: expected.picks.map(p => p.href),
+    devlogs: expected.devlogs.map(d => d.href),
+    repos: expected.repos.map(r => `${githubBase}/${r.repo}`),
+  };
+
+  for (const [group, expectedList] of Object.entries(expectedByGroup)) {
+    const node = groupNodes.get(group);
+    if (expectedList.length === 0) {
+      if (node) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(node)),
+            group,
+            `知识关联分组 ${group} 无公开内容，不应渲染空分组`,
+          ),
+        );
+      }
+      continue;
+    }
+
+    if (!node) {
+      issues.push(
+        createIssue(
+          location(relFile, raw, nodeStartOffset(rootSec)),
+          group,
+          `知识关联缺少预期分组 ${group}（预期 ${expectedList.length} 项）`,
+        ),
+      );
+      continue;
+    }
+
+    const anchors = [];
+    walkHtml(node, (child, inTemplate) => {
+      if (!inTemplate && child.tagName === 'a') {
+        const href = attrOf(child, 'href');
+        if (href !== undefined) anchors.push({ node: child, href });
+      }
+    });
+
+    const isExternalGroup = group === 'repos';
+    const seen = new Set();
+    const expectedSet = new Set(expectedList);
+
+    for (const { node: aNode, href } of anchors) {
+      const where = location(relFile, raw, aNode.sourceCodeLocation?.attrs?.href?.startOffset ?? nodeStartOffset(aNode));
+      let normalized = href.trim();
+      if (!isExternalGroup) {
+        try {
+          normalized = normalizeInternalHref(href, page.pageDir, effectiveBase) || href.trim();
+        } catch {
+          continue;
+        }
+        const noteMatch = /^\/notes\/([^/#?]+)/.exec(normalized);
+        if (noteMatch && draftIds.has(noteMatch[1])) {
+          issues.push(createIssue(where, href, `知识关联分组 ${group} 泄漏了草稿笔记 ${noteMatch[1]}`));
+          continue;
+        }
+      }
+      if (seen.has(normalized)) {
+        issues.push(createIssue(where, href, `知识关联分组 ${group} 包含重复入口 ${normalized}`));
+        continue;
+      }
+      seen.add(normalized);
+      if (!expectedSet.has(normalized)) {
+        issues.push(createIssue(where, href, `知识关联分组 ${group} 包含非预期入口 ${normalized}`));
+      }
+    }
+
+    for (const expTarget of expectedList) {
+      if (!seen.has(expTarget)) {
+        issues.push(
+          createIssue(
+            location(relFile, raw, nodeStartOffset(node)),
+            expTarget,
+            `知识关联分组 ${group} 缺少预期入口 ${expTarget}`,
+          ),
+        );
+      }
+    }
+  }
+}
+
+function verifyReaderPage(note, page, issues, draftIds = new Set()) {
   const { relFile, raw, doc } = page;
   let articleNode = null;
   let bootScriptNode = null;
@@ -345,6 +503,22 @@ function verifyReaderPage(note, page, issues) {
             `阅读页启动数据 chapters 与源文件 ${note.file} 不一致`,
           ),
         );
+      }
+      if (draftIds.size > 0) {
+        const bootIds = [
+          ...(bootJson.notesOrder || []).map(item => item?.id),
+          ...(bootJson.tracks || []).flatMap(t => t?.ids || []),
+        ];
+        const leaked = bootIds.find(id => draftIds.has(id));
+        if (leaked) {
+          issues.push(
+            createIssue(
+              location(relFile, raw, nodeStartOffset(bootScriptNode)),
+              leaked,
+              `阅读页启动数据 #reader-boot-data 泄漏了草稿笔记 ${leaked}`,
+            ),
+          );
+        }
       }
     } catch (error) {
       issues.push(
@@ -512,11 +686,26 @@ export function auditDist({
     }
   }
 
-  // Verify reader chapters, subheadings, smartypants typography, TOC and boot data for published notes
+  // Verify reader chapters, subheadings, smartypants typography, TOC, boot data and knowledge links
   if (sourceResult) {
+    const draftIds = new Set(sourceResult.noteIndex.drafts.map(d => d.id));
+    const knowledgeGraph = buildKnowledgeGraph(sourceResult.noteIndex.notes, sourceResult.site);
+    const devlogPage = pagesByRoute.get('/devlog');
+    if (devlogPage && checkCompleteness) {
+      for (const anchorId of devlogAnchors(sourceResult.site.DEVLOGS || [])) {
+        if (!devlogPage.anchors.has(anchorId)) {
+          issues.push(createIssue(`${devlogPage.relFile}:1:1`, `#${anchorId}`, '开发短记页面缺少预期的稳定锚点'));
+        }
+      }
+    }
     for (const note of sourceResult.noteIndex.notes) {
       const page = pagesByRoute.get(`/notes/${note.id}`);
-      if (page) verifyReaderPage(note, page, issues);
+      if (page) {
+        verifyReaderPage(note, page, issues, draftIds);
+        if (checkCompleteness) {
+          verifyKnowledgeSection(note, page, knowledgeGraph.get(note.id), effectiveBase, sourceResult.site, draftIds, issues);
+        }
+      }
     }
   }
 

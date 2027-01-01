@@ -8,6 +8,7 @@ import { parseFragment } from 'parse5';
 import { visit } from 'unist-util-visit';
 import * as defaultSite from '../../../src/data/site.ts';
 import { chapterDetails } from '../../../src/utils/chapters.ts';
+import { devlogAnchors } from '../../../src/utils/knowledge-graph.ts';
 import { mapV4Href } from '../../../src/utils/paths.ts';
 import { imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
@@ -827,6 +828,9 @@ async function parseAstroFiles(root, site) {
     let dynamic = f.hasDynamicId;
     if (routeKey === '/paths') {
       for (const t of site.TRACKS || []) merged.add(t.id);
+      dynamic = false;
+    } else if (routeKey === '/devlog') {
+      for (const id of devlogAnchors(site.DEVLOGS || [])) merged.add(id);
       dynamic = false;
     }
     pageAnchors.set(routeKey, { anchors: merged, hasDynamicId: dynamic });

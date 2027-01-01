@@ -80,11 +80,27 @@ const tracks = TRACKS.map(track => ({
 
     const books = [...document.querySelectorAll<HTMLDetailsElement>('.route-book')];
 
-    // Restore previously opened track from history.state
-    const chosenId = history.state?.track;
-    if (chosenId && books.some(b => b.id === chosenId)) {
-      for (const b of books) b.open = b.id === chosenId;
+    // Open target track from hash (#ai, #java, ...) or fall back to history.state
+    function openFromHash() {
+      const raw = location.hash.slice(1);
+      if (!raw) return false;
+      let id = raw;
+      try { id = decodeURIComponent(raw); } catch {}
+      const target = books.find(b => b.id === id);
+      if (!target) return false;
+      for (const b of books) b.open = b === target;
+      history.replaceState({ ...history.state, track: target.id }, '');
+      target.scrollIntoView({ block: 'start' });
+      return true;
     }
+
+    if (!openFromHash()) {
+      const chosenId = history.state?.track;
+      if (chosenId && books.some(b => b.id === chosenId)) {
+        for (const b of books) b.open = b.id === chosenId;
+      }
+    }
+    window.addEventListener('hashchange', openFromHash);
 
     function syncProgress() {
       const completed = getCompleted();

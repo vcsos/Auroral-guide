@@ -7,6 +7,7 @@ import { runAudit, auditSource, auditDist, auditSearchFile } from '../scripts/li
 import { excludePrivateCopies } from '../scripts/lib/publication.mjs';
 import { imageDir, imageKey } from '../src/utils/read-image.ts';
 import { imagePrefix } from '../src/utils/note-images.ts';
+import { devlogAnchors } from '../src/utils/knowledge-graph.ts';
 
 function createFixture(t) {
   const parent = path.resolve('.astro');
@@ -326,13 +327,15 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
   const shellHtml = (bodyInner, extraIds = '') =>
     `<!doctype html><html lang="zh-CN"><head><link rel="icon" href="${p('/assets/mark.svg')}"></head><body data-base="${base}"><a href="#main">跳过</a><nav><a href="${p('/')}">首页</a><a href="${p('/notes')}">笔记</a><a href="${p('/paths')}">路线</a><a href="${p('/projects')}">项目</a><a href="${p('/picks')}">推荐</a><a href="${p('/about')}">关于</a></nav><main id="main">${extraIds}${bodyInner}</main></body></html>`;
 
-  function readerHtml(id, chapters, sectionsHtml) {
+  function readerHtml(id, chapters, sectionsHtml, knowledgeHtml = '') {
     const toc = chapters.map((t, i) => `<a data-part="${i}" href="#part${i}">${t}</a>`).join('');
     const boot = JSON.stringify({ note: { id }, chapters, chapterIds: chapters.map((_, i) => 'part' + i) });
     return shellHtml(
-      `<div class="reading"><article><div class="chapter-list"><div class="toc-tree">${toc}</div></div>${sectionsHtml}</article><aside class="right"><div class="toc-tree">${toc}</div></aside><script type="application/json" id="reader-boot-data">${boot}</script></div>`,
+      `<div class="reading"><article><div class="chapter-list"><div class="toc-tree">${toc}</div></div>${sectionsHtml}${knowledgeHtml}</article><aside class="right"><div class="toc-tree">${toc}</div></aside><script type="application/json" id="reader-boot-data">${boot}</script></div>`,
     );
   }
+
+  const [devlogAnchor] = devlogAnchors([{ date: '2026-12-31', tag: 'AI 工程', source: '测试', title: '短记', issue: '问题', fix: '修复', link: '/notes/ai-rag#part1-0', label: '看小节' }]);
 
   fx.write('dist/assets/mark.svg', '<svg></svg>');
   fx.write('dist/assets/wechat-qr.webp', 'qr');
@@ -350,7 +353,7 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
   fx.write('dist/projects/index.html', shellHtml(`<a href="${p('/projects/interview')}">知链睿答</a>`));
   fx.write('dist/projects/interview/index.html', shellHtml(`<a href="${p('/notes/ai-rag')}#part1">关联</a>`));
   fx.write('dist/opensource/index.html', shellHtml(`<a href="${p('/notes/git-guide')}">Git</a>`));
-  fx.write('dist/devlog/index.html', shellHtml(`<a href="${p('/notes/ai-rag')}#part1-0">短记</a>`));
+  fx.write('dist/devlog/index.html', shellHtml(`<section id="${devlogAnchor}"><a href="${p('/notes/ai-rag')}#part1-0">短记</a></section>`));
   fx.write('dist/picks/index.html', shellHtml(`<a href="${p('/picks/spring-ai')}">使用分享</a>`));
   fx.write('dist/picks/spring-ai/index.html', shellHtml(`<a href="${p('/projects/interview')}">项目</a>`));
   fx.write(
@@ -372,6 +375,7 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
         `<section class="chapter" id="part0"><h2>导读</h2><p><img src="${p('/assets/articles/Tools/%E5%9B%BE%201.webp')}"><img src="${p(pubImg.url)}"></p></section>`,
         `<section class="chapter" id="part1"><h2>NULL 和 ” 的区别</h2><p><a>撤稿文章</a> <a href="https://unreachable.invalid/doc">外站</a></p></section>`,
       ].join(''),
+      `<section class="knowledge-links"><div data-knowledge-group="tracks"><a href="${p('/paths')}#tools">Tools</a></div><div data-knowledge-group="backlinks"><a href="${p('/notes/ai-rag')}">RAG</a></div><div data-knowledge-group="repos"><a href="https://github.com/vcsos/repo-one">repo-one</a></div></section>`,
     ),
   );
   fx.write(
@@ -383,6 +387,7 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
         `<section class="chapter" id="part0"><h2>为什么需要切分</h2><p><a href="#part1-0">小节</a> <a href="${p('/notes/git-guide')}?from=rag#part1">Git</a></p></section>`,
         `<section class="chapter" id="part1"><h2>混合检索实践</h2><h3 id="part1-0">召回与重排</h3><p>内容</p></section>`,
       ].join(''),
+      `<section class="knowledge-links"><div data-knowledge-group="projects"><a class="related" href="${p('/projects/interview')}">知链睿答</a></div><div data-knowledge-group="tracks"><a href="${p('/paths')}#java">Java</a><a href="${p('/paths')}#ai">AI</a></div><div data-knowledge-group="picks"><a href="${p('/picks/spring-ai')}">Spring AI</a></div><div data-knowledge-group="devlogs"><a href="${p('/devlog')}#${devlogAnchor}">短记</a></div></section>`,
     ),
   );
   fx.write(
@@ -391,6 +396,7 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
       'java-core',
       ['并发与锁'],
       `<section class="chapter" id="part0"><h2>并发与锁</h2><p>正文</p></section>`,
+      `<section class="knowledge-links"><div data-knowledge-group="tracks"><a href="${p('/paths')}#java">Java</a></div></section>`,
     ),
   );
 

@@ -3,13 +3,20 @@ import { render, type CollectionEntry } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
 import { getNoteIndex, previewDrafts } from '../../utils/catalog';
 import { chaptersOf } from '../../utils/chapters';
+import { buildKnowledgeGraph, emptyKnowledge, type NoteKnowledge } from '../../utils/knowledge-graph';
 
 export async function getStaticPaths() {
   const { notes: allNotes, featured: featuredNotes, drafts } = await getNoteIndex();
+  const knowledgeMap = buildKnowledgeGraph(allNotes);
   const pages = previewDrafts ? [...allNotes, ...drafts] : allNotes;
   return pages.map(note => ({
     params: { id: note.id },
-    props: { note, allNotes, featuredNotes },
+    props: {
+      note,
+      allNotes,
+      featuredNotes,
+      knowledge: knowledgeMap.get(note.id) ?? emptyKnowledge<CollectionEntry<'notes'>>(),
+    },
   }));
 }
 
@@ -17,9 +24,10 @@ interface Props {
   note: CollectionEntry<'notes'>;
   allNotes: CollectionEntry<'notes'>[];
   featuredNotes: CollectionEntry<'notes'>[];
+  knowledge: NoteKnowledge<CollectionEntry<'notes'>>;
 }
 
-const { note, allNotes, featuredNotes } = Astro.props;
+const { note, allNotes, featuredNotes, knowledge } = Astro.props;
 const { Content } = await render(note);
 
 const { chapterTitles: chapters, chapterIds, legacyParts } = chaptersOf(note.body || '', note.id);
@@ -40,6 +48,7 @@ const allNotesOrder = allNotes.map(n => ({ id: n.id, title: n.data.title }));
   sameShelfNotes={sameShelfNotes}
   nearbyNotes={nearbyNotes}
   allNotesOrder={allNotesOrder}
+  knowledge={knowledge}
 >
   <Content />
 </PostLayout>

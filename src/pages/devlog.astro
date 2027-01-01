@@ -3,8 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
 import { DEVLOGS } from '../data/site';
+import { devlogAnchors } from '../utils/knowledge-graph';
 
 const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
+const anchors = devlogAnchors(DEVLOGS);
 ---
 <BaseLayout current="projects" title="开发短记 · 实战项目 · Aurora">
   <div class="narrow page logs">
@@ -16,8 +18,8 @@ const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
         </button>
       ))}
     </div>
-    {DEVLOGS.map(item => (
-      <section data-tag={item.tag}>
+    {DEVLOGS.map((item, i) => (
+      <section id={anchors[i]} data-tag={item.tag}>
         <div class="log-meta">
           <time datetime={item.date}>{item.date.replaceAll('-', '.')}</time>
           <span>{item.tag}</span><small>{item.source}</small>
@@ -34,7 +36,7 @@ const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
   import { choiceGroup } from '../scripts/choice';
   import { announce } from '../scripts/storage';
 
-  const logs = document.querySelectorAll<HTMLElement>('.logs section');
+  const logs = [...document.querySelectorAll<HTMLElement>('.logs section')];
   const tags = choiceGroup('[data-do="log-tag"]', 'logTag', () => filter(true));
   function filter(speak = false) {
     let count = 0;
@@ -44,5 +46,22 @@ const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
     }
     if (speak) announce(`当前显示 ${count} 条短记`);
   }
+
+  function revealTarget() {
+    const raw = location.hash.slice(1);
+    if (!raw) return;
+    let id = raw;
+    try { id = decodeURIComponent(raw); } catch {}
+    const target = logs.find(log => log.id === id);
+    if (!target) return;
+    if (target.hidden) {
+      tags.reset(false);
+      filter(false);
+    }
+    target.scrollIntoView({ block: 'start' });
+  }
+
   filter();
+  revealTarget();
+  window.addEventListener('hashchange', revealTarget);
 </script>
