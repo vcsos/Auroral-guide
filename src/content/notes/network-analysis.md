@@ -9,7 +9,7 @@ intro: " 利用ClaudeCode实现网络流量分析(计算机网络课程设计),�
 author: "Aurora"
 license: true
 ---
-## 导读
+## 导读 {#intro}
 
 一.任务要求
 

@@ -10,12 +10,14 @@ import { ic, objectArt } from '../utils/icons';
 interface Props {
   note: CollectionEntry<'notes'>;
   chapters: string[];
+  chapterIds: string[];
+  legacyParts?: number[];
   sameShelfNotes: CollectionEntry<'notes'>[];
   nearbyNotes: CollectionEntry<'notes'>[];
   allNotesOrder: { id: string; title: string }[];
 }
 
-const { note, chapters, sameShelfNotes, nearbyNotes, allNotesOrder } = Astro.props;
+const { note, chapters, chapterIds, legacyParts, sameShelfNotes, nearbyNotes, allNotesOrder } = Astro.props;
 const publishedIds = new Set(allNotesOrder.map(item => item.id));
 // Markdown is cached independently of the build's deployment base.
 const articleHtml = (await Astro.slots.render('default'))
@@ -57,7 +59,7 @@ const bootPayload = {
     intro: note.data.intro,
     featuredIntro: note.data.featuredIntro,
   },
-  chapters,
+  chapters, chapterIds, legacyParts,
   tracks: TRACKS.map(t => ({ id: t.id, ids: t.ids.filter(id => publishedIds.has(id)) })),
   notesOrder: allNotesOrder,
 };
@@ -217,7 +219,7 @@ const bootPayload = {
             )}
             <div class="toc-tree">
               {chapters.map((title, i) => (
-                <a data-part={i} href={`#part${i}`}>{title}</a>
+                <a data-part={i} href={'#' + chapterIds[i]}>{title}</a>
               ))}
             </div>
           </div>
@@ -287,7 +289,7 @@ const bootPayload = {
         </div>
         <div class="toc-tree">
           {chapters.map((title, i) => (
-            <a data-part={i} href={`#part${i}`}>{title}</a>
+            <a data-part={i} href={'#' + chapterIds[i]}>{title}</a>
           ))}
         </div>
         <button data-do="top"><Fragment set:html={ic('up', 15)} />返回顶部</button>

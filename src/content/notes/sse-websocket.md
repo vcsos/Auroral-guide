@@ -9,7 +9,7 @@ intro: "深入解析Server-Sent Events（SSE）和WebSocket两种服务器推送
 author: "Aurora"
 license: true
 ---
-## 什么是 SSE?
+## 什么是 SSE? {#sse}
 
 SSE是一种基于HTTP的服务器推送技术，允许服务器向客户端单向发送事件流。其中SSE是HTML5标准的一部分，相比传统轮询，延迟更低、资源消耗更少。
 
@@ -24,11 +24,11 @@ SSE特点：
 
 ![SSE 通过 HTTP 向客户端单向推送文本事件，支持自动重连。](</assets/articles/AI_Agent/SSE/assets/SSE概念.webp> "SSE概念")
 
-## 什么是 WebSocket?
+## 什么是 WebSocket? {#websocket}
 
 WebSocket是一种在TCP连接上进行全双工通信的协议，建议客户端和服务器之间的通信渠道，浏览器和服务器仅需一次握手，二者之间就可以创建持久性的链接，进行双向数据传输。
 
-## SSE 与 WebSocket 区别?
+## SSE 与 WebSocket 区别? {#comparison}
 
 二者都能实现服务端向客户端推送消息。
 
@@ -48,7 +48,7 @@ WebSocket是一种在TCP连接上进行全双工通信的协议，建议客户�
 
 ![SSE 用于单向推送，WebSocket 支持双向实时通信。](</assets/articles/AI_Agent/SSE/assets/WebSocket与SSE.webp> "WebSocket与SSE")
 
-## SSE 协议格式?
+## SSE 协议格式? {#event-format}
 
 SSE是一组基于UTF-8编码的纯文本流。每个事件（Message）由一行或多行设置组成，最后必须以一个空格（两个换行符 \n \n)作为该事件的结束标志。
 
@@ -74,7 +74,7 @@ retry：告诉客户端如果连接掉线，等待多好毫秒后再尝试重连
 
 \n\n：事件分隔符（两个换行符分隔不同事件）
 
-## SpringBoot SSE 实现?
+## SpringBoot SSE 实现? {#spring-boot-sse}
 
 项目采用WebMVC+Reactor混合模式：依赖`spring-boot-starter-webmvc`,通过Spring AI传递依赖的reactor-core使用Flux做SSE输出。
 
@@ -143,7 +143,7 @@ public Flux<ServerSentEvent<String>> streamData() {
 }
 ```
 
-## SpringAI 流式调用
+## SpringAI 流式调用 {#spring-ai-stream}
 
 在实际项目中，流式数据的源头是 Spring AI 的 `ChatClient`。它提供了流式调用接口，返回的 `Flux<String>` 可以直接作为 SSE 响应：
 
@@ -161,7 +161,7 @@ Flux<String> responseFlux = chatClient.prompt()
 - 增量返回：每个 token 立即返回，不等待完整生成。
 - 可配置重试策略和超时时间。
 
-## 实际项目中 SSE 格式转义处理
+## 实际项目中 SSE 格式转义处理 {#escaping}
 
 SSE协议用`\n\n`做事件分隔符，而AI生成的回答里包含换行符，因此需要处理。
 
@@ -179,7 +179,7 @@ SSE协议用`\n\n`做事件分隔符，而AI生成的回答里包含换行符，
 const text = chunk.replace(/\\n/g, '\n').replace(/\\r/g, '\r');
 ```
 
-## 实际项目中错误与性能优化
+## 实际项目中错误与性能优化 {#error-handling}
 
 流式输出还有三个工程层面的挑战：超时控制、线程占用和 LLM 调用的重试策略。
 
@@ -248,7 +248,7 @@ return chatClient.prompt()
     });
 ```
 
-## SSE 格式规范
+## SSE 格式规范 {#specification}
 
 | 规范项 | 说明 | 项目实践 |
 | --- | --- | --- |

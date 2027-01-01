@@ -1,3 +1,4 @@
+import { resolvePart } from '../utils/progress';
 import { matchesSearch, matchNote, searchTerms, type NoteMatch, type SearchNoteItem } from '../utils/search-match';
 import { ic, GITHUB_MARK } from '../utils/icons';
 import { esc, withBase } from '../utils/paths';
@@ -134,7 +135,7 @@ function finderRow(
   const entry = reading[n.id];
   const progress = completed.has(n.id) ? 100 : Math.min(99, Math.round((entry?.progress || 0) * 100));
   const date = (!entry?.hidden && entry?.at) || savedAt[n.id];
-  let summary = esc(entry ? n.chapterTitles[entry.part] || n.intro : n.intro);
+  let summary = esc(entry ? n.chapterTitles[resolvePart(entry, n)] || n.intro : n.intro);
   let target = withBase(`/notes/${n.id}`, baseOf());
   let term = '';
 
@@ -147,7 +148,7 @@ function finderRow(
       esc(text.slice(Math.max(0, m - 12), m)) +
       '<mark>' + esc(term) + '</mark>' +
       esc(text.slice(m + term.length, m + term.length + 86));
-    target += `#part${part}`;
+    target += '#' + (n.chapterIds?.[part] || 'part' + part);
   }
 
   return `<div class="result">
@@ -360,10 +361,10 @@ export function openMenuModal(): void {
   showModalDialog(dialog);
 }
 
-export function openFinderModal(tab: FinderTab = 'search'): void {
+export function openFinderModal(tab: FinderTab = 'search', returning = false): void {
   const dialog = document.querySelector<HTMLDialogElement>('dialog#site-dialog');
   if (!dialog) return;
-  panelState = {};
+  if (!returning) panelState = {};
   openIntent = false;
   dialog.className = 'finder';
   dialog.innerHTML = `<div class="finder-in">
@@ -382,16 +383,17 @@ export function openFinderModal(tab: FinderTab = 'search'): void {
       <div class="confirm" hidden><span>清除全部阅读历史？收藏和学习进度会保留。</span><button data-do="cancel-clear">取消</button><button data-do="confirm-clear">确认清除</button></div>
       <div class="results"></div>
     </section>
-    <div class="storage-note">${
+    <div class="storage-note"><span>${
       isStorageVolatile()
         ? '浏览器限制了本地存储，本次变更仅在当前页面有效。'
         : '收藏、进度和阅读历史仅保存在当前浏览器，清除网站数据后会丢失。'
-    }</div>
+    }</span><button class="link" data-do="study-backup">备份与恢复</button></div>
   </div>`;
   showModalDialog(dialog);
   selectTab(tab, true);
 
   const field = dialog.querySelector<HTMLInputElement>('input')!;
+  if (returning) field.focus();
   field.oninput = () => {
     openIntent = false;
     delete panelState[panelTab];
@@ -537,6 +539,20 @@ export function initGlobalDialogs(): void {
           input.dispatchEvent(new Event('input'));
           input.focus();
         }
+        break;
+      }
+      case 'study-backup': {
+        cachePanel();
+        const tab = panelTab;
+        btn.disabled = true;
+        Promise.all([loadSearchIndex(), import('./backup')]).then(([index, module]) => {
+          if (!btn.isConnected || !dialog.open) return;
+          const catalog = new Map(index.notes.map(note => [note.id, note]));
+          module.openBackup(dialog, catalog, () => openFinderModal(tab, true));
+        }).catch(() => {
+          btn.disabled = false;
+          btn.textContent = '加载失败，重试备份';
+        });
         break;
       }
       case 'retry-search':

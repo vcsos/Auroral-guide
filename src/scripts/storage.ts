@@ -1,12 +1,7 @@
 import { ic } from '../utils/icons';
 
-export interface ReadingEntry {
-  at: number;
-  updated: number;
-  hidden: boolean;
-  progress: number;
-  part: number;
-}
+import type { ReadingEntry } from '../utils/progress';
+export type { ReadingEntry } from '../utils/progress';
 
 let volatileBannerShown = false;
 const memoryFallback = new Map<string, string>();
@@ -49,9 +44,10 @@ export function saveStore(key: string, value: string): boolean {
   }
 }
 
-// Cross-document updates only. Observers read the latest snapshot and never echo the event.
+// Other tabs and local imports both refresh observers without echoing the event.
 export function watchStore(keys: string[], refresh: (cleared: boolean) => void): void {
   const wanted = new Set(keys.map(key => 'a2-' + key));
+  window.addEventListener('aurora:study-restored', () => refresh(true));
   window.addEventListener('storage', event => {
     if (event.key !== null && !wanted.has(event.key)) return;
     if (event.storageArea === localStorage) refresh(event.newValue === null);
@@ -94,6 +90,8 @@ export function getReadingMap(): Record<string, ReadingEntry> {
           hidden: !!v.hidden,
           progress: Math.min(1, Math.max(0, v.progress)),
           part: Number.isInteger(v.part) && v.part >= 0 ? v.part : 0,
+          anchor: typeof v.anchor === 'string' ? v.anchor : undefined,
+          sectionOffset: Number.isFinite(v.sectionOffset) ? Math.min(1, Math.max(0, v.sectionOffset)) : undefined,
         };
       }
     }

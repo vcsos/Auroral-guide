@@ -9,37 +9,37 @@ intro: "全面盘点 IntelliJ IDEA 中提升开发效率的必备插件，涵盖
 author: "Aurora"
 license: true
 ---
-## 一.IDEA 美观主题插件
+## 一.IDEA 美观主题插件 {#themes}
 
 我采用的是[Material Theme UI](https://plugins.jetbrains.com/plugin/8006-material-theme-ui)，当然还有其他的主题
 
-### [1. One Dark theme](https://plugins.jetbrains.com/plugin/11938-one-dark-theme)
+### [1. One Dark theme](https://plugins.jetbrains.com/plugin/11938-one-dark-theme) {#one-dark}
 
-### [2. Gradianto](https://plugins.jetbrains.com/plugin/12334-gradianto)
+### [2. Gradianto](https://plugins.jetbrains.com/plugin/12334-gradianto) {#gradianto}
 
-### [3. Dark Purple Theme](https://plugins.jetbrains.com/plugin/12100-dark-purple-theme)
+### [3. Dark Purple Theme](https://plugins.jetbrains.com/plugin/12100-dark-purple-theme) {#dark-purple}
 
-### [4. Hiberbee Theme](https://plugins.jetbrains.com/plugin/12118-hiberbee-theme)
+### [4. Hiberbee Theme](https://plugins.jetbrains.com/plugin/12118-hiberbee-theme) {#hiberbee}
 
-### [5. Gray Theme](https://plugins.jetbrains.com/plugin/12103-gray-theme)【Markdown】
+### [5. Gray Theme](https://plugins.jetbrains.com/plugin/12103-gray-theme)【Markdown】 {#gray-theme}
 
-## 二. IDEA 代码优化插件
+## 二. IDEA 代码优化插件 {#code-quality}
 
-### 2.1 Lombok
+### 2.1 Lombok {#lombok}
 
 **优化代码**：可以帮助我们少写很多代码比如Getter/Setter、Constructor
 
-### 2.2 Tabnine
+### 2.2 Tabnine {#tabnine}
 
 **代码智能提示**：除了代码智能补全之外，它还支持代码智能搜索【直接选中对应的类或者方法即可搜索相关的代码示例】
 
-## 3 Alibaba Java Code Guidelines:阿里巴巴 Java 代码规范
+## 3 Alibaba Java Code Guidelines:阿里巴巴 Java 代码规范 {#alibaba-java}
 
 Github地址: https://github.com/alibaba/p3c
 
 可以选择语言版本
 
-## 4 CheckStyle：Java 代码格式规范
+## 4 CheckStyle：Java 代码格式规范 {#checkstyle}
 
 作用：帮助我们检查 Java代码的风格是否有问题，例如：某行代码的长度是否过长。
 
@@ -47,37 +47,37 @@ Github地址: https://github.com/alibaba/p3c
 
 安装完成后，可以在底部菜单栏找到CheckStyle
 
-## 5 SonarLint
+## 5 SonarLint {#sonarlint}
 
 优化代码：SonarLint能发现代码的错误和漏洞，可以实时显示出代码的问题，并提供清晰的修复指导
 
-## 三. IDEA 界面美化插件
+## 三. IDEA 界面美化插件 {#interface}
 
-### 3.1 Extra ToolWindow Colorful Icons
+### 3.1 Extra ToolWindow Colorful Icons {#extra-tool-window}
 
 工作窗口图标，主要用于提升视觉体验的一款插件。
 
-### 3.2 Grep Console
+### 3.2 Grep Console {#grep-console}
 
 控制台输出：自定义控制台输出颜色，过滤控制台输出
 
-### 3.3 Rainbow Brackets
+### 3.3 Rainbow Brackets {#rainbow-brackets}
 
 让括号颜色更加鲜艳,代码层级更加清晰
 
-## 四. IDEA 快捷键插件
+## 四. IDEA 快捷键插件 {#shortcuts}
 
-### 4.1 Key Promoter X
+### 4.1 Key Promoter X {#key-promoter}
 
 快捷键提示：在可以使用快捷键操作的地方提醒你使用快捷键。
 
-### 4.2 Presentation Assistant
+### 4.2 Presentation Assistant {#presentation-assistant}
 
 快捷键展示，使用的快捷键操作就会被可视化展现出来，适合录制视频或者给别人展示代码。
 
-## 五. IDEA 功能插件
+## 五. IDEA 功能插件 {#utilities}
 
-### 5.1 Camel Case
+### 5.1 Camel Case {#camel-case}
 
 命名之间快速切换，可以配置转换格式：Preferences/Settings/Camel Case
 
@@ -85,11 +85,11 @@ Github地址: https://github.com/alibaba/p3c
 
 若忘记快捷键，可在IDEA的菜单栏的**Edit**部分找到。
 
-### 5.2 Maven Helper
+### 5.2 Maven Helper {#maven-helper}
 
 主要用来分析Maven项目的相关依赖，解决Maven依赖冲突问题。
 
-### 5.3 Save Actions
+### 5.3 Save Actions {#save-actions}
 
 作用：优化文件保存
 
@@ -97,7 +97,7 @@ Github地址: https://github.com/alibaba/p3c
 
 ![IDEA 保存操作设置中标出了自动保存、格式化和优化导入等选项。](</assets/articles/Tools/assets/IDEA配置.webp> "IDEA配置")
 
-### 5.4 Translation
+### 5.4 Translation {#translation}
 
 翻译，支持多种翻译源；插件的Github地址：https://github.com/YiiGuxing/TranslationPlugin
 
@@ -105,21 +105,21 @@ Github地址: https://github.com/alibaba/p3c
 
 快速打开翻译柜：使用快捷键`command + ctrl + i(mac)` /  `ctrl + shift + o(win/linux)`
 
-### 5.5 CodeGlance
+### 5.5 CodeGlance {#codeglance}
 
 代码微型地图，快速定位要去的位置（可在阅读源码的时候使用）
 
-### 5.6 Statistic
+### 5.6 Statistic {#statistics}
 
 项目代码统计，这个插件可以非常直观地看到项目中所有的文件信息，比如数量、大小，可以更加方便的了解项目
 
 可以只在有代码统计需求的时候开启这个插件，其他时间禁用它，防止插件过多影响IDEA速度
 
-### 5.7 Git Commit Template
+### 5.7 Git Commit Template {#git-commit}
 
 提交代码格式规范，插件提供一个commit信息模版的输入框
 
-### 5.8 GsonFormatPlus / RoboPOJOGenerator
+### 5.8 GsonFormatPlus / RoboPOJOGenerator {#gsonformat}
 
 GsonFormatPlus作用：可以根据Gson库使用的要求，将JSONObject格式的String解析成实体类。
 
@@ -129,7 +129,7 @@ RoboPOJOGenerator
 
 `File-> new -> Generate POJO from JSON`然后将 JSON 格式的数据粘贴进去之后，配置相关属性之后选择“*Generate*”
 
-### 5.9 jclasslib
+### 5.9 jclasslib {#jclasslib}
 
 作用：IDEA字节码查看功能
 
@@ -141,13 +141,13 @@ RoboPOJOGenerator
 
 使用方法：插件安装完成之后，重启 IDEA。点击 `View -> Show Bytecode With jclasslib` 即可通过 `jclasslib` 查看某个类对应的字节码文件。
 
-### 5.10 RESTful Web 服务辅助开发工具
+### 5.10 RESTful Web 服务辅助开发工具 {#restful-web-services}
 
 由于**RestfulToolkit**作者更新停止,现在推荐国内的RestfulTool(功能较少,但是够用)
 
 **推荐 ：RestfulTool**
 
-### 5.11 SequenceDiagram
+### 5.11 SequenceDiagram {#sequence-diagram}
 
 功能：一键生成时序图
 

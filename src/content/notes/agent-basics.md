@@ -9,15 +9,15 @@ intro: "深入介绍 AI Agent 的发展演变、核心组成、工具调用、�
 author: "Aurora"
 license: true
 ---
-## AI Agent 的发展演变?
+## AI Agent 的发展演变? {#evolution}
 
 ![时间线从 2022 年对话与提示词，经过函数调用、MCP 和智能体技能，延伸至 2026 年的长期在线数字工作单元。](</assets/articles/AI_Agent/Agent/assets/AIAgent的演变.webp> "AIAgent的演变")
 
-## AI Agent 面临的挑战?
+## AI Agent 面临的挑战? {#challenges}
 
 ![智能体面临记忆、幻觉、成本、安全和可解释性等挑战，改进方向包括分层记忆与权限隔离。](</assets/articles/AI_Agent/Agent/assets/Agent面临的挑战.webp> "Agent面临的挑战")
 
-## AI Agent 是什么?
+## AI Agent 是什么? {#agent}
 
 一个能感知环境、做出决策、执行动作的软件系统。LLM负责理解和决策，工具负责执行，记忆负责保存上下文和历史经验。
 
@@ -33,7 +33,7 @@ Observation：反馈闭环->工具执行后会返回结果，Agent会把这些�
 
 ![智能体结合语言模型、规划、记忆和工具，在推理、行动与观察之间迭代。](</assets/articles/AI_Agent/Agent/assets/Agent核心架构.webp> "Agent核心架构")
 
-## 什么是 Agent Loop?
+## 什么是 Agent Loop? {#agent-loop}
 
 Agent Loop一轮大概做三件事：让 LLM 推理，调用工具，把工具结果写回上下文。一直循环，直到任务完成或者触发停止条件。
 
@@ -49,7 +49,7 @@ Agent Loop一轮大概做三件事：让 LLM 推理，调用工具，把工具�
 
 ![智能体判断目标是否达成，在需要时调用工具、处理观察结果，再进入下一轮判断。](</assets/articles/AI_Agent/Agent/assets/AgentLoop工作流程.webp> "AgentLoop工作流程")
 
-## 做一个 Agent 系统，最少要解决三层？
+## 做一个 Agent 系统，最少要解决三层？ {#building-blocks}
 
 1. **LLM Call** ：这一层负责模型调用。比如 OpenAI、Anthropic、Hugging Face 的接口差异，流式输出，Token 截断，重试机制，都在这里处理。
 2. **Tools Call** ：这一层负责让 LLM 和外部系统交互。Function Calling、MCP、Skills 都可以放在这里看。读写本地文件、网页搜索、代码沙箱、第三方 API 调用，都属于工具能力。
@@ -59,14 +59,14 @@ Agent Loop一轮大概做三件事：让 LLM 推理，调用工具，把工具�
 
 ![金字塔从底部到顶部依次为模型调用、工具调用和上下文工程。](</assets/articles/AI_Agent/Agent/assets/Agent三层.webp> "Agent三层")
 
-## Tools 注册与调用遵循什么标准格式?
+## Tools 注册与调用遵循什么标准格式? {#tool-calls}
 
 Agent想要调用外部工具，需要OpenAI Schema以及MCP
 
 - OpenAI Schema：解决数据格式问题
 - MCP：解决通信接入问题
 
-## 数据格式：Function Calling Schema
+## 数据格式：Function Calling Schema {#function-calling}
 
 结构化描述，用JSON Schema描述工具名称、用途、参数类型、必填字段。模型模型依据描述判断是否需要调用工具以及参数如何填写。
 
@@ -105,7 +105,7 @@ Agent想要调用外部工具，需要OpenAI Schema以及MCP
 }
 ```
 
-## Skills
+## Skills {#skills}
 
 定义：Skill像是一份可调用的经验包，把一类任务的执行顺序、约束条件和踩坑记录写下来，让Agent在判断当前任务命中时才把它读进来，而不是启动就全部塞进上下文。
 
@@ -128,7 +128,7 @@ SKILL.md分为两部分：前面是轻量元数据，告诉宿主“我是谁、
 
 ··········插图·······
 
-## 通信接入：MCP 协议
+## 通信接入：MCP 协议 {#mcp}
 
 MCP解决的是：工具怎么接入宿主程序；MCP 提供了一套基于 JSON-RPC 2.0 的统一通信协议，经常被叫作 AI 领域的 “USB-C 接口”。外部系统通过 MCP Server 暴露能力，宿主程序连接 Server 后，就能自动发现并注册工具。
 
@@ -144,9 +144,9 @@ MCP定义了三类标准原语：
 
 `JSON Schema 是数据格式，MCP 是通信协议层。`
 
-## Agent 核心范式有哪些?
+## Agent 核心范式有哪些? {#patterns}
 
-### （1）ReAct
+### （1）ReAct {#react}
 
 Reasoning + Acting 模型先推理一步，拿到外部环境反馈，再推理下一步，交替进行。
 
@@ -160,7 +160,7 @@ ReAct落地时一般需要这几个组件配合：
 - 工具集与技能库，包括原子工具和Skills
 - 反馈观察机制，采集工具响应并追加回上下文
 
-### （2）Plan-and-Execute
+### （2）Plan-and-Execute {#plan-and-execute}
 
 做法：先让LLM制定全局分步计划，再由执行器按步骤完成
 
@@ -168,7 +168,7 @@ ReAct落地时一般需要这几个组件配合：
 
 实际项目中：先用CoT生成全局步骤，再在每个步骤内部嵌入ReAct子循环。这样既有全局结构，也有局部灵活性。
 
-### （3）Reflection
+### （3）Reflection {#reflection}
 
 Reflection就是给Agent加上自我纠错能力。不改变模型权重，靠自然语言反馈来强化模型行为。
 
@@ -176,7 +176,7 @@ Reflection就是给Agent加上自我纠错能力。不改变模型权重，靠�
 - Self-Refine 方法：任务完成后，让模型审查自己的输出，再迭代改进。它通常用来提升回答、代码、文案这类输出质量。
 - CRITIC 方法：引入外部工具，比如搜索引擎或代码执行器，对输出做事实验证，再根据验证结果修正。
 
-### （4）Multi-Agent
+### （4）Multi-Agent {#multi-agent}
 
 Multi-Agent是多个独立Agent协作完成复杂任务。
 
@@ -187,11 +187,11 @@ Multi-Agent是多个独立Agent协作完成复杂任务。
 1. **Orchestrator-Subagent 模式** ：这是现在比较主流的形式。编排 Agent 负责全局规划和任务分发，子 Agent 并行或串行执行具体任务，最后汇总输出。
 2. **Peer-to-Peer 模式**：Agent 之间平等对话，互相审查，适合需要辩论、评审、验证的任务。
 
-## A2A 协议
+## A2A 协议 {#a2a}
 
 作用：让Agent之间用结构化数据交互,比如带Schema的JSON、XML，或者状态流转指令。A2A协议就是给Agent之间定义接口契约。
 
-## Agentic Workflows
+## Agentic Workflows {#agentic-workflow}
 
 用工程方法，把推理、工具、记忆、反思、多实体协作编排成流水线
 
@@ -204,7 +204,7 @@ Multi-Agent是多个独立Agent协作完成复杂任务。
 
 真实项目里，这几个模式很少单独出现。更常见的是混着用。
 
-## 什么是 AI 工作流?
+## 什么是 AI 工作流? {#workflow}
 
 **AI工作流**就是把一个复杂的AI任务拆解成一系列按顺序或按条件执行的自动化步骤，让AI像工厂流水线一样，有序地完成从输入到最终产出的全过程。
 

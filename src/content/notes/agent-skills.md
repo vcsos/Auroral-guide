@@ -9,11 +9,11 @@ intro: "Agent Skill 的定义、设计哲学、与 Prompt/MCP/Function Calling �
 author: "Aurora"
 license: true
 ---
-## 什么是 Agent Skill?
+## 什么是 Agent Skill? {#agent-skill}
 
 **Agent Skill** 是一份用自然语言写成的、可复用的指令集。它把完成某类任务的步骤、规则、经验和坑都记录下来，让 AI 在需要时精准加载，而不是一开始就把所有指南全塞进脑子里，浪费“注意力”。
 
-## Skill 和 Prompt、MCP、Function Calling 有什么联系？
+## Skill 和 Prompt、MCP、Function Calling 有什么联系？ {#skill-vs-prompt}
 
 （1）用户提出任务（Prompt）
 
@@ -27,7 +27,7 @@ license: true
 
 Skill 把复杂任务的做法提前写下来，至于执行时调不调工具看具体场景。有的 Skill 全程不需要外部工具，比如 [sanyuan-skills](https://github.com/sanyuan0704/sanyuan-skills) 里的 Code Review Expert，它只是告诉模型从 SOLID、安全、性能等维度依次审查；有的 Skill 会一路调 MCP、跑脚本、读参考文件。
 
-## SKILL.md 到底怎么写?
+## SKILL.md 到底怎么写? {#skill-file}
 
 最小可用的Skill：在一个目录加一个Markdown文件SKILL.md
 
@@ -48,7 +48,7 @@ skill-name/
 
 例如：Superpowers的TDD
 
-### 元数据
+### 元数据 {#metadata-example}
 
 ```latex
 ---
@@ -57,7 +57,7 @@ description: Use when implementing any feature or bugfix, before writing impleme
 ---
 ```
 
-### 正文
+### 正文 {#body-example}
 
 ```latex
 # TDD
@@ -97,7 +97,7 @@ If you did not watch the test fail, the test is not trusted.
 
 可以利用`skill-creator`来创建skill
 
-## 元数据（Frontmatter）
+## 元数据（Frontmatter） {#frontmatter}
 
 元数据决定Skill能不能被正确发现和触发。一般来说，至少要写清楚：name和description
 
@@ -144,7 +144,7 @@ description: Expert code review of current git changes with a senior engineer le
 description: 通过分析 git diff 生成描述性提交消息。当用户要求帮助编写提交消息或审查暂存更改时使用。
 ```
 
-## 正文
+## 正文 {#instructions}
 
 正文是Agent真正要读的操作手册。Skill 不是一上来就把全部内容塞进上下文。通常启动时先加载的是元数据，也就是 `name` 和 `description`；只有模型判断这个 Skill 和当前任务相关时，才会继续读取 `SKILL.md` 正文。这个设计本身就是为了省上下文。
 
@@ -158,7 +158,7 @@ description: 通过分析 git diff 生成描述性提交消息。当用户要求
 
 ``SKILL.md`  正文最好控制在 500 行以内；如果超过这个长度，就把细节拆到单独文件里，通过渐进式披露的方式让 Agent 按需读取。 `
 
-## 渐进式披露(三层模型)
+## 渐进式披露(三层模型) {#progressive-disclosure}
 
 （1）广告层：先让模型知道有这个Skill
 

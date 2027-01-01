@@ -9,7 +9,7 @@ intro: "深入解析 Spec Coding 的概念、步骤、原则与落地方法，�
 author: "Aurora"
 license: true
 ---
-## 什么是 Spec Coding?
+## 什么是 Spec Coding? {#spec-coding}
 
 SpecCoding：规范驱动编程。`先把规范写清楚,再让AI干活`；Spec实际上就是一份AI能照着执行的技术约定。接口、数据结构、错误编码、边界条件、安全要求、技术栈限制以及哪些操作不允许碰，都要写在里面。
 
@@ -17,7 +17,7 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 ![规范驱动编程先明确接口、数据结构、错误处理、边界、安全及技术栈约束。](</assets/articles/ClaudeCode/Spec001/assets/spec.webp> "spec")
 
-## Spec 步骤?
+## Spec 步骤? {#steps}
 
 一般Spec Coding会被拆为四步：Specify、Plan、Tasks、Implement
 
@@ -32,11 +32,11 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 ![规范驱动编程的四步为明确需求、规划方案、拆分任务、实施开发。](</assets/articles/ClaudeCode/Spec001/assets/Spec步骤.webp> "Spec步骤")
 
-### （1）Specify：先搞清楚做什么
+### （1）Specify：先搞清楚做什么 {#specify}
 
 文件名一般是`requirements.md`或者`spec.md`，这一步向写产品需求文档，但面向的使用对象是AI，所以不能只写方向，还要把`边界`写出来。
 
-### （2）Plan：敲定技术方案
+### （2）Plan：敲定技术方案 {#plan}
 
 文件名一般是`design.md`或`plan.md`,可以不用写得特别重,但是关键约束要先定下来
 
@@ -63,7 +63,7 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 说到底design.md主要是为了减少AI自己补充设定。要把技术栈、接口格式、错误码、日志、并发、安全这些规则提前写好。
 
-### （3）Tasks：任务要小到能验收
+### （3）Tasks：任务要小到能验收 {#tasks}
 
 文件名一般是`task.md`,让一个Task对应一个API、一张表的核心操作，或者一个能独立验收的小功能。
 
@@ -90,7 +90,7 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 注意：`保证安全、代码优雅、性能要好，这种话写了跟没写差不多，AI 不知道你心里的安全到底指什么，优雅要优雅到什么程度。`
 
-### （4）Implement：让AI干活
+### （4）Implement：让AI干活 {#implement}
 
 提示词直接把相关的Spec塞进去就行：
 
@@ -117,7 +117,7 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 其余内容按照需求补充。
 
-## 三条原则
+## 三条原则 {#principles}
 
 （1）约定写进文档，不要只写在聊天里。聊天记录下次很可能接不上，文档才是可以复用的上下文；
 
@@ -127,7 +127,7 @@ Spec Coding（也称 SDD - Spec-Driven Development，规范驱动开发）是一
 
 ![把约定写入文档，使用可量化的验收标准，并将规范和代码一同纳入 Git 管理。](</assets/articles/ClaudeCode/Spec001/assets/三条原则.webp> "三条原则")
 
-## Spec 放在什么地方?
+## Spec 放在什么地方? {#file-location}
 
 Spec写完后，应该放在哪里才能让AI自动读到？
 
@@ -153,7 +153,7 @@ Spec写完后，应该放在哪里才能让AI自动读到？
 - 目录结构：树状图说清代码、测试、文档分别放在哪里。涉及新增文件时才需说明
 - Git规范：分支名、commit message、PR要求。涉及Git操作时带上。
 
-## 三色标签
+## 三色标签 {#labels}
 
 作用：AI能干什么，不能干什么
 
@@ -177,7 +177,7 @@ Never规则不能只靠AI自觉，需要增加多层防线。
 
 （4）AI IDE配置：`.cursorignore`阻止Cursor读取`.env.production`之类的文件
 
-## 大型项目 Sepc
+## 大型项目 Sepc {#large-projects}
 
 （1）10个模块以内:分文件存储
 
@@ -224,7 +224,7 @@ Session 2: API 实现
 └── 关闭会话
 ```
 
-## 完成自检清单
+## 完成自检清单 {#checklist}
 
 任务完成后，要让AI按照清单自己过一遍。比如完成Task-001后，需要逐项确认：
 

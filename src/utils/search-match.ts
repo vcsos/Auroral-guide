@@ -10,6 +10,8 @@ export interface SearchNoteItem {
   date: string;
   author: string;
   chapterTitles: string[];
+  chapterIds?: string[];
+  legacyParts?: number[];
   sections: string[];
 }
 

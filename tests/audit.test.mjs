@@ -71,6 +71,21 @@ test('CSS URLs resolve against their stylesheet and respect the deployment prefi
   assert.match(issues[2].reason, /大小写/);
 });
 
+test('source checks locate repeated, reserved and invalid chapter IDs and support stable Markdown links', async t => {
+  const fx = createFixture(t);
+  seedHealthyWorkspace(fx);
+  const rel = 'src/content/notes/anchor-test.md';
+  const raw = makeNote({ body: [
+    '## 开始 {#start}', '[开始](#start)', '### 重复 {#start}', '## 保留 {#part3}', '## 无效 {#Bad ID}',
+  ].join('\n') });
+  fx.write(rel, raw);
+  const result = await auditSource(fx.root);
+  const problems = result.issues.filter(i => i.file === rel);
+  assert.deepEqual(problems.map(i => i.line), ['### 重复', '## 保留', '## 无效'].map(
+    title => raw.split('\n').findIndex(line => line.startsWith(title)) + 1));
+  assert.match(problems[0].reason, /重复/);
+});
+
 function makeNote({
   title = '测试笔记：章节检查',
   rawTitle = '测试笔记',
@@ -313,7 +328,7 @@ function seedHealthyWorkspace(fx, { base = '/' } = {}) {
 
   function readerHtml(id, chapters, sectionsHtml) {
     const toc = chapters.map((t, i) => `<a data-part="${i}" href="#part${i}">${t}</a>`).join('');
-    const boot = JSON.stringify({ note: { id }, chapters });
+    const boot = JSON.stringify({ note: { id }, chapters, chapterIds: chapters.map((_, i) => 'part' + i) });
     return shellHtml(
       `<div class="reading"><article><div class="chapter-list"><div class="toc-tree">${toc}</div></div>${sectionsHtml}</article><aside class="right"><div class="toc-tree">${toc}</div></aside><script type="application/json" id="reader-boot-data">${boot}</script></div>`,
     );

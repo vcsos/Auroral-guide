@@ -35,7 +35,7 @@ const interview = project.id === 'interview';
         </figure>
         <h2>十条一批，先把文档存进去</h2>
         <p>当时用的 DashScope 接口，每次最多接收 10 条输入。我先用 TokenTextSplitter 切分文档，再把片段分批提交。得到的 1024 维向量存入 PostgreSQL，由 pgvector 和 HNSW 索引负责相似度检索。</p>
-        <TextLink href="/notes/rag-basics#part9">文档切分时，怎样保留上下文？</TextLink>
+        <TextLink href="/notes/rag-basics#document-splitting">文档切分时，怎样保留上下文？</TextLink>
         <h2>问题太短，先改写再检索</h2>
         <p>我会先把模糊的提问改写成可以检索的句子，再根据问题长度调整返回条数和相似度阈值。遇到很短的关键词，还要检查原文里有没有实际出现过这个词。筛完这些片段，再交给模型。</p>
         <p>会话中断后，Redis 和 PostgreSQL 保存的记录还能用来恢复上下文，核对哪些问题已经问过。</p>
@@ -50,7 +50,7 @@ const interview = project.id === 'interview';
           <dt>再检查一次</dt><dd>间隔一段时间再删一次，减少并发读取把旧值重新写回缓存的影响。</dd>
         </dl>
         <p>这套延迟双删的做法仍然留有短暂的不一致窗口。讨论撤权时，要把缓存刷新和登录状态分开看。</p>
-        <TextLink href="/notes/redis-core#part24">翻到 Redis 笔记里的缓存一致性</TextLink>
+        <TextLink href="/notes/redis-core#cache-consistency">翻到 Redis 笔记里的缓存一致性</TextLink>
         <h2>按钮消失以后</h2>
         <p>登录时，我用 Spring Security 的过滤器链处理认证，用随机 Token 和 Redis 维护登录状态。进入后台后，角色决定前端路由树和可见按钮。即便用户直接请求接口，服务端仍会检查这项操作的权限。</p>
       </section>

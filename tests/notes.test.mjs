@@ -36,6 +36,20 @@ function fixture(t) {
   return { root, notes, vault, input, image, load, catalog, index, files };
 }
 
+test('Obsidian links by title, ID or old number resolve to a stable chapter without changing the vault', async t => {
+  const { input, load } = fixture(t);
+  const original = [
+    '## 起点 {#entry}', '', '### 详情 {#details}', '',
+    '[[#详情|转到小节]] [按 ID](#details) [旧链接](#part0) [标题](#起点)',
+    '[[#详情 {#details}|完整标题]]',
+  ].join('\n');
+  fs.writeFileSync(input, original);
+  const result = await load({ dryRun: true });
+  assert.ok(result.text.includes('[转到小节](#details) [按 ID](#details) [旧链接](#entry) [标题](#entry)'));
+  assert.ok(result.text.includes('[完整标题](#details)'));
+  assert.equal(fs.readFileSync(input, 'utf8'), original);
+});
+
 async function makeImage(file) {
   await sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#305690' } }).png().toFile(file);
 }

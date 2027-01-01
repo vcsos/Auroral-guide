@@ -20,7 +20,7 @@ const revision = index?.latestRevision;
         最近修订 · {revision.data.shortTitle} · <time datetime={revision.data.updated}>{revision.data.updated}</time>
       </a>
     ) : index?.byId.has('rag-basics') && (
-      <a class="revision" href={withBase('/notes/rag-basics') + '#part9'}>
+      <a class="revision" href={withBase('/notes/rag-basics#document-splitting')}>
         最近修订 · RAG 文档拆分，补充了检查语义缺失的旁注
       </a>
     )}

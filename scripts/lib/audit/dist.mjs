@@ -221,7 +221,8 @@ function verifyReaderPage(note, page, issues) {
   const limit = Math.min(chapterSections.length, expectedChapters.length);
   for (let i = 0; i < limit; i++) {
     const sec = chapterSections[i];
-    const expectedId = `part${i}`;
+    const chapter = note.chapters[i];
+    const expectedId = chapter.id;
     const actualId = attrOf(sec, 'id') || '';
     if (actualId !== expectedId) {
       issues.push(
@@ -237,6 +238,9 @@ function verifyReaderPage(note, page, issues) {
     if (!h2) {
       issues.push(createIssue(location(relFile, raw, nodeStartOffset(sec)), expectedId, `章节 #${expectedId} 缺少 <h2> 标题`));
     } else {
+      if (chapter.alias && attrOf(h2, 'id') !== chapter.alias) {
+        issues.push(createIssue(location(relFile, raw, nodeStartOffset(h2)), chapter.alias, '缺失或错位的旧章节锚点'));
+      }
       const actualTitle = textOf(h2);
       const expTitle = expectedChapters[i];
       if (normalizeTypography(actualTitle) !== normalizeTypography(expTitle)) {
@@ -267,7 +271,10 @@ function verifyReaderPage(note, page, issues) {
     const subLimit = Math.min(h3Nodes.length, expectedSubs.length);
     for (let j = 0; j < subLimit; j++) {
       const h3 = h3Nodes[j];
-      const expectedSubId = `part${i}-${j}`;
+      const { id: expectedSubId, alias } = chapter.subs[j];
+      if (alias && !h3.childNodes.some(child => attrOf(child, 'id') === alias)) {
+        issues.push(createIssue(location(relFile, raw, nodeStartOffset(h3)), alias, '缺失或错位的旧小节锚点'));
+      }
       const actualSubId = attrOf(h3, 'id') || '';
       if (actualSubId !== expectedSubId) {
         issues.push(
@@ -306,12 +313,12 @@ function verifyReaderPage(note, page, issues) {
     links.forEach((a, i) => {
       const href = attrOf(a, 'href');
       const title = textOf(a).trim();
-      if (href !== `#part${i}` || title !== expectedChapters[i]) {
+      if (href !== '#' + note.chapterIds[i] || title !== expectedChapters[i]) {
         issues.push(
           createIssue(
             location(relFile, raw, nodeStartOffset(a)),
             href || title,
-            `目录第 ${i + 1} 项与章节 #part${i}（「${expectedChapters[i]}」）不一致`,
+            `目录第 ${i + 1} 项与章节 #${note.chapterIds[i]}（「${expectedChapters[i]}」）不一致`,
           ),
         );
       }
@@ -325,6 +332,8 @@ function verifyReaderPage(note, page, issues) {
       const bootJson = JSON.parse(textOf(bootScriptNode));
       if (
         bootJson.note?.id !== note.id ||
+        JSON.stringify(bootJson.chapterIds) !== JSON.stringify(note.chapterIds) ||
+        JSON.stringify(bootJson.legacyParts) !== JSON.stringify(note.legacyParts) ||
         !Array.isArray(bootJson.chapters) ||
         bootJson.chapters.length !== expectedChapters.length ||
         bootJson.chapters.some((t, idx) => t !== expectedChapters[idx])

@@ -19,6 +19,15 @@ async function render(markdown) {
   return code;
 }
 
+test('custom H2 and H3 IDs render with static legacy aliases and do not leak into headings', async () => {
+  const html = await render('导读\n\n## **章节** {#chapter}\n\n### 详情 {#detail}\n\n正文\n\n~~~md\n## {#sample}\n~~~');
+  assert.match(html, /<section class="chapter" id="chapter"><h2 id="part1"><strong>章节<\/strong><\/h2>/);
+  assert.match(html, /<h3 id="detail">详情<span id="part1-0"/);
+  assert.ok(!html.includes('{#chapter}'));
+  assert.ok(!html.includes('{#detail}'));
+  assert.ok(html.includes('{#sample}'));
+});
+
 test('reader renders code, exact copy text, line ranges and folding before client JS', async () => {
   const lines = Array.from({ length: 29 }, (_, i) => i === 2 ? '' : `  int n = ${i}; // <x> & "y"`);
   const html = await render(['## A', '~~~java title="Test.java" {1,3-4}', ...lines, '~~~',

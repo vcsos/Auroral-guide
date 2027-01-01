@@ -1,4 +1,5 @@
 ---
+import { chapterDetails } from '../utils/chapters';
 import { getNoteIndex } from '../utils/catalog';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchBar from '../components/SearchBar.astro';
@@ -10,10 +11,10 @@ import { ic, objectArt } from '../utils/icons';
 
 const { notes: allNotes, featured: featuredNotes, canLink } = await getNoteIndex();
 const latestFive = allNotes.slice(0, 5);
-const notesMeta = allNotes.map(n => ({
-  id: n.id,
-  shortTitle: n.data.shortTitle,
-}));
+const notesMeta = allNotes.map(n => {
+  const { chapterIds, legacyParts } = chapterDetails(n.body || '', n.id);
+  return { id: n.id, shortTitle: n.data.shortTitle, chapterIds, legacyParts };
+});
 ---
 
 <BaseLayout title="Aurora · 生存与认知" current="home">
@@ -30,7 +31,7 @@ const notesMeta = allNotes.map(n => ({
       <div class="reading-pick" id="home-reading-pick">
         <span>选读</span>
         {canLink('/notes/rag-basics') ? (
-          <a class="issue" href={withBase('/notes/rag-basics') + '#part9'}>
+          <a class="issue" href={withBase('/notes/rag-basics#document-splitting')}>
             文档切成多长，才不会把答案切断？ <Fragment set:html={ic('right', 14)} />
           </a>
         ) : <a class="issue" href={withBase('/notes')}>翻看技术笔记</a>}
@@ -102,6 +103,7 @@ const notesMeta = allNotes.map(n => ({
 
   <script type="application/json" id="home-notes-meta" set:html={JSON.stringify(notesMeta)} />
   <script>
+    import { resolvePart, type ChapterMap } from '../utils/progress';
     import { getCompleted, getReadingMap, watchStore } from '../scripts/storage';
     import { esc, withBase } from '../utils/paths';
     import { ic } from '../utils/icons';
@@ -110,7 +112,7 @@ const notesMeta = allNotes.map(n => ({
     const metaEl = document.getElementById('home-notes-meta');
     const pickBox = document.getElementById('home-reading-pick');
     if (metaEl && pickBox) {
-      const notes: { id: string; shortTitle: string }[] = JSON.parse(metaEl.textContent || '[]');
+      const notes: (ChapterMap & { id: string; shortTitle: string })[] = JSON.parse(metaEl.textContent || '[]');
       const validIds = new Set(notes.map(n => n.id));
       const fallback = pickBox.innerHTML;
       const syncProgress = () => {
@@ -121,7 +123,7 @@ const notesMeta = allNotes.map(n => ({
           .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
         if (resume) {
           const base = document.body.dataset.base || '/';
-          pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${reading[resume.id].part + 1} 节 ${ic('right', 14)}</a>`;
+          pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${resolvePart(reading[resume.id], resume) + 1} 节 ${ic('right', 14)}</a>`;
         } else {
           pickBox.innerHTML = fallback;
         }

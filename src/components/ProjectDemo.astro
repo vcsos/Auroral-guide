@@ -34,7 +34,7 @@ const permissions = [
           <b><Fragment set:html={ic('spark', 16)} /> 模拟面试官</b>
           <p>向量检索已经能理解语义，为什么还要加入关键词检索？</p>
           <p>精确的错误码和类名容易在向量检索中丢失。可以用两路召回，再合并排序。</p>
-          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#part11')}>
+          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#hybrid-search')}>
             <Fragment set:html={ic('book', 16)} /> RAG · 为什么需要混合检索？ <Fragment set:html={ic('right', 16)} />
           </a>}
         </div>
@@ -42,7 +42,7 @@ const permissions = [
           <b>再追问一句</b>
           <p>如果用户只记得错误码的一部分，两路检索各自找回了什么？</p>
           <p>可以拿同一个问题分别做关键词检索和向量检索，比较前五条结果中有没有对应的原文，再决定合并后如何排序。</p>
-          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#part12')}>
+          {showNote && <a class="case-note" href={withBase('/notes/rag-basics#hybrid-implementation')}>
             读笔记 · 怎么做混合检索？ <Fragment set:html={ic('right', 16)} />
           </a>}
         </div>

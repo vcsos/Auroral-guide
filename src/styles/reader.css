@@ -254,6 +254,7 @@ html:has(body.immersive .chapter-tools){scroll-padding-top:calc(var(--bar) + var
 .chapter-list{position:absolute;top:100%;inset-inline:0;max-height:var(--toc-max);overflow:auto;background:var(--paper);border:var(--border);border-radius:0 0 var(--radius-block) var(--radius-block);box-shadow:var(--overlay-shadow);padding:var(--s2)}
 .chapter-list .toc-search{position:sticky;top:calc(-1 * var(--s2));z-index:1;background:var(--paper);margin-bottom:var(--s2)}
 .chapter-tools .adopt{position:static;max-width:50%;padding-inline:var(--s2);font-size:var(--fs-small);min-height:var(--dense-hit);border:none;background:var(--pale)}
+.chapter .anchor-alias{position:absolute;top:0;left:0}
 :is(.chapter,.chapter h3){scroll-margin-top:0}
 
 @media(width > 800px){

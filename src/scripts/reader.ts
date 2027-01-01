@@ -1,3 +1,4 @@
+import { resolvePart, type ChapterMap } from '../utils/progress';
 import { ic } from '../utils/icons';
 import { esc, withBase } from '../utils/paths';
 import {
@@ -12,7 +13,7 @@ import {
 import { isNightMode } from './theme';
 import { initShareCardBindings, type ShareNoteMeta } from './share-card';
 
-export interface ReaderBootPayload {
+export interface ReaderBootPayload extends ChapterMap {
   note: ShareNoteMeta;
   chapters: string[];
   tracks: { id: string; ids: string[] }[];
@@ -374,12 +375,12 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     }
   }
 
-  const addAnchor = (h: HTMLElement | null, part: string | number) => {
+  const addAnchor = (h: HTMLElement | null, anchor: string) => {
     if (!h) return;
     const labelText = h.textContent || '';
     const button = document.createElement('button');
     button.className = 'anchor-copy';
-    button.dataset.anchor = '#part' + part;
+    button.dataset.anchor = '#' + anchor;
     button.title = '复制章节链接';
     button.setAttribute('aria-label', '复制章节链接 · ' + labelText);
     button.innerHTML = ic('link', 16);
@@ -388,12 +389,9 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   };
 
   document.querySelectorAll<HTMLElement>('.chapter').forEach((section, i) => {
-    const children = [...section.querySelectorAll<HTMLElement>('h3')];
-    addAnchor(section.querySelector('h2'), i);
-    children.forEach((h, j) => {
-      h.id = `part${i}-${j}`;
-      addAnchor(h, `${i}-${j}`);
-    });
+    const children = [...section.querySelectorAll<HTMLElement>(':scope > h3')];
+    addAnchor(section.querySelector('h2'), section.id);
+    children.forEach(h => addAnchor(h, h.id));
     if (!children.length) return;
     for (const parent of document.querySelectorAll<HTMLElement>(`[data-part="${i}"]`)) {
       const branch = document.createElement('div');
@@ -411,8 +409,8 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
         'afterend',
         children
           .map(
-            (h, j) =>
-              `<a class="subchapter" data-child="${i}" data-node="${h.id}" href="#part${i}-${j}">${esc((h.childNodes[0]?.textContent || h.textContent || '').trim())}</a>`,
+            h =>
+              `<a class="subchapter" data-child="${i}" data-node="${esc(h.id)}" href="#${esc(h.id)}">${esc((h.textContent || '').trim())}</a>`,
           )
           .join(''),
       );
@@ -527,11 +525,15 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   let completed = getCompleted();
   const reading = getReadingMap();
   const old = reading[note.id];
+  const initialPart = old ? resolvePart(old, payload) : 0;
+  const moved = !!old && initialPart !== old.part;
   reading[note.id] = {
     at: Date.now(),
     updated: old?.updated || Date.now(),
     progress: old?.progress || 0,
-    part: old?.part || 0,
+    part: initialPart,
+    anchor: payload.chapterIds?.[initialPart],
+    sectionOffset: old?.sectionOffset ?? (moved ? 0 : undefined),
     hidden: false,
   };
 
@@ -557,6 +559,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     pendingWrite = window.setTimeout(flushReading, 180);
   }
   scheduleSave();
+  window.addEventListener('aurora:flush-reading', flushReading);
 
   let jumpTerm = '';
   let resumePost = '';
@@ -567,7 +570,12 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     sessionStorage.removeItem('a2-resume-post');
   } catch {}
 
-  const hasPartHash = /^#part\d+(-\d+)?$/.test(location.hash);
+  function linkedHeading() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches('.chapter > h2, .chapter > h3 > .anchor-alias')) return target.parentElement;
+    return target?.matches('.chapter, .chapter > h3') ? target : null;
+  }
+  const hasPartHash = !!linkedHeading();
   let lookup = Boolean(history.state?.lookup ?? (hasPartHash || !!jumpTerm));
   let immersion = false;
   let skipAuto = false;
@@ -577,10 +585,22 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
 
   const chapterNodes = [...document.querySelectorAll<HTMLElement>('.chapter')].map(node => ({
     node,
-    subs: [...node.querySelectorAll<HTMLElement>('h3')],
+    subs: [...node.querySelectorAll<HTMLElement>(':scope > h3')],
     active: false,
   }));
   const subLinks = [...document.querySelectorAll<HTMLElement>('[data-child]')];
+
+  function fixedTop() {
+    return (document.querySelector('header')?.offsetHeight || 0) +
+      (document.querySelector<HTMLElement>('.chapter-nav summary')?.offsetHeight || 0) + 16;
+  }
+
+  function chapterPosition(part: number) {
+    const node = chapterNodes[part]?.node;
+    const rect = node?.getBoundingClientRect();
+    const sectionOffset = rect && Math.max(0, Math.min(1, (fixedTop() - rect.top) / Math.max(1, rect.height)));
+    return { part, anchor: node?.id, sectionOffset };
+  }
 
   function readingLimit(): number {
     const end = document.querySelector<HTMLElement>('article .chapter:last-of-type');
@@ -657,7 +677,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
       if (!completed.has(note.id)) {
         Object.assign(reading[note.id], {
           progress: Math.min(0.99, fraction),
-          part: idx,
+          ...chapterPosition(idx),
           updated: Date.now(),
           hidden: false,
         });
@@ -747,7 +767,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     await document.fonts.ready;
   }
 
-  const targetNode = hasPartHash ? document.querySelector<HTMLElement>(location.hash) : null;
+  const targetNode = linkedHeading();
   if (history.state?.aurora && history.state.width === innerWidth && typeof history.state.y === 'number') {
     scrollTo(0, history.state.y);
   } else if (targetNode) {
@@ -762,10 +782,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
       block?.querySelector<HTMLButtonElement>('.unfold-code[aria-expanded="false"]')?.click();
       marked.scrollIntoView({ behavior: 'instant', block: 'center' });
     } else {
-      const top =
-        (document.querySelector('header')?.offsetHeight || 0) +
-        (document.querySelector<HTMLElement>('.chapter-nav summary')?.offsetHeight || 0);
-      scrollTo(0, targetNode.getBoundingClientRect().top + scrollY - top - 16);
+      scrollTo(0, targetNode.getBoundingClientRect().top + scrollY - fixedTop());
     }
     const heading = targetNode.matches('h3') ? targetNode : targetNode.querySelector('h2');
     if (heading) {
@@ -773,7 +790,12 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
       heading.focus({ preventScroll: true });
     }
   } else if (note.id === resumePost || (!completed.has(note.id) && reading[note.id].progress > 0)) {
-    scrollTo(0, readingLimit() * reading[note.id].progress);
+    const entry = reading[note.id];
+    const rect = chapterNodes[resolvePart(entry, payload)]?.node.getBoundingClientRect();
+    const useChapter = rect && entry.sectionOffset !== undefined;
+    scrollTo(0, useChapter
+      ? rect.top + scrollY - fixedTop() + rect.height * (entry.sectionOffset ?? 0)
+      : readingLimit() * entry.progress);
   }
 
   lastY = scrollY;
@@ -806,7 +828,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   );
 
   window.addEventListener('hashchange', () => {
-    if (/^#part\d+(-\d+)?$/.test(location.hash)) {
+    if (linkedHeading()) {
       lookup = true;
       update();
     }
@@ -895,7 +917,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
         if (!completed.has(note.id)) {
           Object.assign(reading[note.id], {
             progress: Math.min(0.99, scrollY / readingLimit()),
-            part,
+            ...chapterPosition(part),
             updated: Date.now(),
             hidden: false,
           });
@@ -958,6 +980,8 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
           travel = 0;
           reading[note.id].progress = 0;
           reading[note.id].part = 0;
+          reading[note.id].anchor = chapterNodes[0]?.node.id;
+          reading[note.id].sectionOffset = 0;
           reading[note.id].updated = Date.now();
           scheduleSave();
           scrollTo(0, 0);

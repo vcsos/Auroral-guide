@@ -1,5 +1,5 @@
 import { ic } from '../utils/icons';
-import { readStore, saveStore } from './storage';
+import { readStore, saveStore, watchStore } from './storage';
 import { isNightMode } from './theme';
 
 export interface NebulaController {
@@ -376,6 +376,10 @@ export function initHomeNebula(): void {
   smallSky.addEventListener('change', fitSky);
   reduced.addEventListener('change', e => {
     pause = e.matches || readStore('paused') === 'true';
+    if (stars) syncMotion();
+  });
+  watchStore(['paused'], () => {
+    pause = reduced.matches || readStore('paused') === 'true';
     if (stars) syncMotion();
   });
   window.addEventListener('aurora:theme-changed', (ev: Event) => {

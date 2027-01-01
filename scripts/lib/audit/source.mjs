@@ -5,10 +5,9 @@ import ts from 'typescript';
 import { parse as parseAstro } from '@astrojs/compiler';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { parseFragment } from 'parse5';
-import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import * as defaultSite from '../../../src/data/site.ts';
-import { chaptersOf, parseMarkdown } from '../../../src/utils/chapters.ts';
+import { chapterDetails } from '../../../src/utils/chapters.ts';
 import { mapV4Href } from '../../../src/utils/paths.ts';
 import { imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
@@ -56,40 +55,22 @@ export function extractInlineHtmlIds(htmlText) {
   return ids;
 }
 
-export function noteStructure(body) {
-  const tree = parseMarkdown(body);
-  const { chapterTitles, sections } = chaptersOf(body);
-  const subheadings = [];
+export function noteStructure(body, id) {
+  const { tree, chapters, problems, chapterIds, legacyParts } = chapterDetails(body, id);
   const anchors = new Set(READER_SHELL_IDS);
-
-  let part = -1;
-  for (const node of tree.children) {
-    if (node.type === 'definition') continue;
-    if (node.type === 'heading' && node.depth === 2) {
-      part++;
-      subheadings[part] = [];
-      anchors.add(`part${part}`);
-      continue;
-    }
-    if (part < 0) {
-      part = 0;
-      subheadings[0] = [];
-      anchors.add('part0');
-    }
-    if (node.type === 'heading' && node.depth === 3) {
-      const subIdx = subheadings[part].length;
-      subheadings[part].push(toString(node).trim());
-      anchors.add(`part${part}-${subIdx}`);
-    } else if (node.type === 'html') {
-      for (const id of extractInlineHtmlIds(node.value)) anchors.add(id);
-    }
+  for (const h of chapters.flatMap(c => [c, ...c.subs])) {
+    anchors.add(h.id);
+    if (h.alias) anchors.add(h.alias);
   }
-  if (part < 0) {
-    subheadings[0] = [];
-    anchors.add('part0');
-  }
-
-  return { tree, chapterTitles, sections, subheadings, anchors };
+  visit(tree, 'html', node => {
+    for (const value of extractInlineHtmlIds(node.value)) {
+      if (anchors.has(value)) problems.push({ offset: node.position.start.offset, value, message: 'HTML ID 与已有锚点重复' });
+      anchors.add(value);
+    }
+  });
+  const chapterTitles = chapters.map(c => c.title);
+  const subheadings = chapters.map(c => c.subs.map(s => s.title));
+  return { tree, chapters, chapterTitles, chapterIds, legacyParts, subheadings, anchors, problems };
 }
 
 function frontmatterFieldOffset(cleanText, rawFrontmatter, fieldName) {
@@ -188,7 +169,12 @@ export function collectNotes(root, issues) {
 
     const body = parsedFm.content;
     const bodyOffset = clean.endsWith(body) ? clean.length - body.length : 0;
-    const structure = noteStructure(body);
+    const structure = noteStructure(body, id);
+    if (!validated.data.draft) {
+      for (const error of structure.problems) {
+        issues.push(createIssue(location(file, clean, bodyOffset + error.offset), error.value, error.message));
+      }
+    }
     const entry = {
       id: id || stem,
       validId: Boolean(id) && !duplicate,

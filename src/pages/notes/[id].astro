@@ -22,7 +22,7 @@ interface Props {
 const { note, allNotes, featuredNotes } = Astro.props;
 const { Content } = await render(note);
 
-const { chapterTitles: chapters } = chaptersOf(note.body || '');
+const { chapterTitles: chapters, chapterIds, legacyParts } = chaptersOf(note.body || '', note.id);
 const sameShelfNotes = allNotes.filter(x => x.data.dir === note.data.dir);
 const nearbyNotes = [
   ...allNotes.filter(x => x.data.dir === note.data.dir && x.id !== note.id),
@@ -35,6 +35,8 @@ const allNotesOrder = allNotes.map(n => ({ id: n.id, title: n.data.title }));
 <PostLayout
   note={note}
   chapters={chapters}
+  chapterIds={chapterIds}
+  legacyParts={legacyParts}
   sameShelfNotes={sameShelfNotes}
   nearbyNotes={nearbyNotes}
   allNotesOrder={allNotesOrder}

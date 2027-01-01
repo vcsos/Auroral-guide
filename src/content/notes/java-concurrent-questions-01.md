@@ -9,13 +9,13 @@ intro: "梳理线程生命周期，对比 synchronized 和 Lock。"
 author: "Aurora"
 license: false
 ---
-## 一、线程的生命周期
+## 一、线程的生命周期 {#thread-lifecycle}
 
 线程通常经历新建、就绪、运行、阻塞和终止等状态。`Thread.State` 枚举给出了 JVM 层面的状态定义。
 
-## 二、synchronized 与 Lock
+## 二、synchronized 与 Lock {#locks}
 
-### 2.1 synchronized 原理
+### 2.1 synchronized 原理 {#synchronized}
 
 `synchronized` 通过对象监视器（Monitor）实现互斥，JVM 会进行锁升级以降低开销：
 
@@ -23,7 +23,7 @@ license: false
 2. 轻量级锁：短时间竞争，自旋
 3. 重量级锁：竞争激烈时进入阻塞
 
-### 2.2 ReentrantLock
+### 2.2 ReentrantLock {#reentrant-lock}
 
 `ReentrantLock` 基于 AQS 实现，支持公平锁、可中断获取、超时获取和多个条件变量。使用时务必在 `finally` 中释放锁。
 
@@ -37,10 +37,10 @@ try {
 }
 ```
 
-## 三、线程池
+## 三、线程池 {#thread-pool}
 
 线程池的核心参数包括核心线程数、最大线程数、空闲存活时间、任务队列和拒绝策略。参数设置要结合任务类型（CPU 密集 / IO 密集）和系统资源。
 
-## 四、总结
+## 四、总结 {#summary}
 
 并发题的核心是「共享状态 + 执行顺序」。先定位竞态条件，再选择合适的同步手段。

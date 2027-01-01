@@ -284,7 +284,7 @@ export const DEVLOGS: DevlogItem[] = [
     title: '单独读一段切片，能看懂「它」指代谁吗？',
     issue: '按字数硬切长文档后，很多召回片段里只剩代词或孤立结论，上一段的主语和前提条件被切丢了，模型只能顺着片段去猜。',
     fix: '在 RAG 笔记第九节补充了语义缺失检查旁注：先抽读单段切片判断主语是否完整，再决定按语义边界切分还是增加上下文重叠。',
-    link: '/notes/rag-basics#part9',
+    link: '/notes/rag-basics#document-splitting',
     label: '看文档切分与旁注',
   },
   {
@@ -294,7 +294,7 @@ export const DEVLOGS: DevlogItem[] = [
     title: '鼠标移到代码上，文章就滚不动了',
     issue: '一段 Markdown 明明没有纵向滚动条，滚轮却在这里停住了。排查时发现，代码块和弹窗共用了 overscroll-behavior: contain。',
     fix: '把限制留给横向滚动，纵向改回 auto。表格也一起检查了。现在鼠标停在示例上，仍然可以往下读。',
-    link: '/notes/agent-skills#part3',
+    link: '/notes/agent-skills#frontmatter',
     label: '去看这段 Markdown',
   },
   {
@@ -437,7 +437,7 @@ export const PICKS_DATA: PickItem[] = [
     year: 2025,
     url: 'https://github.com/pgvector/pgvector',
     summary: '不用额外部署专用向量数据库，直接在 PostgreSQL 里存放 1024 维向量并建立 HNSW 索引，事务和元数据过滤一步到位。',
-    shareHref: '/notes/rag-basics#part4',
+    shareHref: '/notes/rag-basics#postgresql',
   },
   {
     id: 'git',

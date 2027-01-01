@@ -17,7 +17,7 @@ export function searchPayload(index = readNoteIndex(), site = siteMod) {
     intro: data.intro,
     date: data.date,
     author: data.author,
-    ...chaptersOf(body),
+    ...chaptersOf(body, id),
   }));
   return {
     featuredIds: featured.map(n => n.id),

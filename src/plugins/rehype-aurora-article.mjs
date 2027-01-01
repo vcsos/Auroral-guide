@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { chapterDetails, headingMarker } from '../utils/chapters.ts';
 import sharp from 'sharp';
 import { markCallout, plate, snippet, textOf } from './reader-blocks.mjs';
 
@@ -201,6 +202,8 @@ export function rehypeAuroraArticle() {
     const isNote = filePath.includes('/src/content/notes/');
     if (!isNote) return;
     await transformTree(tree, { images: 0 });
+    const { chapters, problems } = chapterDetails(String(file.value), path.basename(filePath, '.md'));
+    if (problems.length) throw new Error(filePath + ': ' + problems[0].message + ' ' + problems[0].value);
     const isRag = filePath.endsWith('/rag-basics.md');
 
     const sections = [];
@@ -228,26 +231,40 @@ export function rehypeAuroraArticle() {
     }
     if (current) sections.push(current);
 
+    function stripMarker(heading) {
+      const tail = heading.children.at(-1);
+      if (tail?.type === 'text') tail.value = tail.value.replace(headingMarker, '');
+    }
+
     tree.children = sections.map((sec, i) => {
+      const chapter = chapters[i];
       let subIdx = 0;
       for (const n of sec.nodes) {
         if (n.type === 'element' && n.tagName === 'h3') {
           n.properties = n.properties || {};
-          n.properties.id = `part${i}-${subIdx++}`;
+          const sub = chapter.subs[subIdx++];
+          stripMarker(n);
+          n.properties.id = sub.id;
+          if (sub.alias) n.children.push({
+            type: 'element', tagName: 'span', children: [],
+            properties: { id: sub.alias, className: ['anchor-alias'], ariaHidden: 'true' },
+          });
         }
       }
-      // Clean raw heading id so chapter container owns #part{i}
-      if (sec.heading.properties) delete sec.heading.properties.id;
+      stripMarker(sec.heading);
+      // Keep numeric URLs usable before JavaScript loads.
+      if (chapter.alias) sec.heading.properties.id = chapter.alias;
+      else delete sec.heading.properties.id;
 
       const children = [sec.heading];
-      if (isRag && i === 0) children.push(ragDiagramNode());
+      if (isRag && chapter.id === 'rag') children.push(ragDiagramNode());
       children.push(...sec.nodes);
-      if (isRag && i === 9) children.push(ragMarginNoteNode());
+      if (isRag && chapter.id === 'document-splitting') children.push(ragMarginNoteNode());
 
       return {
         type: 'element',
         tagName: 'section',
-        properties: { className: ['chapter'], id: `part${i}` },
+        properties: { className: ['chapter'], id: chapter.id },
         children,
       };
     });

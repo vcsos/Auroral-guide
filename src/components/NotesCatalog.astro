@@ -26,11 +26,10 @@ const filterItems = [
   })),
 ];
 
-const resumeCandidates = list.map(n => ({
-  id: n.id,
-  shortTitle: n.data.shortTitle,
-  chapters: chaptersOf(n.body || '').chapterTitles,
-}));
+const resumeCandidates = list.map(n => {
+  const { chapterTitles: chapters, chapterIds, legacyParts } = chaptersOf(n.body || '', n.id);
+  return { id: n.id, shortTitle: n.data.shortTitle, chapters, chapterIds, legacyParts };
+});
 
 const activeShelf = activeDir ? shelfById(activeDir) : undefined;
 const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora` : '技术笔记 · Aurora';
@@ -74,13 +73,14 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
 
   <script type="application/json" id="library-resume-data" set:html={JSON.stringify(resumeCandidates)} />
   <script>
+    import { resolvePart, type ChapterMap } from '../utils/progress';
     import { announce, getCompleted, getReadingMap, watchStore } from '../scripts/storage';
     import { esc, withBase } from '../utils/paths';
     import { ic } from '../utils/icons';
 
     const dataEl = document.getElementById('library-resume-data');
     const lastReadBox = document.getElementById('library-last-read');
-    const candidates: { id: string; shortTitle: string; chapters: string[] }[] = dataEl
+    const candidates: (ChapterMap & { id: string; shortTitle: string; chapters: string[] })[] = dataEl
       ? JSON.parse(dataEl.textContent || '[]')
       : [];
     const validIds = new Set(candidates.map(c => c.id));
@@ -95,7 +95,7 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
           .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
         if (resume) {
           const base = document.body.dataset.base || '/';
-          const partTitle = resume.chapters[reading[resume.id].part] || resume.chapters[0] || '';
+          const partTitle = resume.chapters[resolvePart(reading[resume.id], resume)] || resume.chapters[0] || '';
           lastReadBox.innerHTML = `<a href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">上次读到 · ${esc(resume.shortTitle)} <span class="resume-part"><i>/</i> ${esc(partTitle)} ${ic('right', 15)}</span></a>`;
         }
         lastReadBox.hidden = !resume;

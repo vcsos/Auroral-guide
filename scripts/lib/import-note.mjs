@@ -5,7 +5,7 @@ import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { stringify } from 'yaml';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
-import { parseMarkdown } from '../../src/utils/chapters.ts';
+import { chapterDetails, headingMarker, parseMarkdown } from '../../src/utils/chapters.ts';
 import { noteId, noteSchema } from '../../src/utils/note-index.ts';
 import { NOTES, readNoteIndex } from './collection.mjs';
 import { openVault } from './vault.mjs';
@@ -28,29 +28,27 @@ function readSource(file) {
   return { ...parsed, content: parsed.content.trimStart() };
 }
 
-function sectionAnchor(body, heading) {
-  if (!heading || /^part\d+(-\d+)?$/.test(heading)) return heading;
-  let part = -1;
-  let sub = 0;
-  for (const node of parseMarkdown(body).children) {
-    if (node.type === 'definition') continue;
-    if (node.type === 'heading' && node.depth === 2) {
-      part++;
-      sub = 0;
-      if (toString(node) === heading) return 'part' + part;
-    } else {
-      if (part < 0) part = 0;
-      if (node.type === 'heading' && node.depth === 3) {
-        if (toString(node) === heading) return 'part' + part + '-' + sub;
-        sub++;
-      }
-    }
+function separateTitle(content) {
+  const first = parseMarkdown(content).children[0];
+  if (first?.type === 'heading' && first.depth === 1) {
+    return { title: toString(first), body: content.slice(first.position.end.offset).trimStart() };
   }
-  throw new Error('找不到目标二级或三级标题：' + heading);
+  return { body: content };
+}
+
+function sectionAnchor(body, heading, id) {
+  const all = chapterDetails(body, id).chapters.flatMap(c => [c, ...c.subs]);
+  const direct = all.find(h => h.id === heading || h.alias === heading);
+  if (direct) return direct.id;
+  const found = all.filter(h => h.title === heading);
+  if (found.length === 1) return found[0].id;
+  throw new Error((found.length ? '标题不唯一，请指定章节 ID：' : '找不到目标二级或三级标题：') + heading);
 }
 
 function noteUrl(reference, vault, index, body) {
-  const [file, heading] = reference.split('#');
+  const [file, ...fragment] = reference.split('#');
+  const label = fragment.join('#');
+  const heading = label.match(headingMarker)?.[1] || label;
   let href = '';
   let target = body;
   if (file) {
@@ -64,10 +62,10 @@ function noteUrl(reference, vault, index, body) {
       const source = vault.find(name, true);
       const linked = readSource(source);
       href = '/notes/' + noteId(linked.frontmatter.slug || slugOf(source));
-      target = linked.content;
+      target = separateTitle(linked.content).body;
     }
   }
-  return href + (heading ? '#' + sectionAnchor(target, heading) : '');
+  return href + (heading ? '#' + sectionAnchor(target, heading, href.split('/').at(-1)) : '');
 }
 
 async function convertBody(content, vault, index, plan) {
@@ -157,10 +155,8 @@ export async function importNote(input, options = {}, root = process.cwd()) {
     throw new Error('目标已存在且不属于本次导入，请另选 --id：' + file);
   }
   if (fm.draft !== undefined && typeof fm.draft !== 'boolean') throw new Error('draft 必须是 true 或 false，不能加引号');
-  const nodes = parseMarkdown(content).children;
-  const heading = nodes[0]?.type === 'heading' && nodes[0].depth === 1 ? nodes[0] : null;
-  const title = fm.title || (heading && toString(heading)) || path.parse(vault.file).name;
-  const body = heading ? content.slice(heading.position.end.offset).trimStart() : content;
+  const { body, title: firstTitle } = separateTitle(content);
+  const title = fm.title || firstTitle || path.parse(vault.file).name;
   const plan = imagePlan(root, options);
   const converted = await convertBody(body, vault, index, plan);
   const paragraph = parseMarkdown(converted).children.find(n => n.type === 'paragraph' && n.children.some(c => c.type === 'text'));

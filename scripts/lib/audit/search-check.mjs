@@ -135,11 +135,15 @@ export function auditSearchFile({
         compareArrays(item.chapterTitles, exp.chapterTitles, `notes[${i}].chapterTitles`, loc, `文章 ${id} 的章节标题`, issues);
         compareArrays(item.sections, exp.sections, `notes[${i}].sections`, loc, `文章 ${id} 的章节检索正文`, issues);
 
-        // Verify search jump targets (/notes/<id>#part<k>)
+        compareArrays(item.chapterIds, exp.chapterIds, `notes[${i}].chapterIds`, loc, `文章 ${id} 的稳定锚点`, issues);
+        if (item.legacyParts || exp.legacyParts) {
+          compareArrays(item.legacyParts, exp.legacyParts || [], `notes[${i}].legacyParts`, loc, '原章节顺序', issues);
+        }
+        // Verify the same targets the search dialog will navigate to.
         const srcNote = noteIndex.byId.get(id);
         const distPage = distResult?.pagesByRoute?.get(`/notes/${id}`);
         for (let part = 0; part < item.sections.length; part++) {
-          const anchor = `part${part}`;
+          const anchor = item.chapterIds?.[part] || 'part' + part;
           if (distResult && distResult.pagesByRoute.size > 0) {
             if (!distPage) {
               issues.push(createIssue(loc(`notes[${i}].id`), `/notes/${id}`, '搜索结果指向的文章构建页面不存在'));
