@@ -1,3 +1,4 @@
+import { checkContent } from '../../src/plugins/content-policy.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -216,7 +217,9 @@ export async function importNote(input, options = {}, root = process.cwd()) {
   const title = fm.title || firstTitle || path.parse(vault.file).name;
   const plan = imagePlan(root, options);
   const converted = await convertBody(body, vault, noteIndex, plan);
-  const paragraph = parseMarkdown(converted).children.find(n => n.type === 'paragraph' && n.children.some(c => c.type === 'text'));
+  const tree = parseMarkdown(converted);
+  checkContent(tree);
+  const paragraph = tree.children.find(n => n.type === 'paragraph' && n.children.some(c => c.type === 'text'));
   const summary = paragraph ? toString(paragraph).replace(/\s+/g, ' ').slice(0, 110) : title;
   const defaultDate = fm.date ?? previous?.data.date ?? fs.statSync(vault.file).mtime.toISOString().slice(0, 10);
   const defaultDraft = options.draft ?? previous?.data.draft ?? fm.draft ?? true;

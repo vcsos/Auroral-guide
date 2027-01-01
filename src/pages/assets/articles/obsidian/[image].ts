@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
-import { getNoteIndex, previewDrafts } from '../../../../utils/catalog';
+import { getCollection } from 'astro:content';
+import { previewDrafts } from '../../../../utils/catalog';
 import { imageFiles } from '../../../../utils/note-images';
 import { readImage } from '../../../../utils/read-image';
 
 export async function getStaticPaths() {
-  const { notes, drafts } = await getNoteIndex();
-  const pages = previewDrafts ? [...notes, ...drafts] : notes;
+  const collections = ['notes', 'devlogs', 'projects', 'cheatsheets', 'glossary', 'changelog', 'picks', 'opensource', 'pages'] as const;
+  const entries = await Promise.all(collections.map(name => getCollection(name)));
+  const pages = entries.flat().filter(entry => previewDrafts || !entry.data.draft);
   const images = new Set(pages.flatMap(note => [...imageFiles(note.body || '')]));
   return [...images].map(image => ({ params: { image } }));
 }

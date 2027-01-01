@@ -8,7 +8,7 @@ import {
   validateData,
   type Catalog,
 } from '../utils/study-data';
-import { esc, withBase } from '../utils/paths';
+import { paintBars, esc, withBase } from '../utils/paths';
 import { ic } from '../utils/icons';
 import {
   announce,
@@ -232,11 +232,12 @@ export function initStudyCenter(payload: StudyBootPayload): void {
                 <strong>${esc(n.shortTitle)}</strong>
                 <span>${pct}%</span>
               </div>
-              <div class="continue-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+              <div class="continue-bar" aria-hidden="true"><i data-bar-width="${pct}"></i></div>
               <small>${esc(n.category)}${partTitle ? ' · ' + esc(partTitle) : ''}</small>
             </a>`;
           })
           .join('');
+        paintBars(contBox);
       }
     }
 
@@ -259,10 +260,11 @@ export function initStudyCenter(payload: StudyBootPayload): void {
                 ? `<a class="link" href="${withBase('/notes/' + nextNote.id, base)}" data-series="${esc(t.id)}">下一篇：${esc(nextNote.shortTitle)} ${ic('right', 14)}</a>`
                 : `<span class="done">${ic('check', 14)} 已完成</span>`}
             </div>
-            <div class="continue-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+            <div class="continue-bar" aria-hidden="true"><i data-bar-width="${pct}"></i></div>
           </div>`;
         })
         .join('');
+      paintBars(tracksBox);
     }
 
     renderTabPanel({ bookmarks, completed, reading, savedAt, chapters, highlights, reviews, historyList });

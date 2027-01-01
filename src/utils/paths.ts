@@ -74,3 +74,11 @@ export function safeJsonHtml(value: unknown): string {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 }
+
+// Use CSSOM for dynamic percentages under style-src 'self'.
+export function paintBars(container: ParentNode) {
+  for (const bar of container.querySelectorAll<HTMLElement>('[data-bar-width]')) {
+    const width = Number(bar.dataset.barWidth);
+    if (Number.isFinite(width)) bar.style.width = Math.min(100, Math.max(0, width)) + '%';
+  }
+}

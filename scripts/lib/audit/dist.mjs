@@ -1,3 +1,4 @@
+import { hasSecrets, sensitivePath, trustedScripts, unsafeMarkup } from '../security.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -208,8 +209,13 @@ function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, ext
     }
   }
 
+  const collections = Object.values(extraCollections || {});
+  const images = {
+    notes: [...noteIndex.notes, ...collections.flatMap(c => c.published)],
+    drafts: [...noteIndex.drafts, ...collections.flatMap(c => c.drafts)],
+  };
   const publishedManaged = new Set();
-  for (const note of noteIndex.notes) {
+  for (const note of images.notes) {
     let names;
     try {
       names = imageFiles(note.body);
@@ -239,7 +245,7 @@ function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, ext
     }
   }
 
-  const blockedLegacy = privateImages(noteIndex);
+  const blockedLegacy = privateImages(images);
   for (const blockedUrl of blockedLegacy) {
     const rel = blockedUrl.replace(/^\/+/, '');
     if (distInv.exact.has(rel)) {
@@ -617,6 +623,13 @@ export function auditDist({
   }
 
   const distInv = inventoryOf(absOut);
+  const hashes = trustedScripts();
+  for (const file of distInv.list) {
+    if (sensitivePath(file) || file.split('/').some(p => p.startsWith('.')) ||
+        hasSecrets(fs.readFileSync(path.join(absOut, file), 'utf8'))) {
+      issues.push(createIssue(outLabel + ':1:1', file, '禁止发布隐藏文件、凭据或证书'));
+    }
+  }
   const htmlFiles = distInv.list.filter(f => f.endsWith('.html'));
   if (!htmlFiles.length) {
     issues.push(createIssue(`${outLabel}:1:1`, outLabel, '构建输出目录中没有任何 HTML 文件'));
@@ -638,6 +651,9 @@ export function auditDist({
     const refs = [];
 
     walkHtml(doc, (node, inTemplate) => {
+      if (unsafeMarkup(node, hashes)) {
+        issues.push(createIssue(location(relFile, raw, nodeStartOffset(node)), node.tagName, '不符合站点 CSP 的标签或属性'));
+      }
       if (!inTemplate && node.tagName === 'body' && detectedBodyBase === null) {
         const db = attrOf(node, 'data-base');
         if (db !== undefined) detectedBodyBase = normalizeBase(db);

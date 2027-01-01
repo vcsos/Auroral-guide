@@ -84,16 +84,18 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 }
 
 $gitExe = Get-Command git -ErrorAction SilentlyContinue
+if (-not $gitExe) { Fail '缺少 Git，无法验证部署配置。' }
 if ($gitExe) {
     $relEnv = $EnvFile.Replace('\', '/')
     $prevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
         $tracked = & git ls-files -- $relEnv 2>$null
+        $gitResult = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevPref
     }
-    if ($tracked) {
+    if ($gitResult -ne 0 -or $tracked) {
         Fail "安全中止：$relEnv 已被 Git 跟踪！请立刻执行 'git rm --cached $relEnv' 移出暂存区后再部署。"
     }
 }
@@ -101,109 +103,57 @@ if ($gitExe) {
 $cfg = Read-DotEnv $envPath
 $deployHost = if ($cfg.ContainsKey('DEPLOY_HOST')) { $cfg['DEPLOY_HOST'] } else { '' }
 $deployPort = if ($cfg.ContainsKey('DEPLOY_PORT') -and $cfg['DEPLOY_PORT']) { $cfg['DEPLOY_PORT'] } else { '22' }
-$deployUser = if ($cfg.ContainsKey('DEPLOY_USER') -and $cfg['DEPLOY_USER']) { $cfg['DEPLOY_USER'] } else { 'root' }
-$deployDir  = if ($cfg.ContainsKey('DEPLOY_DIR') -and $cfg['DEPLOY_DIR']) { $cfg['DEPLOY_DIR'].TrimEnd('/') } else { '/var/www/aauroral.cn' }
+$deployUser = if ($cfg.ContainsKey('DEPLOY_USER') -and $cfg['DEPLOY_USER']) { $cfg['DEPLOY_USER'] } else { 'aurora-deploy' }
+$deployDir  = if ($cfg.ContainsKey('DEPLOY_DIR') -and $cfg['DEPLOY_DIR']) { $cfg['DEPLOY_DIR'] } else { '/var/www/aauroral.cn' }
 $deployKey  = if ($cfg.ContainsKey('DEPLOY_KEY')) { $cfg['DEPLOY_KEY'] } else { '' }
 
-if (-not $deployHost -or $deployHost -match '^(your[.-]|example[.-]|127\.0\.0\.1|localhost)') {
-    Fail "DEPLOY_HOST 未填写有效服务器地址（当前值：$deployHost）。请检查 $EnvFile。"
+# Validate the target even when reusing dist. Never log a real host or key.
+if ($deployHost -notmatch '^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$' -or $deployHost -match '^(your[.-]|example[.-]|localhost$)' -or $deployHost.Contains('..')) {
+  Fail 'DEPLOY_HOST 缺失或格式无效。'
 }
-if ($deployPort -notmatch '^\d+$') {
-    Fail "DEPLOY_PORT 必须是数字端口（当前值：$deployPort）。"
+if ($deployPort -notmatch '^[0-9]{1,5}$' -or [int]$deployPort -lt 1 -or [int]$deployPort -gt 65535) {
+  Fail 'DEPLOY_PORT 必须为有效端口。'
 }
-if ($deployUser -notmatch '^[A-Za-z0-9._-]+$') {
-    Fail "DEPLOY_USER 包含非法字符（当前值：$deployUser）。"
+if ($deployDir -cne '/var/www/aauroral.cn') { Fail '部署目录必须为 /var/www/aauroral.cn。' }
+if ($deployUser -cne 'aurora-deploy') { Fail '请先配置专用账户 aurora-deploy 及独立 SSH 密钥。' }
+if ($deployKey -and -not (Test-Path -LiteralPath $deployKey -PathType Leaf)) { Fail 'SSH 私钥文件不存在。' }
+foreach ($tool in @('tar', 'ssh', 'scp', 'node', 'npm')) {
+  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Fail "缺少系统命令：$tool" }
 }
-if ($deployDir -notmatch '^/[A-Za-z0-9._/-]+$' -or $deployDir -in @('/', '/var', '/var/www', '/etc', '/root', '/home', '/usr', '/tmp')) {
-    Fail "DEPLOY_DIR 必须是安全的独立子目录绝对路径（例如 /var/www/aauroral.cn），当前值：$deployDir"
-}
-if ($deployKey -and -not (Test-Path -LiteralPath $deployKey)) {
-    Fail "DEPLOY_KEY 指定的 SSH 私钥文件不存在：$deployKey"
-}
-
-foreach ($tool in @('tar', 'ssh', 'scp')) {
-    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-        Fail "缺少系统命令：$tool。请确认已启用 Windows OpenSSH Client 与 tar。"
-    }
-}
-
-# 2. 本地类型检查、全量构建与 dist 完整性审计
+if ((Invoke-Native 'node' @('scripts/check-secrets.mjs')) -ne 0) { Fail '敏感文件检查失败。' }
 if (-not $SkipBuild) {
-    Write-Host '==> [1/4] 执行类型检查（npm run check）...' -ForegroundColor Cyan
-    if ((Invoke-Native 'npm' @('run', 'check')) -ne 0) { Fail 'npm run check 未通过，已中止发布。' }
-
-    Write-Host '==> [2/4] 执行全量构建（npm run build）...' -ForegroundColor Cyan
-    if ((Invoke-Native 'npm' @('run', 'build')) -ne 0) { Fail 'npm run build 未通过，已中止发布。' }
-
-    Write-Host '==> [3/4] 复查 dist 静态产物（npm run audit -- --dist）...' -ForegroundColor Cyan
-    if ((Invoke-Native 'npm' @('run', 'audit', '--', '--dist')) -ne 0) { Fail 'dist 静态产物审计未通过，已中止发布。' }
-} else {
-    Write-Host '==> 已跳过重新构建（-SkipBuild），直接校验 dist/...' -ForegroundColor Yellow
+  if ((Invoke-Native 'npm' @('run', 'check')) -ne 0) { Fail '类型检查失败。' }
+  if ((Invoke-Native 'npm' @('run', 'build')) -ne 0) { Fail '构建失败。' }
 }
-
+if ((Invoke-Native 'npm' @('test')) -ne 0) { Fail '测试失败。' }
 $distPath = Join-Path $Root 'dist'
-if (-not (Test-Path -LiteralPath (Join-Path $distPath 'index.html'))) {
-    Fail "未找到构建产物：$distPath\index.html。请先运行 npm run build。"
+$dist = Get-Item -LiteralPath $distPath -Force
+if (($dist.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+    (Get-ChildItem -LiteralPath $distPath -Recurse -Force -Attributes ReparsePoint)) {
+  Fail '拒绝发布包含链接或重解析点的目录。'
 }
+if ((Invoke-Native 'npm' @('run', 'audit', '--', '--dist', '--base', '/')) -ne 0) { Fail '产物审计失败。' }
 
-if ($DryRun) {
-    Write-Host "==> [DryRun] 演练通过！目标服务器：${deployUser}@${deployHost}:${deployPort} -> ${deployDir}" -ForegroundColor Green
-    exit 0
-}
-
-# 3. 打包 dist/ 并通过 SCP + SSH 原子替换远端目录
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$archiveName = "aurora-dist-$stamp.tar.gz"
-$localArchive = Join-Path ([System.IO.Path]::GetTempPath()) $archiveName
-$remoteArchive = "/tmp/$archiveName"
-
-$sshBaseArgs = @('-p', $deployPort, '-o', 'StrictHostKeyChecking=accept-new')
-$scpBaseArgs = @('-P', $deployPort, '-o', 'StrictHostKeyChecking=accept-new')
-if ($deployKey) {
-    $sshBaseArgs += @('-i', $deployKey)
-    $scpBaseArgs += @('-i', $deployKey)
-}
-
+$id = [Guid]::NewGuid().ToString('N')
+$archive = Join-Path $Root ".astro/aurora-$id.tar.gz"
+$publisher = Join-Path $Root 'docs/deploy/publish-release.sh'
+$target = "$deployUser@$deployHost"
+$options = @('-o', 'StrictHostKeyChecking=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
+if ($deployKey) { $options += @('-o', 'IdentitiesOnly=yes', '-i', $deployKey) }
 try {
-    Write-Host "==> [4/4] 打包 dist/ 并发布至 ${deployUser}@${deployHost}:${deployDir} ..." -ForegroundColor Cyan
-    if ((Invoke-Native 'tar' @('-czf', $localArchive, '-C', $distPath, '.')) -ne 0) { Fail '打包 dist/ 失败。' }
-
-    $sizeKB = [Math]::Round((Get-Item -LiteralPath $localArchive).Length / 1KB, 1)
-    Write-Host "    压缩包大小：${sizeKB} KB，正在上传..." -ForegroundColor DarkGray
-
-    if ((Invoke-Native 'scp' ($scpBaseArgs + @($localArchive, "${deployUser}@${deployHost}:${remoteArchive}"))) -ne 0) {
-        Fail 'SCP 上传失败，请检查服务器防火墙、SSH 端口与私钥权限。'
-    }
-
-    $remoteTemplate = @'
-set -euo pipefail
-TARGET='__TARGET__'
-ARCHIVE='__ARCHIVE__'
-PARENT="$(dirname "$TARGET")"
-NEXT="${TARGET}.next"
-PREV="${TARGET}.prev"
-mkdir -p "$PARENT"
-rm -rf "$NEXT"
-mkdir -p "$NEXT"
-tar -xzf "$ARCHIVE" -C "$NEXT"
-chmod -R a+rX "$NEXT"
-rm -rf "$PREV"
-if [ -d "$TARGET" ]; then
-  mv "$TARGET" "$PREV"
-fi
-mv "$NEXT" "$TARGET"
-rm -f "$ARCHIVE"
-echo "DEPLOY_OK:$TARGET"
-'@
-
-    $remoteCmd = $remoteTemplate.Replace('__TARGET__', $deployDir).Replace('__ARCHIVE__', $remoteArchive).Replace("`r`n", "`n")
-    if ((Invoke-Native 'ssh' ($sshBaseArgs + @("${deployUser}@${deployHost}", $remoteCmd))) -ne 0) {
-        Fail '远端解压与原子切换失败。'
-    }
-
-    Write-Host "==> 发布完成！旧版本已保留在 ${deployDir}.prev 供回滚，现在可访问 https://aauroral.cn 验收。" -ForegroundColor Green
+  if ((Invoke-Native 'tar' @('-czf', $archive, '-C', $distPath, '.')) -ne 0) { Fail '打包失败。' }
+  $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+  $scriptHash = (Get-FileHash -LiteralPath $publisher -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($DryRun) {
+    Write-Host '演练通过，未连接服务器。' -ForegroundColor Green
+    exit 0
+  }
+  foreach ($item in @(@($archive, "aurora-$id.tar.gz"), @($publisher, "aurora-$id.sh"))) {
+    if ((Invoke-Native 'scp' ($options + @('-P', $deployPort, $item[0], "$($target):$($item[1])"))) -ne 0) { Fail '上传失败。' }
+  }
+  $remoteCmd = "echo '$scriptHash  aurora-$id.sh' | sha256sum --check --status && bash aurora-$id.sh $id $digest"
+  if ((Invoke-Native 'ssh' ($options + @('-p', $deployPort, $target, $remoteCmd))) -ne 0) { Fail '远端校验或切换失败，请检查当前版本。' }
+  Write-Host '发布成功，已验证首页和搜索索引。' -ForegroundColor Green
 } finally {
-    if (Test-Path -LiteralPath $localArchive) {
-        Remove-Item -LiteralPath $localArchive -Force -ErrorAction SilentlyContinue
-    }
+  if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
 }

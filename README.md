@@ -4,10 +4,10 @@
 
 # Aurora · 生存与认知
 
-> 一款基于 Astro 5 构建的中文技术知识库与个人博客 —— 零前端框架运行时、100% 离线本地字体、支持 Obsidian 9 大内容集合一键发布与纯本地个人学习中心。
+> 一款基于 Astro 7 构建的中文技术知识库与个人博客 —— 零前端框架运行时、100% 离线本地字体、支持 Obsidian 9 大内容集合一键发布与纯本地个人学习中心。
 
-![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white)
-![Astro 5](https://img.shields.io/badge/Astro-5.16-FF5D01?style=flat-square&logo=astro&logoColor=white)
+![Node.js >= 22.23.4](https://img.shields.io/badge/Node.js-%3E%3D22.23.4-339933?style=flat-square&logo=node.js&logoColor=white)
+![Astro 7](https://img.shields.io/badge/Astro-7.5-FF5D01?style=flat-square&logo=astro&logoColor=white)
 ![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Zero Runtime](https://img.shields.io/badge/UI-Native%20CSS%20%26%20TS-235DA3?style=flat-square)
 ![Offline Fonts](https://img.shields.io/badge/Fonts-100%25%20Local%20Subsets-152134?style=flat-square)
@@ -33,7 +33,7 @@
 > [!TIP]
 > **Aurora · 生存与认知** 将 Java 后端、AI 应用（RAG / Agent）、数据库与缓存、开发工具四类系统笔记，与知链睿答、UniAuth 实战项目、交互实验室及每日开发短记整合在同一套可检索的知识网络中。
 >
-> 站点采用标准 Astro 5 静态多页架构（MPA），支持域名根路径与子路径（如 `--base /aurora`）无缝部署，可直接托管于 Cloudflare Pages、Vercel、GitHub Pages 或任意轻量云服务器。
+> 站点采用标准 Astro 7 静态多页架构（MPA），支持域名根路径与子路径（如 `--base /aurora`）无缝部署，可直接托管于 Cloudflare Pages、Vercel、GitHub Pages 或任意轻量云服务器。
 
 ---
 
@@ -102,7 +102,7 @@ Aurora · 生存与认知
 ## 🚀 快速开始
 
 ### 环境要求
-- **Node.js** `>= 22`（已用 Node.js 24 验证）
+- **Node.js** `>= 22.23.4`（已用 Node.js 24 验证）
 - **npm**（随 Node.js 安装）
 
 ### 本地开发
@@ -126,7 +126,7 @@ npm run dev
 
 | 平台 / 方式 | 构建 / 发布命令 | 输出目录 | 说明 |
 | --- | --- | --- | --- |
-| **国内云服务器（Nginx / Caddy，推荐）** | 复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 配置](./docs/deploy/nginx-aauroral.conf) 与 [Caddyfile](./docs/deploy/Caddyfile)；自动原子切换并保留 `.prev` 回滚目录；`.env.deploy`、证书私钥已被 `.gitignore` 严格隔离不进 Git；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
+| **国内云服务器（Nginx / Caddy，推荐）** | 按 [部署手册](./docs/OPERATIONS.md) 准备专用账号，复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 配置](./docs/deploy/nginx-aauroral.conf) 与 [Caddyfile](./docs/deploy/Caddyfile)；自动原子切换并保留 `.prev` 回滚目录；`.env.deploy`、证书私钥已被 `.gitignore` 严格隔离不进 Git；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
 | **Cloudflare Pages / Vercel / Netlify** | `npm run build:only`（或本地构建上传 `dist/`） | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
 | **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 可用 `npm run audit -- --dist --base /aurora` 复查全部链接、SEO 端点与资源前缀 |
 
@@ -227,7 +227,7 @@ E:\AIAuroral-guide/
 │   ├── assets/               # 本地字体分片、128×128 钢笔版画 SVG 图标、文章配图、二维码
 │   └── search-index.json     # 构建期生成的全文检索索引
 ├── scripts/                  # 导入器、字体构建、搜索索引、笔记状态、发布前审计与安全部署脚本
-├── tests/                    # Node 原生自动化回归测试套件（47 项测试）
+├── tests/                    # Node 原生自动化回归测试套件（53 项测试）
 ├── docs/                     # 操作手册（OPERATIONS.md）、云服务器部署配置（deploy/）与写作模板
 ├── .github/workflows/ci.yml  # GitHub Actions 持续集成（类型检查 / 审计 / 构建 / 测试）
 ├── .env.deploy.example       # 云服务器部署参数模板（本地真实 .env.deploy 已忽略不入库）
@@ -250,7 +250,7 @@ E:\AIAuroral-guide/
 | `npm run preview` | 本地预览 `dist/` 静态构建产物 |
 | `npm run check` | 运行 `astro sync && astro check` 全量类型检查 |
 | `npm run audit` | 只读审计源文件、站内链接、托管图片、搜索索引及已构建的 `dist/` |
-| `npm test` | 运行全部 47 项自动化单元测试与集成回归测试 |
+| `npm test` | 运行全部 53 项自动化单元测试与集成回归测试 |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |
 | `npm run notes -- <list\|drafts\|publish\|draft> [id] [--type <类型\|all>]` | 查看全部或指定集合的公开/草稿清单，或一键切换任意集合的发布/草稿状态 |

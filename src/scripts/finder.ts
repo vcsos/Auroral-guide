@@ -1,7 +1,7 @@
 import { resolvePart } from '../utils/progress';
 import { matchesSearch, matchNote, searchTerms, type NoteMatch, type SearchNoteItem } from '../utils/search-match';
 import { ic, GITHUB_MARK } from '../utils/icons';
-import { esc, withBase } from '../utils/paths';
+import { paintBars, esc, withBase } from '../utils/paths';
 import {
   getBookmarks,
   getCompleted,
@@ -160,7 +160,7 @@ function finderRow(
     <a class="hit" href="${target}" data-term="${esc(term)}" ${panelTab === 'search' ? '' : `data-resume="${esc(n.id)}"`}>
       ${ic('page', 17)}<div><b>${esc(n.title)}</b><div class="hit-meta">${esc(n.category)} · ${date ? momentLabel(date) : esc(n.date)}<span> · ${statusTextOf(n.id, completed, reading)}</span></div>
       <p>${summary}</p>
-      ${entry || panelTab !== 'search' ? `<div class="track-line"><div style="width:${progress}%"></div></div>` : ''}</div></a>
+      ${entry || panelTab !== 'search' ? `<div class="track-line"><div data-bar-width="${progress}"></div></div>` : ''}</div></a>
     ${bookmarkBtnHtml(n, bookmarks)}</div>`;
 }
 
@@ -377,6 +377,7 @@ function refreshPanel(changedId?: string): void {
             `<div class="result"><a class="hit" href="${withBase(`/projects/${p.id}`, base)}">${ic('arrow', 17)}<div><b>${esc(p.title)} · ${esc(p.type)}</b><p>${esc(p.intro)}</p></div></a></div>`,
         )
         .join('') || blankHtml(empty);
+  paintBars(results);
 
   const snapshot = panelState[panelTab];
   results.scrollTop = changedId ? before : snapshot?.offset || 0;

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { articleImages, imagePrefix } from '../../src/utils/note-images.ts';
-import { readNoteIndex } from './collection.mjs';
+import { readImageIndex } from './collection.mjs';
 import { searchPayload, writeSearchIndex } from './search.mjs';
 
 // Legacy articles use public/assets/articles. Hide private-only copies without moving originals.
@@ -51,7 +51,7 @@ export function publication() {
       'astro:build:start': () => { writeSearchIndex(); },
       'astro:build:done': async ({ dir }) => {
         const outDir = fileURLToPath(dir);
-        excludePrivateCopies(outDir, readNoteIndex());
+        excludePrivateCopies(outDir, readImageIndex());
         const { runAudit } = await import('./audit/index.mjs');
         const result = await runAudit({
           outDir,
@@ -76,8 +76,10 @@ export function publication() {
           }
           if (process.env.AURORA_DRAFTS !== '1' && pathname.includes('/assets/articles/') &&
               !pathname.includes(imagePrefix)) {
-            const url = decodeURIComponent(pathname.slice(pathname.indexOf('/assets/articles/')));
-            if (privateImages(readNoteIndex()).has(url)) {
+            let url;
+            try { url = decodeURIComponent(pathname.slice(pathname.indexOf('/assets/articles/'))); }
+            catch { res.writeHead(400).end(); return; }
+            if (privateImages(readImageIndex()).has(url)) {
               res.writeHead(404).end();
               return;
             }

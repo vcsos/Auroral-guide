@@ -2,12 +2,25 @@
 # 正式域名：https://aauroral.cn
 # 使用方式：复制到 /etc/caddy/Caddyfile 后执行 systemctl reload caddy
 
+(aurora_headers) {
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-OxaS0amtLbDs3xIIb822uKvS9bIsQRgfoMQZH8tMY70=' 'sha256-3r7o91ensTh4ApSGKqW9GBnAK4QCD6a9JtJByZy55Jk='; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+	}
+}
+
 www.aauroral.cn {
 	redir https://aauroral.cn{uri} permanent
 }
 
 aauroral.cn {
-	root * /var/www/aauroral.cn
+	root * /var/www/aauroral.cn/current
 	encode zstd gzip
 
 	# 拦截恶意扫描器、离线抓取器与高消耗 AI/SEO 爬虫（直接断开连接）
@@ -24,16 +37,7 @@ aauroral.cn {
 	}
 	abort @probes
 
-	header {
-		-Server
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "SAMEORIGIN"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		Cross-Origin-Opener-Policy "same-origin"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
-	}
+	import aurora_headers
 
 	# 带内容哈希的构建产物与 @fontsource 自托管 WOFF2 字体分片：1 年不可变缓存
 	@immutable path /_astro/*
@@ -50,6 +54,7 @@ aauroral.cn {
 	file_server
 
 	handle_errors {
+		import aurora_headers
 		@notfound expression {http.error.status_code} == 404
 		rewrite @notfound /404.html
 		file_server

@@ -126,6 +126,11 @@ export function readCollectionEntries(type, root = process.cwd()) {
   return { ...cfg, type, published, drafts: index.drafts };
 }
 
+export function readImageIndex(root = process.cwd()) {
+  const collections = Object.keys(COLLECTION_REGISTRY).map(type => readCollectionEntries(type, root));
+  return { notes: collections.flatMap(c => c.published), drafts: collections.flatMap(c => c.drafts) };
+}
+
 export function readAllPublishedFiles(root = process.cwd()) {
   const files = [];
   for (const type of Object.keys(COLLECTION_REGISTRY)) {

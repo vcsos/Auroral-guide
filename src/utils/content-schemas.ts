@@ -1,6 +1,8 @@
+import { safeLink } from './content-policy.ts';
 import { z } from 'zod';
 
-const dateField = z.preprocess(value => (value instanceof Date ? value.toISOString().slice(0, 10) : value), z.string().date());
+const linkField = z.string().trim().refine(value => !value || safeLink(value), '不支持的链接地址');
+const dateField = z.preprocess(value => (value instanceof Date ? value.toISOString().slice(0, 10) : value), z.iso.date());
 const shelfEnum = z.enum(['java', 'ai', 'database', 'tools']);
 
 export const devlogSchema = z.object({
@@ -11,7 +13,7 @@ export const devlogSchema = z.object({
   source: z.string().trim().default('TIL 每日记录'),
   issue: z.string().default(''),
   fix: z.string().default(''),
-  link: z.string().trim().optional(),
+  link: linkField.optional(),
   label: z.string().trim().optional(),
   related: z.array(z.string().trim().min(1)).default([]),
   draft: z.boolean().default(false),
@@ -59,7 +61,7 @@ export const glossarySchema = z.object({
   category: shelfEnum,
   summary: z.string().trim().min(1),
   intuition: z.string().trim().min(1),
-  noteHref: z.string().trim().optional(),
+  noteHref: linkField.optional(),
   noteLabel: z.string().trim().optional(),
   order: z.number().int().positive().default(99),
   draft: z.boolean().default(false),
@@ -73,7 +75,7 @@ export const changelogSchema = z.object({
   title: z.string().trim().min(1),
   summary: z.string().trim().min(1),
   highlights: z.array(z.string().trim().min(1)).default([]),
-  link: z.string().trim().optional(),
+  link: linkField.optional(),
   label: z.string().trim().optional(),
   order: z.number().int().positive().default(99),
   draft: z.boolean().default(false),
@@ -98,9 +100,9 @@ export const pickSchema = z.object({
   subtitle: z.string().trim().min(1),
   category: z.enum(['AI编程', '效率开发']),
   year: z.number().int().min(2000).max(2100),
-  url: z.string().trim().url(),
+  url: z.string().trim().pipe(z.httpUrl()),
   summary: z.string().trim().min(1),
-  shareHref: z.string().trim().default(''),
+  shareHref: linkField.default(''),
   order: z.number().int().positive().default(99),
   hasGuide: z.boolean().default(false),
   guide: pickGuideSchema.optional(),
@@ -129,7 +131,7 @@ export const pageSchema = z.object({
   toolbox: z.array(z.object({
     group: z.string().trim().min(1),
     items: z.string().trim().min(1),
-    link: z.string().trim().min(1),
+    link: linkField.refine(Boolean),
     label: z.string().trim().min(1),
   })).optional(),
   // now.md fields
@@ -138,7 +140,7 @@ export const pageSchema = z.object({
   focus: z.array(z.object({
     title: z.string().trim().min(1),
     detail: z.string().trim().min(1),
-    link: z.string().trim().optional(),
+    link: linkField.optional(),
     label: z.string().trim().optional(),
   })).optional(),
   reading: z.array(z.object({
@@ -153,7 +155,7 @@ export const pageSchema = z.object({
     status: z.enum(['进行中', '计划中', '已完成']),
     title: z.string().trim().min(1),
     detail: z.string().trim().min(1),
-    link: z.string().trim().optional(),
+    link: linkField.optional(),
     label: z.string().trim().optional(),
   })).optional(),
   draft: z.boolean().default(false),

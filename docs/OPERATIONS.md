@@ -517,35 +517,34 @@ npm run preview
 - **防盗链、防陌生域名绑定与限流**：文章配图 `/assets/articles/` 启用 Referer 防盗链；端口 80/443 配置 `default_server` 拒绝直接扫 IP 或恶意域名绑定；单 IP 分层速率与并发限制返回 `429`，并由 `fail2ban` 的 `[nginx-limit-req]` 规则自动封禁反复刷流量的 IP。
 - **浏览器与主机安全**：HTML 页面附带完整 `Content-Security-Policy`（全站零第三方域名外链脚本/样式）、`HSTS`、`Permissions-Policy` 与 `COOP`；内嵌 JSON 数据块统一经 `safeJsonHtml()` 转义防 `</script>` 闭合；已跑过阶段 1 的旧服务器可执行 `sudo bash /root/init-nginx-acme.sh --harden-host` 一键补装 `fail2ban`、Ubuntu 自动安全补丁与内核网络防护。
 
-### 首次上线步骤
+### 预览与首次发布
 
-1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html) 并直接执行一键发布即可。
-2. **DNS 解析**：在域名解析控制台添加 `@` 与 `www` 两条 `A` 记录指向云服务器公网 IP。
-3. **Web 服务器与 HTTPS 证书（二选一）**：
-   - **Nginx + acme.sh 自动免费续签（推荐，与后续 Java/Spring 后端同机共存最灵活）**：将 [docs/deploy/init-nginx-acme.sh](./deploy/init-nginx-acme.sh) 和 [docs/deploy/nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 上传到服务器：
-     1. 备案前先执行阶段 1 初始化：`sudo bash init-nginx-acme.sh --prepare`
-     2. 备案通过且 DNS 生效后执行阶段 2 自动签发并开启续签：`sudo bash init-nginx-acme.sh --enable-https --email 你的邮箱 --nginx-conf ./nginx-aauroral.conf`
-   - **Caddy（全自动申请与续签 HTTPS 证书）**：将 [docs/deploy/Caddyfile](./deploy/Caddyfile) 复制到 `/etc/caddy/Caddyfile` 后执行 `systemctl reload caddy`。
-4. **本机填写一次部署参数（仅存本地，不入库）**：
+1. 把 [初始化脚本](./deploy/init-nginx-acme.sh) 和 [Nginx 模板](./deploy/nginx-aauroral.conf) 上传到同一目录。备案前不要配置 DNS。旧版阶段一也需要重跑新版 `sudo bash init-nginx-acme.sh --prepare`。此步骤包含主机加固，已有 HTTPS 时会拒绝降级。`--harden-host` 只更新主机安全设置。
+2. 默认预览仅限本机，可用 SSH 隧道验收。如需临时公网 IP 预览，初始化时加 `--preview-ip <自己的出口IPv4>`。不带此参数重跑即可收回授权。ACME 校验仅开放独立验证目录。
+3. 初始化会创建普通用户 `aurora-deploy` 和独立发布目录。管理员为该用户单独配置 SSH 公钥，不授予 sudo 权限。通过可信渠道核对 SSH 主机指纹并记录到本机 known_hosts。首次迁移前保留原站备份。
+4. 首次使用时将 `.env.deploy.example` 复制为 `.env.deploy`。旧配置保留原地址和端口，改用 `DEPLOY_USER=aurora-deploy`、`DEPLOY_DIR=/var/www/aauroral.cn` 和专用密钥 `DEPLOY_KEY`。支持 SSH 代理。不要提交本机配置、实际地址或密钥。
 
 ```powershell
-Copy-Item .env.deploy.example .env.deploy
-notepad .env.deploy
-```
-
-按提示填入 `DEPLOY_HOST`（服务器 IP）、`DEPLOY_PORT`、`DEPLOY_USER`、`DEPLOY_DIR=/var/www/aauroral.cn` 与可选 `DEPLOY_KEY`（SSH 私钥路径）。
-
-5. **一键安全发布与回滚**：
-
-```powershell
-# 先做配置与构建演练（不上传）
+# 本地检查与打包，不连接服务器
 powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun
-
-# 正式构建、审计并原子发布到云服务器
+# 正式上传前确认预览范围及发布目标
 powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1
 ```
 
-脚本会自动打包 `dist/`，在远端解压至 `/var/www/aauroral.cn.next` 后原子切换，并将上一版本保留在 `/var/www/aauroral.cn.prev` 供秒级回滚。GitHub 仓库推送时也会由 [.github/workflows/ci.yml](../.github/workflows/ci.yml) 自动执行类型检查、源码审计、构建、单元测试与产物审计。
+上传后分别校验脚本与压缩包的 SHA-256。[切换脚本](./deploy/publish-release.sh) 通过文件锁串行执行，原子替换 `/var/www/.aurora-publish/current`。Nginx 和 Caddy 从 `/var/www/aauroral.cn/current` 读取静态文件。回环请求校验首页和搜索索引，失败自动回退。成功后保留上个版本 `/var/www/.aurora-publish/.prev`。已有旧版 `/var/www/aauroral.cn.prev` 备份不会被覆盖。`-SkipBuild` 复用已有产物，仍运行测试和产物审计。
+
+### 备案通过后
+
+1. 填写 [页脚备案信息](../src/data/footer-filing.html) 并重新发布。再为裸域和 www 配置 A 记录，等待 DNS 生效。
+2. 执行 `sudo bash init-nginx-acme.sh --enable-https --email 你的邮箱`。脚本固定 acme.sh 3.1.8 并校验归档和可执行文件。已有版本校验失败时先核对来源及升级差异。配置测试或加载失败时会恢复旧文件。检查证书、域名跳转和定时续签任务。
+3. 使用 [Caddy 备选模板](./deploy/Caddyfile) 时同样需要预先准备发布账户与目录。域名就绪后切换监听服务，避免端口冲突。Nginx 限流和 fail2ban 规则仅适用于 Nginx。
+
+### 日常安全复查
+
+- `npm audit --registry=https://registry.npmjs.org` 检查依赖。`npm run audit` 检查内容和产物。CI 另行检查敏感文件、依赖公告和离线回滚，Dependabot 更新提交到开发分支。
+- 九类内容统一检查草稿配图。Markdown 支持无属性行内排版标签，HTML 示例使用代码围栏，配图由导入器转换为站内路径。公开仓库中的草稿源码仍可被读取，私人内容留在本机写作库。
+- CSP 仅允许两个经 SHA-256 校验的同步初始化脚本。修改主题或阅读器首屏引导代码后，同步更新 Nginx 和 Caddy 哈希并验收。滚动更新时先兼容新旧哈希，确认发布后移除旧值。
+
 - [ ] 检查浏览器控制台及网络请求，确认无报错、无资源 404、页面无整体横向滚动。
 - [ ] 涉及发布、导入或自动检查脚本时运行 `npm test`。发布新文章时确认构建结果里的搜索条目和配图一致。
 - [ ] 在另一个终端运行 `git status --short` 和 `git diff --stat`。确认包含新文章、成品图、改动的索引及必要的字体文件，排除原稿、原图和个人配置。

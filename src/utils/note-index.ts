@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const dateField = z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.string().date());
+const dateField = z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.iso.date());
 
 export const DIFFICULTY_LABELS = {
   beginner: '入门',

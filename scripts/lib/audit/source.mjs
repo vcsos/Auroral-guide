@@ -1,3 +1,5 @@
+import { contentIssues } from '../../../src/plugins/content-policy.mjs';
+import { parseMarkdown } from '../../../src/utils/chapters.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,7 +12,7 @@ import * as defaultSite from '../../../src/data/site.ts';
 import { chapterDetails } from '../../../src/utils/chapters.ts';
 import { devlogAnchors } from '../../../src/utils/knowledge-graph.ts';
 import { mapV4Href } from '../../../src/utils/paths.ts';
-import { imageName, imagePrefix } from '../../../src/utils/note-images.ts';
+import { articleImages, imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
 import {
   changelogSchema,
@@ -209,6 +211,9 @@ export function collectNotes(root, issues) {
     const body = parsedFm.content;
     const bodyOffset = clean.endsWith(body) ? clean.length - body.length : 0;
     const structure = noteStructure(body, id);
+    for (const issue of contentIssues(structure.tree)) {
+      issues.push(createIssue(location(file, clean, bodyOffset + issue.offset), issue.value, issue.message));
+    }
     if (!validated.data.draft) {
       for (const error of structure.problems) {
         issues.push(createIssue(location(file, clean, bodyOffset + error.offset), error.value, error.message));
@@ -270,6 +275,10 @@ function collectCollectionEntries(root, dir, files, schema, label, issues) {
     if (/^---[ \t]*\r?\n/.test(clean) && !parsedFm.rawFrontmatter) {
       issues.push(createIssue(location(file, clean, 0), 'frontmatter', 'YAML frontmatter 缺少结束标记 ---'));
       continue;
+    }
+    for (const issue of contentIssues(parseMarkdown(parsedFm.content))) {
+      const start = clean.length - parsedFm.content.length;
+      issues.push(createIssue(location(file, clean, start + issue.offset), issue.value, issue.message));
     }
     const validated = schema.safeParse(parsedFm.frontmatter);
     if (!validated.success) {
@@ -1139,6 +1148,13 @@ export async function auditSource(root = process.cwd()) {
   });
 
   auditMarkdownNotes(entries, validators, issues);
+  for (const collection of Object.values(extraCollections)) {
+    for (const item of collection.all) {
+      for (const url of articleImages(item.body)) {
+        validators.checkImage(url, '/', location(item.file, item.clean, item.clean.indexOf(url)), { requireAssetsPrefix: true });
+      }
+    }
+  }
   for (const item of extraCollections.devlogs.published) {
     if (item.data.link) {
       validators.checkLink(item.data.link, `/devlog/${item.id}`, location(item.file, item.clean, 0), { allowDraft: true });

@@ -10,7 +10,7 @@ export function articleImages(body: string): Set<string> {
   if (!body.includes('/assets/articles/')) return urls;
   const tree = parseMarkdown(body);
   const definitions = new Map<string, string>();
-  visit(tree, 'definition', node => { definitions.set(node.identifier, node.url); });
+  visit(tree, 'definition', node => { if (!definitions.has(node.identifier)) definitions.set(node.identifier, node.url); });
   visit(tree, node => {
     const url = node.type === 'image' ? node.url
       : node.type === 'imageReference' ? definitions.get(node.identifier) : null;

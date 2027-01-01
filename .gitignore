@@ -11,6 +11,7 @@ scripts/__pycache__/
 tools/__pycache__/
 
 # Environment, deploy secrets & TLS/SSH keys (never commit sensitive info)
+/ANTIGRAVITY_HANDOFF.md
 .env
 .env.*
 !.env.example

@@ -1,4 +1,4 @@
-import { esc } from '../utils/paths';
+import { paintBars, esc } from '../utils/paths';
 import { simulateRagChunks } from '../utils/labs-sim';
 
 const SAMPLE_DOC =
@@ -320,15 +320,16 @@ export function initLabs(): void {
     compareEl.innerHTML = `
       <div class="sse-row">
         <div class="sse-row-head"><strong>一次性 JSON 返回</strong><span>首屏白屏等待 ${totalSec.toFixed(1)} s</span></div>
-        <div class="sse-bar"><i class="is-wait" style="width:100%"></i></div>
+        <div class="sse-bar"><i class="is-wait" data-bar-width="100"></i></div>
         <small>服务端生成完全部 ${tokens} 字后才一次性返回响应体。</small>
       </div>
       <div class="sse-row">
         <div class="sse-row-head"><strong>SSE 流式推送</strong><span>首字仅等 ${ttftSec.toFixed(1)} s（提前 ${saved.toFixed(1)} s 看到内容）</span></div>
-        <div class="sse-bar"><i class="is-wait" style="width:${sseRatio}%"></i><i class="is-stream" style="width:${100 - sseRatio}%"></i></div>
+        <div class="sse-bar"><i class="is-wait" data-bar-width="${sseRatio}"></i><i class="is-stream" data-bar-width="${100 - sseRatio}"></i></div>
         <small>总耗时同为 ${totalSec.toFixed(1)} s，但读者在第 ${ttftSec.toFixed(1)} 秒即可开始阅读。</small>
       </div>
     `;
+    paintBars(compareEl);
   }
 
   tokensInput?.addEventListener('input', renderSse);
