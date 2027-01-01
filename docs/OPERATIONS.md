@@ -334,18 +334,18 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
 | 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
 | 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 首页自动选取 `updated` 最新的公开笔记。没有修订日期时保留原有 RAG 提示，撤回对应笔记后隐藏。 |
-| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记、路线、专题、标签与速查表，后者管项目、精选标题及关于栏目。 |
+| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管全部文章、学习路线、技术专题、速查手册与技术词典，后者管项目手记/开源/短记/交互实验及关于/目前工作/年度目标/更新记录。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
 | 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。 |
 
-### 23 类页面
+### 26 类页面
 
-下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)，内容集合分布在 `src/content/{notes,devlogs,projects,cheatsheets}/`。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
+下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)，词典与更新记录在 [src/data/glossary.ts](../src/data/glossary.ts) 与 [src/data/changelog.ts](../src/data/changelog.ts)，内容集合分布在 `src/content/{notes,devlogs,projects,cheatsheets}/`。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
 
 | 页面与地址 | 页面源码 | 内容和操作入口 |
 | --- | --- | --- |
-| 首页 `/` | [index.astro](../src/pages/index.astro) | `.hero-copy` 改标题与自述，`.hero-links` 改按钮，`.reading-pick` 改默认选读。星云看 [nebula.ts](../src/scripts/nebula.ts)。 |
+| 首页 `/` | [index.astro](../src/pages/index.astro) | `.hero-copy` 改标题与自述，`.hero-links` 改主次按钮，`.reading-pick` 改选读/继续阅读，`#today-review` 展示今日复习并与本地待复习同步。星云看 [nebula.ts](../src/scripts/nebula.ts)。 |
 | 全部笔记 `/notes` | [notes/index.astro](../src/pages/notes/index.astro) | 搜索、分类、续读和筛选共用 [NotesCatalog.astro](../src/components/NotesCatalog.astro)。 |
 | 分类 `/notes/category/<dir>` | [分类模板](../src/pages/notes/category/%5Bdir%5D.astro) | `SHELVES` 决定路径和分类名，笔记的 `dir` 决定归属。 |
 | 学习路线 `/paths` | [paths.astro](../src/pages/paths.astro) | `TRACKS` 的 `goal`、`desc` 改文案，`ids` 改主线，`optional` 改选读。 |
@@ -355,18 +355,21 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 标签文章 `/tags/<tag>` | [标签模板](../src/pages/tags/%5Btag%5D.astro) | 展示包含该知识点标签的全部公开文章。 |
 | 我的学习 `/study` | [study.astro](../src/pages/study.astro) · [study.ts](../src/scripts/study.ts) | 集中管理近 365 天阅读足迹、继续阅读、路线完成度、文章与章节收藏、划线批注、待复习及本地 JSON 导入导出。 |
 | 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮、知识关联与文末「提交纠错 / 联系作者」改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
-| 速查表 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查表，按分类与标签组织。 |
-| 速查表详情 `/cheatsheets/<id>` | [速查表模板](../src/pages/cheatsheets/%5Bid%5D.astro) | 渲染速查表正文与关联技术笔记，支持全文搜索直达。 |
+| 速查手册 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查手册，按分类与标签组织。 |
+| 速查手册详情 `/cheatsheets/<id>` | [速查手册模板](../src/pages/cheatsheets/%5Bid%5D.astro) | 渲染速查手册正文与关联技术笔记，支持全文搜索直达。 |
+| 技术词典 `/glossary` | [glossary.astro](../src/pages/glossary.astro) · [glossary.ts](../src/data/glossary.ts) | 高频技术术语与工程直觉速查，支持按领域筛选、实时过滤与全文搜索直达 `/glossary#<id>`。 |
 | 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | 读取 `src/content/projects/*.md` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
 | 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 读取 `src/content/projects/<id>.md`。`demo` 为 `interview` 或 `auth` 时展示内置交互演示，其余新项目直接渲染 Markdown 正文。 |
 | 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | `SOURCE_NOTES` 每项依次为仓库名、显示名、介绍、关联笔记 ID。 |
 | 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | 读取 `src/content/devlogs/*.md`，按日期倒序展示，`tag` 自动生成筛选项，保留稳定 `#log-...` 锚点。 |
 | 短记详情 `/devlog/<id>` | [短记模板](../src/pages/devlog/%5Bid%5D.astro) | 展示单条 TIL 每日技术记录的完整 Markdown 正文与关联笔记。 |
+| 交互实验 `/labs` | [labs.astro](../src/pages/labs.astro) · [labs.ts](../src/scripts/labs.ts) | 内置 RAG 文档切分重叠模拟器、Redis 延迟双删并发时序推演器与 SSE 流式延迟对比器。 |
 | 精选推荐 `/picks` | [picks/index.astro](../src/pages/picks/index.astro) | `PICKS_DATA` 改文本、年份、官网和分享链接。图标与窗口预览在 [pick-art.ts](../src/data/pick-art.ts)。 |
 | 使用分享 `/picks/<id>` | [指南模板](../src/pages/picks/%5Bid%5D.astro) | 只有带 `guide` 的条目生成页面。`lead`、`steps`、`tips` 改正文，`related`、`project`、`repo` 改关联。 |
 | 关于 `/about` | [about.astro](../src/pages/about.astro) | 书信、签名和引言在页面。`TOOLBOX` 管工具栈，`PROFILE` 管邮箱、GitHub 与微信二维码。 |
 | 目前工作 `/now` | [now.astro](../src/pages/now.astro) | `NOW_DATA.updated`、`status`、`focus`、`reading`。 |
 | 年度目标 `/goals` | [goals.astro](../src/pages/goals.astro) | `GOALS_DATA.year`、`updated`、`motto`、`items`。状态可用「进行中」「计划中」「已完成」。原序号取自数组位置。 |
+| 更新记录 `/changelog` | [changelog.astro](../src/pages/changelog.astro) · [changelog.ts](../src/data/changelog.ts) | 记录 Aurora 站点版本迭代、架构升级与功能里程碑。 |
 | 缺失页 `/404.html` | [404.astro](../src/pages/404.astro) | 修改提示和返回链接，部署时由静态服务器配置未命中页面。 |
 
 ## 6 常见改法

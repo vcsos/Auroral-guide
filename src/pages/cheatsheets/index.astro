@@ -8,7 +8,7 @@ import { ic } from '../../utils/icons';
 
 const { items: sheets } = await getCheatsheetIndex();
 ---
-<BaseLayout title="速查表 · 技术笔记 · Aurora" description="常用命令、配置与线上排查速查表。" current="library">
+<BaseLayout title="速查手册 · 技术笔记 · Aurora" description="常用命令、配置与线上排查速查手册。" current="library">
   <div class="narrow page cheatsheets-index">
     <NotebookHead current="cheatsheets" />
     <p class="section-intro">高频命令、排错指令与核心参数对照表，方便日常开发随手查阅。</p>
@@ -28,7 +28,7 @@ const { items: sheets } = await getCheatsheetIndex();
               </div>
             )}
             <a class="link series-more" href={withBase(`/cheatsheets/${sheet.id}`)}>
-              打开速查表 <Fragment set:html={ic('right', 16)} />
+              打开速查手册 <Fragment set:html={ic('right', 16)} />
             </a>
           </section>
         );

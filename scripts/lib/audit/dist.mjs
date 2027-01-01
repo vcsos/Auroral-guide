@@ -158,6 +158,9 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, extraColl
       }
     }
   }
+  if (fs.existsSync(path.resolve(outDir, 'glossary/index.html'))) requiredPages.push('glossary/index.html');
+  if (fs.existsSync(path.resolve(outDir, 'labs/index.html'))) requiredPages.push('labs/index.html');
+  if (fs.existsSync(path.resolve(outDir, 'changelog/index.html'))) requiredPages.push('changelog/index.html');
   for (const item of site.PICKS_DATA || []) {
     const page = `picks/${item.id}/index.html`;
     if (item.guide) requiredPages.push(page);

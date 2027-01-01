@@ -4,17 +4,17 @@ import { ic } from '../utils/icons';
 
 interface Props {
   isPaths?: boolean;
-  current?: 'notes' | 'paths' | 'series' | 'tags' | 'cheatsheets';
+  current?: 'notes' | 'paths' | 'series' | 'tags' | 'cheatsheets' | 'glossary';
 }
 
 const { isPaths = false, current } = Astro.props;
 const active = current ?? (isPaths ? 'paths' : 'notes');
-const tabs: ['notes' | 'paths' | 'series' | 'tags' | 'cheatsheets', string, string][] = [
-  ['notes', '全部笔记', '/notes'],
+const tabs: ['notes' | 'paths' | 'series' | 'cheatsheets' | 'glossary', string, string][] = [
+  ['notes', '全部文章', '/notes'],
   ['paths', '学习路线', '/paths'],
-  ['series', '专题系列', '/series'],
-  ['tags', '标签索引', '/tags'],
-  ['cheatsheets', '速查表', '/cheatsheets'],
+  ['series', '技术专题', '/series'],
+  ['cheatsheets', '速查手册', '/cheatsheets'],
+  ['glossary', '技术词典', '/glossary'],
 ];
 ---
 

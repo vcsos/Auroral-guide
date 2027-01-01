@@ -5,7 +5,9 @@ import { esc, withBase } from '../utils/paths';
 import {
   getBookmarks,
   getCompleted,
+  getHighlights,
   getReadingMap,
+  getReviews,
   getSavedAt,
   isStorageVolatile,
   saveStore,
@@ -22,16 +24,18 @@ export interface SearchIndexPayload {
   repos: [string, string, string, string][];
   devlogs: { id?: string; date: string; tag: string; source: string; title: string; issue: string; fix: string; tags?: string[] }[];
   cheatsheets?: { id: string; title: string; category: string; summary: string; tags: string[] }[];
+  glossary?: { id: string; term: string; fullName?: string; category: string; summary: string; intuition: string }[];
   picks: { id: string; name: string; subtitle: string; category: string; year: number; summary: string; href: string }[];
   goals: { year: string; items: { tag: string; status: string; title: string; detail: string }[] };
 }
 
-type FinderTab = 'search' | 'saved' | 'history';
+type FinderTab = 'search' | 'saved' | 'history' | 'study';
 
-const TAB_SETTINGS: [FinderTab, 'search' | 'bookmark' | 'history', string, string][] = [
-  ['search', 'search', '全文搜索', '搜索文章、主题和项目…'],
+const TAB_SETTINGS: [FinderTab, 'search' | 'bookmark' | 'history' | 'book', string, string][] = [
+  ['search', 'search', '全文搜索', '搜索文章、术语、速查手册和项目…'],
   ['saved', 'bookmark', '我的收藏', '在收藏中查找…'],
   ['history', 'history', '阅读历史', '在阅读历史中查找…'],
+  ['study', 'book', '我的学习', '快速直达学习进度、划线批注、待复习与备份…'],
 ];
 
 const GITHUB_URL = 'https://github.com/vcsos';
@@ -207,13 +211,64 @@ function refreshPanel(changedId?: string): void {
 
   const savedCountEl = dialog.querySelector<HTMLElement>('#tab-saved small');
   const histCountEl = dialog.querySelector<HTMLElement>('#tab-history small');
+  const studyCountEl = dialog.querySelector<HTMLElement>('#tab-study small');
+  const pendingReviews = getReviews().filter(r => !r.reviewedAt).length;
   if (savedCountEl) savedCountEl.textContent = String(bookmarks.size);
   if (histCountEl) histCountEl.textContent = String(historyList.length);
+  if (studyCountEl) studyCountEl.textContent = pendingReviews ? String(pendingReviews) : '';
 
   const all = panelTab === 'search';
   const saved = panelTab === 'saved';
   const terms = searchTerms(query);
   const match = (str: string) => matchesSearch(str, terms);
+
+  if (panelTab === 'study') {
+    const base = baseOf();
+    const readingCount = Object.values(reading).filter(r => r?.progress && !r.hidden).length;
+    const hlCount = getHighlights().length;
+    const shortcuts = [
+      {
+        title: '学习进度与阅读足迹',
+        meta: `已读 ${completed.size} 篇 · 正在阅读 ${readingCount} 篇`,
+        desc: '查看近 365 天阅读足迹、继续阅读进度与学习路线完成度。',
+        href: '/study#progress',
+        icon: 'book' as const,
+      },
+      {
+        title: '划线批注',
+        meta: `${hlCount} 条划线笔记`,
+        desc: '集中回顾阅读文章时记录的金句划线与个人批注，支持原地跳转编辑。',
+        href: '/study#highlights',
+        icon: 'spark' as const,
+      },
+      {
+        title: '待复习清单',
+        meta: `${pendingReviews} 项待复习`,
+        desc: '管理需要二次巩固的核心文章与知识点，支持一键打卡复习。',
+        href: '/study#review',
+        icon: 'history' as const,
+      },
+      {
+        title: '数据备份与恢复',
+        meta: '本地 JSON 导入导出',
+        desc: '无需账号，一键导出本机学习记录或在新设备上合并恢复。',
+        href: '/study#backup',
+        icon: 'arrow' as const,
+      },
+    ].filter(s => !query || match([s.title, s.meta, s.desc].join(' ')));
+
+    const counter = dialog.querySelector<HTMLElement>('.result-count');
+    if (counter) counter.textContent = '个人学习中心 · 快捷入口';
+    results.innerHTML =
+      shortcuts
+        .map(
+          s =>
+            `<div class="result"><a class="hit" href="${withBase(s.href, base)}">${ic(s.icon, 17)}<div><b>${esc(s.title)}</b><div class="hit-meta">${esc(s.meta)}</div><p>${esc(s.desc)}</p></div></a></div>`,
+        )
+        .join('') || blankHtml('没有匹配的学习入口。');
+    activeHit = -1;
+    return;
+  }
 
   const sortedNotes = [...indexData.notes].sort((a, b) => b.date.localeCompare(a.date));
   const featuredNotes = indexData.featuredIds.map(id => byId.get(id)).filter((x): x is SearchNoteItem => !!x);
@@ -244,6 +299,10 @@ function refreshPanel(changedId?: string): void {
     all && query
       ? (indexData.cheatsheets || []).filter(s => match([s.title, s.category, s.summary, ...(s.tags || [])].join(' ')))
       : [];
+  const glossaryHit =
+    all && query
+      ? (indexData.glossary || []).filter(g => match([g.term, g.fullName || '', g.category, g.summary, g.intuition].join(' ')))
+      : [];
   const picksHit =
     all && query
       ? indexData.picks.filter(p => match([p.name, p.subtitle, p.category, String(p.year), p.summary].join(' ')))
@@ -255,7 +314,7 @@ function refreshPanel(changedId?: string): void {
         )
       : [];
 
-  const count = hits.length + work.length + repos.length + logsHit.length + sheetsHit.length + picksHit.length + goalsHit.length;
+  const count = hits.length + work.length + repos.length + logsHit.length + sheetsHit.length + glossaryHit.length + picksHit.length + goalsHit.length;
   const counter = dialog.querySelector<HTMLElement>('.result-count');
   if (counter) {
     if (all && !query) {
@@ -288,10 +347,16 @@ function refreshPanel(changedId?: string): void {
             `<div class="result"><a class="hit" href="${withBase(p.href, base)}">${ic('spark', 17)}<div><b>${esc(p.name)} · ${esc(p.subtitle)}</b><div class="hit-meta">精选推荐 · ${esc(p.category)} · ${p.year}</div><p>${esc(p.summary)}</p></div></a></div>`,
         )
         .join('') +
+      glossaryHit
+        .map(
+          g =>
+            `<div class="result"><a class="hit" href="${withBase(`/glossary#${g.id}`, base)}">${ic('spark', 17)}<div><b>${esc(g.term)}${g.fullName ? ` · ${esc(g.fullName)}` : ''}</b><div class="hit-meta">技术词典 · ${esc(g.category)}</div><p>${esc(g.summary)}</p></div></a></div>`,
+        )
+        .join('') +
       sheetsHit
         .map(
           s =>
-            `<div class="result"><a class="hit" href="${withBase(`/cheatsheets/${s.id}`, base)}">${ic('book', 17)}<div><b>${esc(s.title)}</b><div class="hit-meta">速查表 · ${esc(s.category)}</div><p>${esc(s.summary)}</p></div></a></div>`,
+            `<div class="result"><a class="hit" href="${withBase(`/cheatsheets/${s.id}`, base)}">${ic('book', 17)}<div><b>${esc(s.title)}</b><div class="hit-meta">速查手册 · ${esc(s.category)}</div><p>${esc(s.summary)}</p></div></a></div>`,
         )
         .join('') +
       logsHit
@@ -362,9 +427,13 @@ export function openMenuModal(): void {
   const sections: [string, string, string][] = [
     ['home', '首页', '/'],
     ['library', '技术笔记', '/notes'],
+    ['glossary', '技术词典', '/glossary'],
+    ['cheatsheets', '速查手册', '/cheatsheets'],
     ['projects', '实战项目', '/projects'],
+    ['labs', '交互实验', '/labs'],
     ['picks', '精选推荐', '/picks'],
     ['about', '关于', '/about'],
+    ['changelog', '更新记录', '/changelog'],
     ['study', '我的学习', '/study'],
   ];
   const navLinks = sections

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as siteMod from '../../src/data/site.ts';
+import { GLOSSARY_TERMS } from '../../src/data/glossary.ts';
 import { chaptersOf } from '../../src/utils/chapters.ts';
 import {
   CHEATSHEETS_DIR,
@@ -86,6 +87,18 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
       }))
     : [];
 
+  const hasGlossary = Boolean(root && fs.existsSync(path.resolve(root, 'src/data/glossary.ts')));
+  const glossary = hasGlossary
+    ? GLOSSARY_TERMS.map(g => ({
+        id: g.id,
+        term: g.term,
+        fullName: g.fullName || '',
+        category: site.shelfById(g.category)?.title || g.category,
+        summary: g.summary,
+        intuition: g.intuition,
+      }))
+    : [];
+
   return {
     featuredIds: featured.map(n => n.id),
     notes,
@@ -93,6 +106,7 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
     repos: site.SOURCE_NOTES.map(([repo, name, description, id]) => [repo, name, description, byId.has(id) ? id : '']),
     devlogs,
     cheatsheets,
+    glossary,
     picks: site.PICKS_DATA.map(p => ({
       id: p.id,
       name: p.name,

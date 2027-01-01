@@ -575,7 +575,18 @@ export function initStudyCenter(payload: StudyBootPayload): void {
     renderAll();
   });
 
+  function applyHashTab() {
+    const h = location.hash.replace(/^#/, '').toLowerCase();
+    if (h === 'highlights' || h === 'review' || h === 'saved' || h === 'history') {
+      activeTab = h;
+      renderAll();
+      document.getElementById('records')?.scrollIntoView({ block: 'start' });
+    }
+  }
+
   renderAll();
+  applyHashTab();
+  window.addEventListener('hashchange', applyHashTab);
   watchStore(
     ['bookmarks', 'done', 'reading', 'savedAt', 'chapters', 'highlights', 'review', 'activity'],
     renderAll,

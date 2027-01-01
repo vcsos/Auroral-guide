@@ -1,0 +1,118 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NotebookHead from '../components/NotebookHead.astro';
+import { GLOSSARY_TERMS } from '../data/glossary';
+import { SHELVES, shelfById } from '../data/site';
+import { getNoteIndex } from '../utils/catalog';
+import { withBase } from '../utils/paths';
+import { ic } from '../utils/icons';
+
+const { canLink } = await getNoteIndex();
+const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s.id));
+---
+<BaseLayout
+  current="library"
+  title="技术词典 · Aurora"
+  description="Java 后端、AI 应用、数据库与缓存以及工程工具的高频核心术语速查与直觉解释。"
+>
+  <div class="narrow page glossary-page">
+    <NotebookHead current="glossary" />
+    <p class="lead">
+      收录阅读 Java 后端、RAG/Agent 与数据库笔记时最高频的核心术语。每个词条都附带一句工程直觉，以及对应的深入阅读入口。
+    </p>
+
+    <div class="glossary-controls">
+      <div class="filter-bar glossary-filter" role="group" aria-label="按技术领域筛选">
+        <button type="button" data-glossary-cat="" aria-pressed="true">全部 ({GLOSSARY_TERMS.length})</button>
+        {categories.map(cat => {
+          const n = GLOSSARY_TERMS.filter(t => t.category === cat.id).length;
+          return (
+            <button type="button" data-glossary-cat={cat.id} aria-pressed="false">
+              {cat.title} ({n})
+            </button>
+          );
+        })}
+      </div>
+      <label class="glossary-search">
+        <Fragment set:html={ic('search', 16)} />
+        <input type="search" id="glossary-query" placeholder="筛选术语、缩写或解释…" autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="glossary-list" id="glossary-list">
+      {GLOSSARY_TERMS.map(item => {
+        const shelf = shelfById(item.category);
+        const href = item.noteHref && (item.noteHref.startsWith('/notes/') ? canLink(item.noteHref) : true)
+          ? withBase(item.noteHref)
+          : '';
+        return (
+          <article
+            class="glossary-item"
+            id={item.id}
+            data-cat={item.category}
+            data-haystack={`${item.term} ${item.fullName || ''} ${item.summary} ${item.intuition} ${shelf?.title || ''}`.toLowerCase()}
+          >
+            <div class="glossary-head">
+              <h2>
+                <span>{item.term}</span>
+                {item.fullName && <small>{item.fullName}</small>}
+              </h2>
+              <span class="glossary-cat">{shelf?.title || item.category}</span>
+            </div>
+            <p class="glossary-summary">{item.summary}</p>
+            <p class="glossary-intuition"><b>工程直觉</b>{item.intuition}</p>
+            {href && (
+              <div class="glossary-foot">
+                <a class="link" href={href}>
+                  {item.noteLabel || '查看关联笔记'}<Fragment set:html={ic('right', 15)} />
+                </a>
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+    <p class="study-empty" id="glossary-empty" hidden>没有匹配的术语，换个关键词或切换「全部」试试。</p>
+
+    <div class="picks">
+      <a class="link" href={withBase('/tags')}>按标签浏览文章<Fragment set:html={ic('right', 16)} /></a>
+      <a class="link" href={withBase('/cheatsheets')}>打开速查手册<Fragment set:html={ic('right', 16)} /></a>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-glossary-cat]')];
+  const input = document.getElementById('glossary-query') as HTMLInputElement | null;
+  const items = [...document.querySelectorAll<HTMLElement>('.glossary-item')];
+  const empty = document.getElementById('glossary-empty');
+
+  let activeCat = '';
+
+  function applyFilter() {
+    const q = (input?.value || '').trim().toLowerCase();
+    let visible = 0;
+    for (const item of items) {
+      const catOk = !activeCat || item.dataset.cat === activeCat;
+      const textOk = !q || (item.dataset.haystack || '').includes(q);
+      const show = catOk && textOk;
+      item.hidden = !show;
+      if (show) visible++;
+    }
+    if (empty) empty.hidden = visible > 0;
+  }
+
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      activeCat = btn.dataset.glossaryCat || '';
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === btn));
+      applyFilter();
+    });
+  }
+  input?.addEventListener('input', applyFilter);
+
+  if (location.hash) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) target.scrollIntoView({ block: 'start' });
+  }
+</script>

@@ -293,6 +293,30 @@ export function auditSearchFile({
     }
   }
 
+  // 5c. Check glossary & /glossary#<id> jump
+  if (Array.isArray(expected.glossary) && expected.glossary.length > 0) {
+    if (!Array.isArray(actual.glossary)) {
+      issues.push(createIssue(loc('glossary'), typeof actual.glossary, 'glossary 必须是数组'));
+    } else {
+      if (actual.glossary.length !== expected.glossary.length) {
+        issues.push(createIssue(loc('glossary'), actual.glossary.length, `搜索索引词典数量（${actual.glossary.length}）与最新数据（${expected.glossary.length}）不一致`));
+      }
+      const glossaryPage = distResult?.pagesByRoute?.get('/glossary');
+      actual.glossary.forEach((g, i) => {
+        const exp = expected.glossary[i];
+        if (!exp) return;
+        for (const k of ['id', 'term', 'category', 'summary']) {
+          if (g?.[k] !== exp[k]) {
+            issues.push(createIssue(loc(`glossary[${i}].${k}`), g?.[k], `技术词典索引 glossary[${i}].${k} 已过期`));
+          }
+        }
+        if (g?.id && glossaryPage && !glossaryPage.anchors.has(g.id)) {
+          issues.push(createIssue(loc(`glossary[${i}].id`), `/glossary#${g.id}`, `技术词典页面缺少预期锚点 #${g.id}`));
+        }
+      });
+    }
+  }
+
   // 6. Check picks & search jump href
   if (!Array.isArray(actual.picks)) {
     issues.push(createIssue(loc('picks'), typeof actual.picks, 'picks 必须是数组'));

@@ -20,6 +20,9 @@ import {
   normalizeRepoSlug,
 } from '../src/utils/feedback.ts';
 import * as liveSite from '../src/data/site.ts';
+import { GLOSSARY_TERMS } from '../src/data/glossary.ts';
+import { CHANGELOG_ENTRIES } from '../src/data/changelog.ts';
+import { simulateRagChunks } from '../src/utils/labs-sim.ts';
 
 async function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-p4-'));
@@ -197,4 +200,30 @@ test('article feedback helpers build draft, GitHub Issue URL and private-repo fa
 
   const mailto = buildMailtoUrl('auroral.life@outlook.com', draft.subject, draft.body);
   assert.ok(mailto.startsWith('mailto:auroral.life@outlook.com?subject='));
+});
+
+test('glossary, changelog and RAG chunk simulator stay valid and indexed', () => {
+  const ids = new Set();
+  for (const term of GLOSSARY_TERMS) {
+    assert.ok(term.id && !ids.has(term.id), `duplicate or empty glossary id: ${term.id}`);
+    ids.add(term.id);
+    assert.ok(term.term.length > 0 && term.summary.length > 0 && term.intuition.length > 0);
+  }
+  assert.ok(GLOSSARY_TERMS.length >= 15);
+
+  assert.ok(CHANGELOG_ENTRIES.length >= 4);
+  for (const entry of CHANGELOG_ENTRIES) {
+    assert.match(entry.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(entry.highlights.length > 0);
+  }
+
+  const chunks = simulateRagChunks('0123456789abcdefghij0123456789abcdefghij', 16, 4);
+  assert.ok(chunks.length >= 3);
+  assert.equal(chunks[0].overlapLen, 0);
+  assert.equal(chunks[1].overlapLen, 4);
+  assert.equal(chunks[1].text.slice(0, 4), chunks[0].text.slice(-4));
+
+  const noteIndex = readNoteIndex(process.cwd());
+  const payload = searchPayload(noteIndex, liveSite, process.cwd());
+  assert.equal(payload.glossary.length, GLOSSARY_TERMS.length);
 });

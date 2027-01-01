@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import TextLink from '../components/TextLink.astro';
+import { CHANGELOG_ENTRIES } from '../data/changelog';
+---
+<BaseLayout
+  current="about"
+  title="更新记录 · Aurora"
+  description="Aurora 博客架构演进、阅读体验优化、内容集合迁移与工程化里程碑。"
+>
+  <div class="narrow page changelog-page">
+    <SectionHead current="changelog" info="记录 Aurora 站点从静态原型到工程化知识库的每一次迭代与结构升级。" />
+
+    <ol class="changelog-list">
+      {CHANGELOG_ENTRIES.map(entry => (
+        <li class="changelog-item" id={entry.version.replaceAll('.', '-')}>
+          <div class="changelog-meta">
+            <strong>{entry.version}</strong>
+            <time datetime={entry.date}>{entry.date.replaceAll('-', '.')}</time>
+          </div>
+          <div class="changelog-body">
+            <h2>{entry.title}</h2>
+            <p class="changelog-summary">{entry.summary}</p>
+            <ul>
+              {entry.highlights.map(item => <li>{item}</li>)}
+            </ul>
+            {entry.link && <TextLink href={entry.link}>{entry.label || '查看相关页面'}</TextLink>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</BaseLayout>

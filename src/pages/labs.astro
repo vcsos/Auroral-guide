@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+import TextLink from '../components/TextLink.astro';
+import { getNoteIndex } from '../utils/catalog';
+
+const { canLink } = await getNoteIndex();
+---
+<BaseLayout
+  current="projects"
+  title="交互实验 · 实战项目 · Aurora"
+  description="在浏览器里直接动手调试 RAG 文档切分重叠窗口、Redis 延迟双删并发时序与 SSE 流式输出延迟。"
+>
+  <div class="narrow page labs-page">
+    <SectionHead
+      current="labs"
+      info="把笔记里容易抽象的工程机制做成可动手调节的小实验：改参数、看状态变化，再回到对应笔记读完整原理解析。"
+    />
+
+    <section class="lab-card" id="lab-rag">
+      <div class="lab-head">
+        <div>
+          <span class="lab-kicker">实验 01 · RAG 检索增强</span>
+          <h2>文档切分与重叠窗口（Chunk &amp; Overlap）模拟器</h2>
+        </div>
+        {canLink('/notes/rag-basics#document-splitting') && (
+          <TextLink href="/notes/rag-basics#document-splitting">读文档切分笔记</TextLink>
+        )}
+      </div>
+      <p class="lab-desc">
+        调整单个分片长度和相邻分片的重叠字数，观察一段技术文档如何被切分，以及蓝色高亮的重叠区怎样保住跨句上下文。
+      </p>
+      <div class="lab-controls">
+        <label>
+          <span>分片长度（Chunk Size）<strong id="rag-size-val">48 字</strong></span>
+          <input type="range" id="rag-size" min="24" max="96" step="4" value="48" />
+        </label>
+        <label>
+          <span>重叠窗口（Overlap）<strong id="rag-overlap-val">12 字</strong></span>
+          <input type="range" id="rag-overlap" min="0" max="32" step="4" value="12" />
+        </label>
+      </div>
+      <div class="lab-summary" id="rag-summary" role="status"></div>
+      <div class="rag-chunks" id="rag-chunks"></div>
+    </section>
+
+    <section class="lab-card" id="lab-redis">
+      <div class="lab-head">
+        <div>
+          <span class="lab-kicker">实验 02 · 缓存一致性</span>
+          <h2>Redis 并发读写与延迟双删时序推演</h2>
+        </div>
+        {canLink('/notes/redis-core') && (
+          <TextLink href="/notes/redis-core">读 Redis 核心笔记</TextLink>
+        )}
+      </div>
+      <p class="lab-desc">
+        切换「仅删一次缓存」与「延迟双删」，逐步推进并发时间线，看请求 A（慢读）与请求 B（写库）交错时旧值如何回填、又如何被第二次删除清除。
+      </p>
+      <div class="lab-toolbar">
+        <div class="filter-bar" role="group" aria-label="缓存策略模式">
+          <button type="button" data-redis-mode="single" aria-pressed="false">仅删一次缓存</button>
+          <button type="button" data-redis-mode="double" aria-pressed="true">延迟双删</button>
+        </div>
+        <div class="lab-step-btns">
+          <button type="button" class="study-op" id="redis-prev">上一步</button>
+          <button type="button" class="study-op" id="redis-next">下一步</button>
+          <button type="button" class="study-op" id="redis-reset">重置</button>
+        </div>
+      </div>
+      <div class="redis-board">
+        <div class="redis-states" id="redis-states"></div>
+        <ol class="redis-timeline" id="redis-timeline"></ol>
+      </div>
+    </section>
+
+    <section class="lab-card" id="lab-sse">
+      <div class="lab-head">
+        <div>
+          <span class="lab-kicker">实验 03 · 流式体验</span>
+          <h2>同步等待 vs SSE 流式输出（TTFT）对比</h2>
+        </div>
+        {canLink('/notes/sse-websocket') && (
+          <TextLink href="/notes/sse-websocket">读 SSE 与 WebSocket 笔记</TextLink>
+        )}
+      </div>
+      <p class="lab-desc">
+        设定模型生成总字数、首字延迟（TTFT）和吞吐速率，对比一次性 JSON 返回与 SSE 逐字推送的用户首屏感知等待时间。
+      </p>
+      <div class="lab-controls">
+        <label>
+          <span>回答长度<strong id="sse-tokens-val">240 字</strong></span>
+          <input type="range" id="sse-tokens" min="80" max="480" step="40" value="240" />
+        </label>
+        <label>
+          <span>首字延迟 TTFT<strong id="sse-ttft-val">0.4 s</strong></span>
+          <input type="range" id="sse-ttft" min="200" max="1500" step="100" value="400" />
+        </label>
+        <label>
+          <span>生成速度<strong id="sse-speed-val">40 字/秒</strong></span>
+          <input type="range" id="sse-speed" min="15" max="80" step="5" value="40" />
+        </label>
+      </div>
+      <div class="sse-compare" id="sse-compare"></div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { initLabs } from '../scripts/labs';
+  initLabs();
+</script>

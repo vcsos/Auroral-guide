@@ -90,7 +90,7 @@ const studyBoot = {
       <div class="footprint-detail" data-fp-detail aria-live="polite"></div>
     </section>
 
-    <section class="study-block" aria-label="继续阅读">
+    <section class="study-block" id="progress" aria-label="继续阅读">
       <div class="head">
         <h2>继续阅读</h2>
         <a class="link" href={withBase('/notes')}>全部笔记 <Fragment set:html={ic('right', 15)} /></a>
@@ -106,7 +106,9 @@ const studyBoot = {
       <div class="study-tracks" data-study-tracks></div>
     </section>
 
-    <section class="study-block study-tabs-wrap" aria-label="学习记录管理">
+    <section class="study-block study-tabs-wrap" id="records" aria-label="学习记录管理">
+      <span id="highlights" class="visually-hidden" aria-hidden="true"></span>
+      <span id="review" class="visually-hidden" aria-hidden="true"></span>
       <div class="study-tablist" role="tablist" aria-label="学习记录分类">
         <button role="tab" id="st-tab-saved" data-study-tab="saved" aria-selected="true" aria-controls="st-panel">
           我的收藏 <small data-tab-count="saved">0</small>
@@ -124,7 +126,7 @@ const studyBoot = {
       <div id="st-panel" class="study-panel" role="tabpanel" aria-labelledby="st-tab-saved" data-study-panel></div>
     </section>
 
-    <section class="study-block study-manage" aria-label="学习数据管理">
+    <section class="study-block study-manage" id="backup" aria-label="学习数据管理">
       <h2>数据备份与维护</h2>
       <div class="study-manage-actions">
         <button type="button" class="link" data-study-action="export">导出学习记录</button>

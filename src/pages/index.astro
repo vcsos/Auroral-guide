@@ -13,8 +13,18 @@ const { notes: allNotes, featured: featuredNotes, canLink } = await getNoteIndex
 const latestFive = allNotes.slice(0, 5);
 const notesMeta = allNotes.map(n => {
   const { chapterIds, legacyParts } = chapterDetails(n.body || '', n.id);
-  return { id: n.id, shortTitle: n.data.shortTitle, chapterIds, legacyParts };
+  return {
+    id: n.id,
+    title: n.data.title,
+    shortTitle: n.data.shortTitle,
+    category: SHELVES.find(s => s.id === n.data.dir)?.title || n.data.dir,
+    chapterIds,
+    legacyParts,
+  };
 });
+const defaultReviewNotes = ['java-concurrency', 'redis-core']
+  .map(id => allNotes.find(n => n.id === id))
+  .filter((n): n is (typeof allNotes)[number] => Boolean(n));
 ---
 
 <BaseLayout title="Aurora · 生存与认知" current="home">
@@ -66,6 +76,27 @@ const notesMeta = allNotes.map(n => {
       </div>
     </section>
 
+    <section class="home-review" id="today-review" aria-label="今日复习">
+      <div class="head">
+        <div>
+          <h2>今日复习</h2>
+          <p class="home-review-sub" id="home-review-sub">先从核心高频知识点开始巩固，或在阅读页随时加入待复习。</p>
+        </div>
+        <a class="link" href={withBase('/study#review')}>管理待复习<Fragment set:html={ic('right', 16)} /></a>
+      </div>
+      <div class="home-review-list" id="home-review-list">
+        {defaultReviewNotes.map(n => (
+          <div class="home-review-item">
+            <a href={withBase(`/notes/${n.id}`)}>
+              <strong>{n.data.shortTitle}</strong>
+              <small>{SHELVES.find(s => s.id === n.data.dir)?.title || n.data.dir} · 推荐复习</small>
+            </a>
+            <button type="button" class="study-op" data-home-add-review={n.id}>加入待复习</button>
+          </div>
+        ))}
+      </div>
+    </section>
+
     <div class="columns">
       <section id="posts">
         <div class="head">
@@ -92,29 +123,44 @@ const notesMeta = allNotes.map(n => {
       </section>
     </div>
 
-    <a class="road-promo" href={withBase('/opensource')}>
-      <div>
-        <b>开源代码</b>
-        <p>从 Java 集合练习到 LangChain4j，边读代码边翻笔记。</p>
-      </div>
-      <strong>查看仓库 <Fragment set:html={ic('right')} /></strong>
-    </a>
+    <div class="home-promos">
+      <a class="road-promo" href={withBase('/opensource')}>
+        <div>
+          <b>开源代码</b>
+          <p>从 Java 集合练习到 LangChain4j，边读代码边翻笔记。</p>
+        </div>
+        <strong>查看仓库 <Fragment set:html={ic('right')} /></strong>
+      </a>
+      <a class="road-promo" href={withBase('/labs')}>
+        <div>
+          <b>交互实验</b>
+          <p>动手调节 RAG 文档切分重叠窗口、Redis 延迟双删与 SSE 流式延迟。</p>
+        </div>
+        <strong>进入实验 <Fragment set:html={ic('right')} /></strong>
+      </a>
+    </div>
   </div>
 
   <script type="application/json" id="home-notes-meta" set:html={JSON.stringify(notesMeta)} />
   <script>
     import { resolvePart, type ChapterMap } from '../utils/progress';
-    import { getCompleted, getReadingMap, watchStore } from '../scripts/storage';
+    import { getCompleted, getReadingMap, getReviews, markReviewed, toggleReview, watchStore } from '../scripts/storage';
     import { esc, withBase } from '../utils/paths';
     import { ic } from '../utils/icons';
 
-    // Hydrate resume reading pick in-place (CLS = 0)
+    // Hydrate resume reading pick & today review in-place (CLS = 0)
     const metaEl = document.getElementById('home-notes-meta');
     const pickBox = document.getElementById('home-reading-pick');
+    const reviewSub = document.getElementById('home-review-sub');
+    const reviewList = document.getElementById('home-review-list');
     if (metaEl && pickBox) {
-      const notes: (ChapterMap & { id: string; shortTitle: string })[] = JSON.parse(metaEl.textContent || '[]');
+      const notes: (ChapterMap & { id: string; title: string; shortTitle: string; category: string })[] = JSON.parse(metaEl.textContent || '[]');
+      const byId = new Map(notes.map(n => [n.id, n]));
       const validIds = new Set(notes.map(n => n.id));
       const fallback = pickBox.innerHTML;
+      const reviewFallback = reviewList?.innerHTML || '';
+      const base = document.body.dataset.base || '/';
+
       const syncProgress = () => {
         const completed = getCompleted(validIds);
         const reading = getReadingMap();
@@ -122,14 +168,52 @@ const notesMeta = allNotes.map(n => {
           .filter(n => reading[n.id]?.progress && !completed.has(n.id))
           .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
         if (resume) {
-          const base = document.body.dataset.base || '/';
           pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${resolvePart(reading[resume.id], resume) + 1} 节 ${ic('right', 14)}</a>`;
         } else {
           pickBox.innerHTML = fallback;
         }
       };
+
+      const syncReview = () => {
+        if (!reviewList || !reviewSub) return;
+        const pending = getReviews().filter(r => !r.reviewedAt && byId.has(r.id));
+        if (pending.length > 0) {
+          reviewSub.textContent = `你的待复习清单中有 ${pending.length} 项待巩固，优先挑出前 ${Math.min(3, pending.length)} 项。`;
+          reviewList.innerHTML = pending
+            .slice(0, 3)
+            .map(item => {
+              const note = byId.get(item.id)!;
+              return `<div class="home-review-item"><a href="${withBase(`/notes/${note.id}`, base)}"><strong>${esc(note.shortTitle)}</strong><small>${esc(item.reason || `${note.category} · 待复习`)}</small></a><button type="button" class="study-op" data-home-done-review="${esc(item.id)}">完成复习</button></div>`;
+            })
+            .join('');
+        } else {
+          reviewSub.textContent = '当前没有积压的待复习条目，推荐回看两篇核心高频笔记。';
+          reviewList.innerHTML = reviewFallback;
+        }
+      };
+
+      reviewList?.addEventListener('click', e => {
+        const target = e.target as HTMLElement;
+        const doneBtn = target.closest<HTMLButtonElement>('[data-home-done-review]');
+        if (doneBtn?.dataset.homeDoneReview) {
+          markReviewed(doneBtn.dataset.homeDoneReview);
+          syncReview();
+          return;
+        }
+        const addBtn = target.closest<HTMLButtonElement>('[data-home-add-review]');
+        if (addBtn?.dataset.homeAddReview) {
+          const note = byId.get(addBtn.dataset.homeAddReview);
+          if (note) {
+            toggleReview(note.id, note.title);
+            syncReview();
+          }
+        }
+      });
+
       syncProgress();
+      syncReview();
       watchStore(['reading', 'done'], syncProgress);
+      watchStore(['review'], syncReview);
     }
 
     // Featured / Latest tab toggle with history.state persistence
