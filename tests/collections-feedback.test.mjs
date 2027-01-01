@@ -307,3 +307,15 @@ test('all five migrated Markdown collections load cleanly and support Obsidian i
     assert.equal(readOpensourceIndex(root).items[0].data.repo, 'demo-repo');
   });
 });
+
+test('lab SVG illustrations strictly follow Aurora technical ink & hatching spec', () => {
+  for (const name of ['lab-rag.svg', 'lab-redis.svg', 'lab-sse.svg']) {
+    const svg = fs.readFileSync(path.resolve('public/assets/icons', name), 'utf8');
+    assert.match(svg, /viewBox="0 0 128 128"/, `${name} must use 128x128 viewBox`);
+    assert.match(svg, /stroke="#152134"/, `${name} must use #152134 ink stroke`);
+    assert.match(svg, /stroke-width="3\.1"/, `${name} must use 3.1 main stroke width`);
+    assert.match(svg, /<pattern id="h"[^>]*rotate\(35\)/, `${name} must include 35deg hatching pattern`);
+    assert.match(svg, /fill="#EDF3F8"/, `${name} must use #EDF3F8 hatching base`);
+    assert.match(svg, /#235DA3/, `${name} must include #235DA3 accent blue`);
+  }
+});

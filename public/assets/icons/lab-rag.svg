@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" stroke="#152134" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+<defs><pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="5" fill="#EDF3F8" stroke="none"/><path d="M0 0V5" stroke-width="2.3"/></pattern></defs>
+<rect x="20" y="24" width="52" height="68" rx="6" fill="url(#h)"/>
+<rect x="16" y="18" width="52" height="68" rx="6" fill="#fff"/>
+<path d="M26 32H56M26 42H52M26 52H48" stroke-width="2"/>
+<rect x="56" y="42" width="52" height="68" rx="6" fill="url(#h)"/>
+<rect x="52" y="36" width="52" height="68" rx="6" fill="#fff"/>
+<path d="M52 58H68V86H52Z" fill="url(#h)" stroke="none"/>
+<path d="M64 52H92M64 62H88M64 72H92M64 82H82" stroke-width="2"/>
+<path d="M52 44V86" stroke="#fff" stroke-width="6"/>
+<path d="M52 44V86" stroke="#235DA3" stroke-width="3.1"/>
+<path d="M68 44V86" stroke="#235DA3" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="52" cy="44" r="4.5" fill="#235DA3" stroke="#fff" stroke-width="1.4"/>
+<circle cx="68" cy="86" r="4.5" fill="#235DA3" stroke="#fff" stroke-width="1.4"/>
+<path d="M20 102H44M20 97V107M44 97V107M98 18h10m-5-5v10" stroke-width="1.8"/>
+</svg>

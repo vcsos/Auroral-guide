@@ -491,7 +491,7 @@ node build-fonts.mjs --check
 
 `/projects`、`/opensource`、`/devlog`、`/labs` 共用「实战项目」标题和无灰框底线二级导航：**项目手记 ／ 开源项目 ／ 开发短记 ／ 交互实验**。≤800px 保持同排，≤600px 按完整名称折行。
 
-- **交互实验 `/labs`**：纯原生 TypeScript + CSS 实现的交互式工程实验室（RAG 文档切分与重叠窗口模拟器、Redis 延迟双删并发时序推演器、同步等待 vs SSE 流式延迟对比器）。模式切换统一使用 `.study-options` 分段控件，步进按钮使用 `.study-op`，每个实验卡片均直链对应技术笔记章节。
+- **交互实验 `/labs`**：纯原生 TypeScript + CSS 实现的**钢笔版画卡牌左右翻滚舞台**（RAG 文档切分与重叠窗口模拟器、Redis 延迟双删并发时序推演器、同步等待 vs SSE 流式延迟对比器）。顶部三张图卡导航与大卡主舞台均配套专属 `128×128` 钢笔版画排线插图（`lab-rag.svg`、`lab-redis.svg`、`lab-sse.svg`）及 35° 斜排线顶带，支持顶部图卡点击、左右翻页按钮、横向 `scroll-snap` 滑动、键盘 `←/→` 切换与 `#lab-*` 锚点直达；模式切换统一使用 `.study-options` 分段控件，步进按钮使用 `.study-op`。
 
 ### 项目手记 `#projects` 与详情 `#project/<id>`
 

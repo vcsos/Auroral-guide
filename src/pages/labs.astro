@@ -3,106 +3,164 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
 import { getNoteIndex } from '../utils/catalog';
+import { ic, objectArt } from '../utils/icons';
 
 const { canLink } = await getNoteIndex();
+
+const labDeckMeta = [
+  { id: 'lab-rag', num: '01', art: 'lab-rag', topic: 'RAG 检索增强', name: '文档切分与重叠窗口', brief: '拖动参数看切片边界与上下文保留' },
+  { id: 'lab-redis', num: '02', art: 'lab-redis', topic: '缓存一致性', name: 'Redis 延迟双删推演', brief: '逐步演练读写并发与脏值收敛' },
+  { id: 'lab-sse', num: '03', art: 'lab-sse', topic: '流式体验', name: '同步 vs SSE 首字延迟', brief: '对比一次性返回与逐字推送体感' },
+] as const;
 ---
 <BaseLayout
   current="projects"
   title="交互实验 · 实战项目 · Aurora"
-  description="在浏览器里直接动手调试 RAG 文档切分重叠窗口、Redis 延迟双删并发时序与 SSE 流式输出延迟。"
+  description="在浏览器里翻阅钢笔版画实验卡牌，动手调试 RAG 文档切分重叠窗口、Redis 延迟双删并发时序与 SSE 流式输出延迟。"
 >
   <div class="narrow page labs-page">
     <SectionHead
       current="labs"
-      info="把笔记里容易抽象的工程机制做成可动手调节的小实验：改参数、看状态变化，再回到对应笔记读完整原理解析。"
+      info="把笔记里容易抽象的工程机制做成一组可翻阅、可动手调节的实验卡牌：点击上方图卡或左右滑动切换实验，改参数观察实时变化。"
     />
 
-    <section class="lab-card" id="lab-rag">
-      <div class="lab-head">
-        <div>
-          <span class="lab-kicker">实验 01 · RAG 检索增强</span>
-          <h2>文档切分与重叠窗口（Chunk &amp; Overlap）模拟器</h2>
-        </div>
-        {canLink('/notes/rag-basics#document-splitting') && (
-          <TextLink href="/notes/rag-basics#document-splitting">读文档切分笔记</TextLink>
-        )}
-      </div>
-      <p class="lab-desc">
-        调整单个分片长度和相邻分片的重叠字数，观察一段技术文档如何被切分，以及蓝色高亮的重叠区怎样保住跨句上下文。
-      </p>
-      <div class="lab-controls">
-        <label>
-          <span>分片长度（Chunk Size）<strong id="rag-size-val">48 字</strong></span>
-          <input type="range" id="rag-size" min="24" max="96" step="4" value="48" />
-        </label>
-        <label>
-          <span>重叠窗口（Overlap）<strong id="rag-overlap-val">12 字</strong></span>
-          <input type="range" id="rag-overlap" min="0" max="32" step="4" value="12" />
-        </label>
-      </div>
-      <div class="lab-summary" id="rag-summary" role="status"></div>
-      <div class="rag-chunks" id="rag-chunks"></div>
-    </section>
+    <div class="lab-deck-strip" role="tablist" aria-label="选择交互实验卡牌">
+      {labDeckMeta.map((lab, idx) => (
+        <button
+          type="button"
+          class:list={['lab-pick-card', { 'is-active': idx === 0 }]}
+          role="tab"
+          id={`deck-tab-${lab.id}`}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          aria-controls={lab.id}
+          data-lab-goto={idx}
+          data-lab-id={lab.id}
+        >
+          <div class="lab-pick-meta">
+            <span class="lab-pick-num">{lab.num} · {lab.topic}</span>
+            <strong>{lab.name}</strong>
+            <small>{lab.brief}</small>
+          </div>
+          <Fragment set:html={objectArt(lab.art)} />
+        </button>
+      ))}
+    </div>
 
-    <section class="lab-card" id="lab-redis">
-      <div class="lab-head">
-        <div>
-          <span class="lab-kicker">实验 02 · 缓存一致性</span>
-          <h2>Redis 并发读写与延迟双删时序推演</h2>
-        </div>
-        {canLink('/notes/redis-core') && (
-          <TextLink href="/notes/redis-core">读 Redis 核心笔记</TextLink>
-        )}
+    <div class="lab-deck-bar">
+      <div class="lab-deck-status" aria-live="polite">
+        <strong id="lab-deck-index">01 / 03</strong>
+        <span id="lab-deck-label">RAG 检索增强 · 文档切分与重叠窗口</span>
       </div>
-      <p class="lab-desc">
-        切换「仅删一次缓存」与「延迟双删」，逐步推进并发时间线，看请求 A（慢读）与请求 B（写库）交错时旧值如何回填、又如何被第二次删除清除。
-      </p>
-      <div class="lab-toolbar">
-        <div class="study-options" role="group" aria-label="缓存策略模式">
-          <button type="button" data-redis-mode="single" aria-pressed="false">仅删一次缓存</button>
-          <button type="button" data-redis-mode="double" aria-pressed="true">延迟双删</button>
-        </div>
-        <div class="lab-step-btns">
-          <button type="button" class="study-op" id="redis-prev">上一步</button>
-          <button type="button" class="study-op" id="redis-next">下一步</button>
-          <button type="button" class="study-op" id="redis-reset">重置</button>
-        </div>
+      <div class="lab-deck-nav">
+        <button type="button" class="study-op" id="lab-deck-prev" aria-label="上一个实验">
+          <Fragment set:html={ic('back', 15)} />上一张
+        </button>
+        <button type="button" class="study-op" id="lab-deck-next" aria-label="下一个实验">
+          下一张<Fragment set:html={ic('right', 15)} />
+        </button>
       </div>
-      <div class="redis-board">
-        <div class="redis-states" id="redis-states"></div>
-        <ol class="redis-timeline" id="redis-timeline"></ol>
-      </div>
-    </section>
+    </div>
 
-    <section class="lab-card" id="lab-sse">
-      <div class="lab-head">
-        <div>
-          <span class="lab-kicker">实验 03 · 流式体验</span>
-          <h2>同步等待 vs SSE 流式输出（TTFT）对比</h2>
+    <div class="lab-deck-track" id="lab-deck-track" tabindex="0" aria-label="交互实验卡牌滑动舞台">
+      <section class="lab-card" id="lab-rag" role="tabpanel" aria-labelledby="deck-tab-lab-rag" data-lab-slide="0">
+        <div class="lab-card-band" aria-hidden="true"></div>
+        <div class="lab-head">
+          <div class="lab-head-copy">
+            <span class="lab-kicker">实验 01 · RAG 检索增强</span>
+            <h2>文档切分与重叠窗口（Chunk &amp; Overlap）模拟器</h2>
+            {canLink('/notes/rag-basics#document-splitting') && (
+              <TextLink href="/notes/rag-basics#document-splitting">读文档切分笔记</TextLink>
+            )}
+          </div>
+          <div class="lab-art"><Fragment set:html={objectArt('lab-rag')} /></div>
         </div>
-        {canLink('/notes/sse-websocket') && (
-          <TextLink href="/notes/sse-websocket">读 SSE 与 WebSocket 笔记</TextLink>
-        )}
-      </div>
-      <p class="lab-desc">
-        设定模型生成总字数、首字延迟（TTFT）和吞吐速率，对比一次性 JSON 返回与 SSE 逐字推送的用户首屏感知等待时间。
-      </p>
-      <div class="lab-controls">
-        <label>
-          <span>回答长度<strong id="sse-tokens-val">240 字</strong></span>
-          <input type="range" id="sse-tokens" min="80" max="480" step="40" value="240" />
-        </label>
-        <label>
-          <span>首字延迟 TTFT<strong id="sse-ttft-val">0.4 s</strong></span>
-          <input type="range" id="sse-ttft" min="200" max="1500" step="100" value="400" />
-        </label>
-        <label>
-          <span>生成速度<strong id="sse-speed-val">40 字/秒</strong></span>
-          <input type="range" id="sse-speed" min="15" max="80" step="5" value="40" />
-        </label>
-      </div>
-      <div class="sse-compare" id="sse-compare"></div>
-    </section>
+        <p class="lab-desc">
+          调整单个分片长度和相邻分片的重叠字数，观察一段技术文档如何被切分，以及蓝色高亮的重叠区怎样保住跨句上下文。
+        </p>
+        <div class="lab-controls">
+          <label>
+            <span>分片长度（Chunk Size）<strong id="rag-size-val">48 字</strong></span>
+            <input type="range" id="rag-size" min="24" max="96" step="4" value="48" />
+          </label>
+          <label>
+            <span>重叠窗口（Overlap）<strong id="rag-overlap-val">12 字</strong></span>
+            <input type="range" id="rag-overlap" min="0" max="32" step="4" value="12" />
+          </label>
+        </div>
+        <div class="lab-summary" id="rag-summary" role="status"></div>
+        <div class="rag-chunks" id="rag-chunks"></div>
+      </section>
+
+      <section class="lab-card" id="lab-redis" role="tabpanel" aria-labelledby="deck-tab-lab-redis" data-lab-slide="1">
+        <div class="lab-card-band" aria-hidden="true"></div>
+        <div class="lab-head">
+          <div class="lab-head-copy">
+            <span class="lab-kicker">实验 02 · 缓存一致性</span>
+            <h2>Redis 并发读写与延迟双删时序推演</h2>
+            {canLink('/notes/redis-core') && (
+              <TextLink href="/notes/redis-core">读 Redis 核心笔记</TextLink>
+            )}
+          </div>
+          <div class="lab-art"><Fragment set:html={objectArt('lab-redis')} /></div>
+        </div>
+        <p class="lab-desc">
+          切换「仅删一次缓存」与「延迟双删」，逐步推进并发时间线，看请求 A（慢读）与请求 B（写库）交错时旧值如何回填、又如何被第二次删除清除。
+        </p>
+        <div class="lab-toolbar">
+          <div class="study-options" role="group" aria-label="缓存策略模式">
+            <button type="button" data-redis-mode="single" aria-pressed="false">仅删一次缓存</button>
+            <button type="button" data-redis-mode="double" aria-pressed="true">延迟双删</button>
+          </div>
+          <div class="lab-step-btns">
+            <button type="button" class="study-op" id="redis-prev">上一步</button>
+            <button type="button" class="study-op" id="redis-next">下一步</button>
+            <button type="button" class="study-op" id="redis-reset">重置</button>
+          </div>
+        </div>
+        <div class="redis-board">
+          <div class="redis-states" id="redis-states"></div>
+          <ol class="redis-timeline" id="redis-timeline"></ol>
+        </div>
+      </section>
+
+      <section class="lab-card" id="lab-sse" role="tabpanel" aria-labelledby="deck-tab-lab-sse" data-lab-slide="2">
+        <div class="lab-card-band" aria-hidden="true"></div>
+        <div class="lab-head">
+          <div class="lab-head-copy">
+            <span class="lab-kicker">实验 03 · 流式体验</span>
+            <h2>同步等待 vs SSE 流式输出（TTFT）对比</h2>
+            {canLink('/notes/sse-websocket') && (
+              <TextLink href="/notes/sse-websocket">读 SSE 与 WebSocket 笔记</TextLink>
+            )}
+          </div>
+          <div class="lab-art"><Fragment set:html={objectArt('lab-sse')} /></div>
+        </div>
+        <p class="lab-desc">
+          设定模型生成总字数、首字延迟（TTFT）和吞吐速率，对比一次性 JSON 返回与 SSE 逐字推送的用户首屏感知等待时间。
+        </p>
+        <div class="lab-controls">
+          <label>
+            <span>回答长度<strong id="sse-tokens-val">240 字</strong></span>
+            <input type="range" id="sse-tokens" min="80" max="480" step="40" value="240" />
+          </label>
+          <label>
+            <span>首字延迟 TTFT<strong id="sse-ttft-val">0.4 s</strong></span>
+            <input type="range" id="sse-ttft" min="200" max="1500" step="100" value="400" />
+          </label>
+          <label>
+            <span>生成速度<strong id="sse-speed-val">40 字/秒</strong></span>
+            <input type="range" id="sse-speed" min="15" max="80" step="5" value="40" />
+          </label>
+        </div>
+        <div class="sse-compare" id="sse-compare"></div>
+      </section>
+    </div>
+
+    <div class="lab-deck-dots" aria-hidden="true">
+      {labDeckMeta.map((lab, idx) => (
+        <button type="button" class:list={['lab-dot', { 'is-active': idx === 0 }]} data-lab-dot={idx} tabindex="-1" aria-label={lab.name} />
+      ))}
+    </div>
   </div>
 </BaseLayout>
 

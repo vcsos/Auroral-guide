@@ -29,6 +29,98 @@ const REDIS_DOUBLE_STEPS: RedisStep[] = [
 ];
 
 export function initLabs(): void {
+  // Deck carousel: horizontal scroll-snap + top cards + prev/next + keyboard + hash sync
+  const track = document.getElementById('lab-deck-track');
+  const slides = [...document.querySelectorAll<HTMLElement>('[data-lab-slide]')];
+  const deckBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lab-goto]')];
+  const dotBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-lab-dot]')];
+  const prevDeckBtn = document.getElementById('lab-deck-prev') as HTMLButtonElement | null;
+  const nextDeckBtn = document.getElementById('lab-deck-next') as HTMLButtonElement | null;
+  const indexEl = document.getElementById('lab-deck-index');
+  const labelEl = document.getElementById('lab-deck-label');
+
+  if (track && slides.length > 0) {
+    let activeIdx = 0;
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const syncDeckUI = (idx: number) => {
+      activeIdx = Math.max(0, Math.min(slides.length - 1, idx));
+      deckBtns.forEach((btn, i) => {
+        const on = i === activeIdx;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+      dotBtns.forEach((dot, i) => dot.classList.toggle('is-active', i === activeIdx));
+      if (prevDeckBtn) prevDeckBtn.disabled = activeIdx === 0;
+      if (nextDeckBtn) nextDeckBtn.disabled = activeIdx === slides.length - 1;
+      if (indexEl) indexEl.textContent = `${String(activeIdx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      const activeBtn = deckBtns[activeIdx];
+      if (labelEl && activeBtn) {
+        const topic = activeBtn.querySelector('.lab-pick-num')?.textContent?.replace(/^\d+\s*·\s*/, '') || '';
+        const name = activeBtn.querySelector('strong')?.textContent || '';
+        labelEl.textContent = `${topic} · ${name}`;
+      }
+    };
+
+    const goToSlide = (idx: number, instant = false) => {
+      const targetIdx = Math.max(0, Math.min(slides.length - 1, idx));
+      const slide = slides[targetIdx];
+      if (!slide) return;
+      syncDeckUI(targetIdx);
+      track.scrollTo({
+        left: slide.offsetLeft,
+        behavior: instant || reducedMotion() ? 'instant' : 'smooth',
+      });
+      if (slide.id && location.hash !== `#${slide.id}`) {
+        history.replaceState(history.state, '', `#${slide.id}`);
+      }
+    };
+
+    deckBtns.forEach(btn => {
+      btn.addEventListener('click', () => goToSlide(Number(btn.dataset.labGoto || 0)));
+    });
+    dotBtns.forEach(dot => {
+      dot.addEventListener('click', () => goToSlide(Number(dot.dataset.labDot || 0)));
+    });
+    prevDeckBtn?.addEventListener('click', () => goToSlide(activeIdx - 1));
+    nextDeckBtn?.addEventListener('click', () => goToSlide(activeIdx + 1));
+
+    let scrollTimer = 0;
+    track.addEventListener(
+      'scroll',
+      () => {
+        clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(() => {
+          const width = track.clientWidth || 1;
+          const nearest = Math.round(track.scrollLeft / width);
+          if (nearest !== activeIdx) syncDeckUI(nearest);
+        }, 60);
+      },
+      { passive: true },
+    );
+
+    track.addEventListener('keydown', e => {
+      if ((e.target as HTMLElement)?.closest('input,button,select,textarea,a')) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToSlide(activeIdx + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToSlide(activeIdx - 1);
+      }
+    });
+
+    const syncHashSlide = (instant: boolean) => {
+      const hashId = location.hash.replace(/^#/, '');
+      if (!hashId) return;
+      const idx = slides.findIndex(s => s.id === hashId);
+      if (idx >= 0) goToSlide(idx, instant);
+    };
+    syncDeckUI(0);
+    syncHashSlide(true);
+    window.addEventListener('hashchange', () => syncHashSlide(false));
+  }
+
   // Lab 1: RAG Chunk & Overlap
   const sizeInput = document.getElementById('rag-size') as HTMLInputElement | null;
   const overlapInput = document.getElementById('rag-overlap') as HTMLInputElement | null;

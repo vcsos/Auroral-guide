@@ -504,12 +504,60 @@ button.fp-cell[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1p
 .glossary-intuition b{color:var(--ink);margin-right:var(--s2)}
 .glossary-foot{margin-top:var(--s3)}
 
-/* 交互实验 */
-.lab-card{padding:var(--s6);background:var(--paper);border:var(--border);border-radius:var(--radius-block)}
-.lab-card+.lab-card{margin-top:var(--s6)}
-.lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s4);flex-wrap:wrap}
+/* 交互实验 · 钢笔版画卡牌左右翻滚舞台 */
+.lab-deck-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);margin-bottom:var(--s4)}
+.lab-pick-card{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);text-align:left;
+  padding:var(--s3) var(--s4);background:var(--paper);border:var(--border);border-radius:var(--radius-block);
+  transition:border-color var(--transition),background var(--transition)
+}
+.lab-pick-card:hover{border-color:var(--blue);background:color-mix(in srgb,var(--pale) 55%,var(--paper))}
+.lab-pick-card.is-active{
+  border-color:var(--blue);
+  background:linear-gradient(135deg,var(--paper) 65%,color-mix(in srgb,var(--pale) 75%,var(--paper)) 100%)
+}
+.lab-pick-meta{min-width:0;flex:1;display:grid;gap:2px}
+.lab-pick-num{font:var(--medium) var(--fs-small)/1.3 var(--mono);color:var(--blue)}
+.lab-pick-card strong{font-size:var(--fs-meta);font-weight:var(--semibold);color:var(--ink);line-height:1.4}
+.lab-pick-card small{font-size:12px;color:var(--muted);line-height:1.45}
+.lab-pick-card .object{width:52px;height:52px;flex:none}
+.lab-deck-bar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--s3);
+  margin-bottom:var(--s3);padding-bottom:var(--s3);border-bottom:var(--border)
+}
+.lab-deck-status{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--s3);font-size:var(--fs-meta);color:var(--muted)}
+.lab-deck-status strong{font:var(--bold) var(--fs-ui)/1 var(--mono);color:var(--blue);font-variant-numeric:tabular-nums}
+.lab-deck-nav{display:flex;align-items:center;gap:var(--s2)}
+.lab-deck-nav button{display:inline-flex;align-items:center;gap:var(--s1)}
+.lab-deck-nav button:disabled{opacity:.42;cursor:not-allowed}
+.lab-deck-track{
+  display:flex;gap:var(--s4);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  overscroll-behavior-x:contain;padding-bottom:var(--s2);scrollbar-width:none
+}
+.lab-deck-track::-webkit-scrollbar{display:none}
+@media(prefers-reduced-motion:reduce){.lab-deck-track{scroll-behavior:auto}}
+.lab-card{
+  position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;
+  padding:var(--s6);background:var(--paper);border:var(--border);border-radius:var(--radius-block);overflow:hidden
+}
+.lab-card-band{
+  position:absolute;inset:0 0 auto 0;height:6px;border-bottom:var(--border);
+  background:repeating-linear-gradient(125deg,var(--pale) 0 4px,color-mix(in srgb,var(--ink) 18%,transparent) 4px 5.5px)
+}
+.lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s5);margin-top:var(--s1)}
+.lab-head-copy{min-width:0;flex:1}
+.lab-head-copy .link{margin-top:var(--s2)}
+.lab-art{flex:none;display:grid;place-items:center;padding:var(--s1)}
+.lab-art .object{width:76px;height:76px}
 .lab-kicker{display:block;font:var(--medium) var(--fs-small)/1.4 var(--mono);color:var(--blue);margin-bottom:var(--s1)}
 .lab-head h2{font-size:var(--fs-h3)}
+.lab-deck-dots{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--s4)}
+.lab-dot{
+  width:24px;height:6px;padding:0;border-radius:var(--radius-code);border:0;
+  background:var(--line);transition:width var(--transition),background var(--transition)
+}
+.lab-dot.is-active{width:40px;background:var(--blue)}
+.lab-dot:hover:not(.is-active){background:var(--control-line)}
 .lab-desc{margin-top:var(--s3);font-size:var(--fs-meta);line-height:var(--lh-prose);color:var(--muted)}
 .lab-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s4);margin-top:var(--s5)}
 .lab-controls label{display:grid;gap:var(--s2);font-size:var(--fs-meta);color:var(--muted)}
@@ -544,6 +592,11 @@ button.fp-cell[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1p
 .sse-bar .is-wait{background:var(--control-line)}
 .sse-bar .is-stream{background:var(--blue)}
 .sse-row small{font-size:var(--fs-small);color:var(--muted)}
+
+@media(max-width:800px){
+  .lab-deck-strip{grid-template-columns:1fr}
+  .lab-art .object{width:64px;height:64px}
+}
 
 /* 更新记录 */
 .changelog-list{list-style:none;display:grid;gap:var(--s6)}
