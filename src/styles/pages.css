@@ -60,7 +60,7 @@
 .notes-nav,.filter,.study-options{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s6)}
 .notes-nav{margin-bottom:var(--s6);border-bottom:var(--border);color:var(--muted)}
 .filter{margin-block:var(--s4);font-size:var(--fs-meta)}
-.filter a{white-space:nowrap;gap:var(--s1)}
+.filter :is(a,button){white-space:nowrap;gap:var(--s1)}
 .filter small{color:var(--muted)}
 .last-read{background:var(--pale);border-radius:var(--radius-control);margin-block:var(--s4)}
 .last-read a{display:block;padding:var(--s3);font-size:var(--fs-meta);color:var(--blue)}

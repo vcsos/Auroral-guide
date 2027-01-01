@@ -58,7 +58,7 @@ const { canLink } = await getNoteIndex();
         切换「仅删一次缓存」与「延迟双删」，逐步推进并发时间线，看请求 A（慢读）与请求 B（写库）交错时旧值如何回填、又如何被第二次删除清除。
       </p>
       <div class="lab-toolbar">
-        <div class="filter-bar" role="group" aria-label="缓存策略模式">
+        <div class="study-options" role="group" aria-label="缓存策略模式">
           <button type="button" data-redis-mode="single" aria-pressed="false">仅删一次缓存</button>
           <button type="button" data-redis-mode="double" aria-pressed="true">延迟双删</button>
         </div>

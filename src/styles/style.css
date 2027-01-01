@@ -380,6 +380,11 @@ main:is([data-paper="0"],[data-paper="1"]) .object{filter:none}
   display:inline-grid;place-items:center;width:var(--hit);min-height:var(--hit);flex:none
 }
 :where(button,.github,.util-link):not(:disabled):hover{background:var(--hover);color:var(--ink)}
+/* 水平标签、分类筛选与文本操作按钮：悬停仅文字变色/下划线，禁止出现灰色底框 */
+:is(.tabs,.filter,.find-tabs,.study-tablist) button{color:var(--muted);transition:color var(--transition)}
+:is(.tabs,.filter,.find-tabs,.study-tablist) button:not(:disabled):hover,
+:is(.foot button,.link,.back,.clear-filter,.retry):not(:disabled):hover{background:none;color:var(--blue)}
+:is(.tabs,.filter,.find-tabs,.study-tablist) :is(.picked,[aria-pressed=true],[aria-selected=true]){color:var(--blue)}
 /* 顶栏与页脚 */
 header{position:sticky;top:0;min-height:var(--bar);background:var(--nav);z-index:10;border-bottom:var(--border)}
 .bar{height:calc(var(--bar) - var(--rule));color:var(--ink)}

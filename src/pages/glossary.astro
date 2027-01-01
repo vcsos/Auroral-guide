@@ -22,13 +22,15 @@ const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s
     </p>
 
     <div class="glossary-controls">
-      <div class="filter-bar glossary-filter" role="group" aria-label="按技术领域筛选">
-        <button type="button" data-glossary-cat="" aria-pressed="true">全部 ({GLOSSARY_TERMS.length})</button>
+      <div class="filter glossary-filter" role="group" aria-label="按技术领域筛选">
+        <button type="button" class="picked" data-glossary-cat="" aria-pressed="true">
+          全部 <small>{GLOSSARY_TERMS.length}</small>
+        </button>
         {categories.map(cat => {
           const n = GLOSSARY_TERMS.filter(t => t.category === cat.id).length;
           return (
             <button type="button" data-glossary-cat={cat.id} aria-pressed="false">
-              {cat.title} ({n})
+              {cat.title} <small>{n}</small>
             </button>
           );
         })}
@@ -105,7 +107,11 @@ const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s
   for (const btn of buttons) {
     btn.addEventListener('click', () => {
       activeCat = btn.dataset.glossaryCat || '';
-      for (const b of buttons) b.setAttribute('aria-pressed', String(b === btn));
+      for (const b of buttons) {
+        const active = b === btn;
+        b.classList.toggle('picked', active);
+        b.setAttribute('aria-pressed', String(active));
+      }
       applyFilter();
     });
   }
