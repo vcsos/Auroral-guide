@@ -18,7 +18,7 @@
     "search:index": "node scripts/build-search-index.mjs"
   },
   "dependencies": {
-    "@astrojs/compiler": "2.13.1",
+    "@astrojs/compiler": "4.0.0",
     "@astrojs/markdown-remark": "7.4.0",
     "@fontsource-variable/noto-sans-sc": "^6.0.2",
     "@fontsource-variable/noto-serif-sc": "^6.0.2",
