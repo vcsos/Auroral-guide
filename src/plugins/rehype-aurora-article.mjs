@@ -210,11 +210,47 @@ export function rehypeAuroraArticle() {
     }
   }
 
+  function transformCollectionBlocks(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'element' && node.tagName === 'a' && node.properties?.href) {
+      const href = String(node.properties.href);
+      if (/^https?:\/\//i.test(href)) {
+        node.properties.target = '_blank';
+        node.properties.rel = 'noopener noreferrer';
+      }
+    }
+    if (!Array.isArray(node.children)) return;
+    for (let i = 0; i < node.children.length; i++) {
+      const child = node.children[i];
+      transformCollectionBlocks(child);
+      if (child.tagName === 'pre') node.children[i] = snippet(child, { compact: true });
+      if (child.tagName === 'blockquote') markCallout(child);
+      if (child.type === 'element' && child.tagName === 'table') {
+        const alreadyWrapped =
+          node.type === 'element' &&
+          node.tagName === 'div' &&
+          Array.isArray(node.properties?.className) &&
+          node.properties.className.includes('table-scroll');
+        if (!alreadyWrapped) {
+          node.children[i] = {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['table-scroll'] },
+            children: [child],
+          };
+        }
+      }
+    }
+  }
+
   return async (tree, file) => {
 
     const filePath = String(file?.history?.[0] || '').replace(/\\/g, '/');
     const isNote = filePath.includes('/src/content/notes/');
-    if (!isNote) return;
+    if (!isNote) {
+      if (filePath.includes('/src/content/')) transformCollectionBlocks(tree);
+      return;
+    }
     await transformTree(tree, { images: 0 });
     const { chapters, problems } = chapterDetails(String(file.value), path.basename(filePath, '.md'));
     if (problems.length) throw new Error(filePath + ': ' + problems[0].message + ' ' + problems[0].value);

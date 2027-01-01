@@ -57,6 +57,7 @@ test('live workspace loads devlogs, projects and cheatsheets Markdown collection
   assert.ok(devlogs.items.length >= 7, 'should have at least 7 migrated devlogs');
   assert.ok(projects.items.some(p => p.id === 'interview'));
   assert.ok(projects.items.some(p => p.id === 'auth'));
+  assert.ok(projects.items.some(p => p.id === 'aurora'));
   assert.ok(cheatsheets.items.some(c => c.id === 'git-commands'));
   assert.ok(cheatsheets.items.some(c => c.id === 'redis-commands'));
 
@@ -257,6 +258,11 @@ test('reader layout preserves wide reading column, CSS cascade order and distinc
   assert.doesNotMatch(layout, /class="reading\s+wrap"|class="wrap\s+reading"/, '.reading must not combine with .wrap');
   assert.match(layout, /<div class="reading">/, 'PostLayout should render standalone .reading container');
   assert.match(readerCss, /\.reading\{[^}]*margin-inline:auto/, '.reading must center itself with margin-inline:auto');
+  assert.match(readerCss, /\.plate,\.chapter p:has\(>img\),\.chapter p:has\(>a>img\)\{[^}]*align-items:center[^}]*margin-inline:auto/, 'article images and .plate must center horizontally');
+  assert.match(readerCss, /\.illustration,\.chapter img\{[^}]*width:auto[^}]*margin-inline:auto/, 'article images must center with width:auto and margin-inline:auto');
+  const pagesCss = fs.readFileSync(path.resolve('src/styles/pages.css'), 'utf8');
+  assert.match(pagesCss, /:is\(\.case-story,\.case-markdown,\.til-body,\.cheatsheet-body,\.letter-body,\.changelog-md,\.logs section\) :is\(\.plate,p:has\(>img\),p:has\(>a>img\)\)\{[^}]*align-items:center/, 'all Markdown image paragraphs must center horizontally');
+  assert.match(pagesCss, /:is\(\.case-story,\.case-markdown,\.til-body,\.cheatsheet-body,\.letter-body,\.changelog-md,\.logs section\) img:not\(\.object\)\{[^}]*margin-inline:auto/, 'all Markdown body images must center horizontally');
 
   const token = name => {
     const m = styleCss.match(new RegExp(`${name}:\\s*(\\d+)px`));
@@ -322,7 +328,7 @@ test('all five migrated Markdown collections load cleanly and support Obsidian i
 });
 
 test('lab SVG illustrations strictly follow Aurora technical ink & hatching spec', () => {
-  for (const name of ['lab-rag.svg', 'lab-redis.svg', 'lab-sse.svg']) {
+  for (const name of ['lab-rag.svg', 'lab-redis.svg', 'lab-sse.svg', 'aurora.svg']) {
     const svg = fs.readFileSync(path.resolve('public/assets/icons', name), 'utf8');
     assert.match(svg, /viewBox="0 0 128 128"/, `${name} must use 128x128 viewBox`);
     assert.match(svg, /stroke="#152134"/, `${name} must use #152134 ink stroke`);
@@ -330,6 +336,13 @@ test('lab SVG illustrations strictly follow Aurora technical ink & hatching spec
     assert.match(svg, /<pattern id="h"[^>]*rotate\(35\)/, `${name} must include 35deg hatching pattern`);
     assert.match(svg, /fill="#EDF3F8"/, `${name} must use #EDF3F8 hatching base`);
     assert.match(svg, /#235DA3/, `${name} must include #235DA3 accent blue`);
+  }
+  for (const diagram of ['architecture-ink.svg', 'evolution-ink.svg']) {
+    const svg = fs.readFileSync(path.resolve('public/assets/articles/aurora', diagram), 'utf8');
+    assert.match(svg, /stroke="#152134"/, `${diagram} must use #152134 ink stroke`);
+    assert.match(svg, /<pattern id="h"[^>]*rotate\(35\)/, `${diagram} must include 35deg hatching pattern`);
+    assert.match(svg, /fill="#EDF3F8"/, `${diagram} must use #EDF3F8 hatching base`);
+    assert.match(svg, /#235DA3/, `${diagram} must include #235DA3 accent blue`);
   }
   const pagesCss = fs.readFileSync(path.resolve('src/styles/pages.css'), 'utf8');
   const labsTs = fs.readFileSync(path.resolve('src/scripts/labs.ts'), 'utf8');

@@ -43,8 +43,22 @@ test('reader renders code, exact copy text, line ranges and folding before clien
   assert.match(html, /class="source-line removed"/);
   assert.match(html, /class="source-line added"/);
   assert.match(html, /Java · Test.java/);
+  assert.match(html, /class="snippet-dots"/);
+  assert.match(html, /class="snippet-title"/);
+  assert.match(html, /class="snippet-tools"/);
+  assert.match(html, /<pre[^>]*class="[^"]*numbered/);
   assert.match(html, /展开全部 29 行/);
   assert.match(html, /id="part1"/);
+
+  // Non-note Markdown collections (e.g. projects/devlogs/cheatsheets) also render windowed compact snippets
+  const { code: projHtml } = await (await processor).render('```json\n{"name":"aurora"}\n```', {
+    fileURL: new URL('../src/content/projects/example.md', import.meta.url),
+  });
+  assert.match(projHtml, /class="snippet"/);
+  assert.match(projHtml, /class="snippet-dots"/);
+  assert.match(projHtml, /<span class="snippet-title">JSON<\/span>/);
+  assert.match(projHtml, /data-do="copy-code"/);
+  assert.match(projHtml, /<pre[^>]*class="[^"]*numbered/);
 });
 
 test('reader produces callouts, numeric cells and measured standalone SVGs without swallowing text', async () => {

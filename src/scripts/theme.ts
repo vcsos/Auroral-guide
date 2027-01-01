@@ -1,5 +1,5 @@
 import { ic } from '../utils/icons';
-import { readStore, saveStore, hydrateNoteRows, toggleBookmarkById, restoreModalFocus, watchStore } from './storage';
+import { readStore, saveStore, hydrateNoteRows, toggleBookmarkById, restoreModalFocus, watchStore, notify } from './storage';
 
 export function isNightMode(): boolean {
   return document.documentElement.classList.contains('night') || readStore('night') === 'true';
@@ -105,6 +105,37 @@ export function initGlobalShell(): void {
         window.dispatchEvent(new CustomEvent('aurora:scroll-top'));
         window.scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
         break;
+      case 'copy-code': {
+        if (btn.closest('.reading')) break;
+        const code = btn.closest('.snippet')?.querySelector('code');
+        if (!code) break;
+        const text = code.textContent || '';
+        const reset = () => { btn.innerHTML = `${ic('copy', 16)}复制代码`; btn.classList.remove('is-copied'); };
+        navigator.clipboard?.writeText(text).then(() => {
+          btn.innerHTML = `${ic('check', 16)}已复制`;
+          btn.classList.add('is-copied');
+          notify('已复制代码');
+          window.setTimeout(reset, 1600);
+        }).catch(() => {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+          notify('已选中代码，请按 Ctrl+C 复制');
+        });
+        break;
+      }
+      case 'unfold': {
+        if (btn.closest('.reading')) break;
+        const block = btn.closest<HTMLElement>('.snippet');
+        if (!block) break;
+        const collapsed = block.classList.toggle('collapsed');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+        btn.textContent = collapsed ? `展开全部 ${btn.dataset.count} 行` : '收起代码';
+        if (collapsed && block.getBoundingClientRect().top < 0) block.scrollIntoView({ block: 'start' });
+        break;
+      }
     }
   });
 }

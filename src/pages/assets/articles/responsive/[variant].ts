@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import sharp from 'sharp';
 import type { APIRoute } from 'astro';
-import { getNoteIndex, previewDrafts } from '../../../../utils/catalog';
+import {
+  getCheatsheetIndex,
+  getDevlogIndex,
+  getNoteIndex,
+  getProjectIndex,
+  previewDrafts,
+} from '../../../../utils/catalog';
 import {
   RESPONSIVE_MIN_WIDTH,
   RESPONSIVE_WIDTH,
@@ -15,12 +21,22 @@ interface VariantProps {
 }
 
 export async function getStaticPaths() {
-  const { notes, drafts } = await getNoteIndex();
-  const visible = previewDrafts ? [...notes, ...drafts] : notes;
+  const [notesIdx, projectsIdx, devlogsIdx, sheetsIdx] = await Promise.all([
+    getNoteIndex(),
+    getProjectIndex(),
+    getDevlogIndex(),
+    getCheatsheetIndex(),
+  ]);
+  const visible = [
+    ...(previewDrafts ? [...notesIdx.notes, ...notesIdx.drafts] : notesIdx.notes),
+    ...(previewDrafts ? [...projectsIdx.items, ...projectsIdx.drafts] : projectsIdx.items),
+    ...(previewDrafts ? [...devlogsIdx.items, ...devlogsIdx.drafts] : devlogsIdx.items),
+    ...(previewDrafts ? [...sheetsIdx.items, ...sheetsIdx.drafts] : sheetsIdx.items),
+  ];
   const byVariant = new Map<string, string>();
 
-  for (const note of visible) {
-    for (const decodedUrl of extractMarkdownArticleImages(note.body || '')) {
+  for (const entry of visible) {
+    for (const decodedUrl of extractMarkdownArticleImages(entry.body || '')) {
       const variant = responsiveVariantName(decodedUrl);
       if (byVariant.has(variant)) continue;
       const file = resolveLocalImageFile(decodedUrl);

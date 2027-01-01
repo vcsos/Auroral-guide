@@ -1,6 +1,9 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BaseHtml from '../../components/BaseHtml.astro';
 import ProjectDemo from '../../components/ProjectDemo.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import TextLink from '../../components/TextLink.astro';
@@ -31,13 +34,14 @@ const { Content } = await render(project);
 const demo = project.data.demo;
 const interview = demo === 'interview';
 const auth = demo === 'auth';
+const iconId = interview || auth ? demo : fs.existsSync(path.resolve('public/assets/icons', `${project.id}.svg`)) ? project.id : '';
 ---
 <BaseLayout current="projects" title={`${project.data.title} · 项目手记 · Aurora`} description={project.data.intro}>
   <div class="narrow page case-page">
     <a class="back" href={withBase('/projects')}><Fragment set:html={ic('back', 17)} />项目手记</a>
     <div class="case-mast">
       <div><h1>{project.data.title}</h1><p>{project.data.type}</p></div>
-      {(interview || auth) && <Fragment set:html={objectArt(demo)} />}
+      {iconId && <Fragment set:html={objectArt(iconId)} />}
     </div>
     {interview ? (
       <section class="case-story">
@@ -72,8 +76,8 @@ const auth = demo === 'auth';
         <p>登录时，我用 Spring Security 的过滤器链处理认证，用随机 Token 和 Redis 维护登录状态。进入后台后，角色决定前端路由树和可见按钮。即便用户直接请求接口，服务端仍会检查这项操作的权限。</p>
       </section>
     ) : (
-      <section class="case-story">
-        <Content />
+      <section class="case-story case-markdown">
+        <BaseHtml><Content /></BaseHtml>
       </section>
     )}
     {(interview || auth) && <ProjectDemo id={demo} />}

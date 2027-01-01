@@ -274,7 +274,7 @@ npm run notes -- publish git-history
 4. 将成品图按相同子目录复制进项目的 `public/assets/articles/`。把定稿复制到 `src/content/notes/git-history.md`，仅在发布副本中把图片前缀 `../assets/articles/` 换成 `/assets/articles/`。复查每个替换，避免动到代码示例。
 5. 在开发站单独打开 `/assets/articles/git-history/git-log.webp`，再进正文点开大图。确认配图数量、放大、标题、前后切换和深色下的可读性。
 
-**图片出现在 Markdown 写入的位置**。想把图放在第一段上面，就在第一个 `##` 下、正文前插入。想放在某个步骤后，就紧跟该步骤，前后留空行。当前没有自动封面、首图置顶或 `cover` 字段。
+**图片出现在 Markdown 写入的位置，并按全站规范统一水平居中展示**（无论技术笔记、项目手记、开发短记还是速查手册，小图不放大且居中，宽图等比收缩居中）。想把图放在第一段上面，就在第一个 `##` 下、正文前插入。想放在某个步骤后，就紧跟该步骤，前后留空行。当前没有自动封面、首图置顶或 `cover` 字段。
 
 ```markdown
 ## 先看最近的提交 {#recent-commits}
@@ -376,8 +376,8 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 速查手册 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查手册，按分类与标签组织。 |
 | 速查手册详情 `/cheatsheets/<id>` | [速查手册模板](../src/pages/cheatsheets/%5Bid%5D.astro) | 渲染速查手册正文与关联技术笔记，支持全文搜索直达。 |
 | 技术词典 `/glossary` | [glossary.astro](../src/pages/glossary.astro) | 读取 `src/content/glossary/*.md`，支持按领域筛选、实时过滤与全文搜索直达 `/glossary#<id>`。 |
-| 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | 读取 `src/content/projects/*.md` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
-| 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 读取 `src/content/projects/<id>.md`。`demo` 为 `interview` 或 `auth` 时展示内置交互演示，其余新项目直接渲染 Markdown 正文。 |
+| 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | 读取 `src/content/projects/*.md` 调整项目卡片（含知链睿答、UniAuth 与本站 Aurora 开发手记），有同名 `public/assets/icons/<id>.svg` 时自动展示钢笔版画图标。 |
+| 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 读取 `src/content/projects/<id>.md`。`demo` 为 `interview` 或 `auth` 时展示内置交互演示，其余项目（如 `/projects/aurora`）直接渲染带窗口式代码块与居中配图的 Markdown 正文。 |
 | 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | 读取 `src/content/opensource/*.md`，每篇维护仓库名、显示名、简介与关联笔记 ID。 |
 | 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | 读取 `src/content/devlogs/*.md`，按日期倒序展示，`tag` 自动生成筛选项，保留稳定 `#log-...` 锚点。 |
 | 短记详情 `/devlog/<id>` | [短记模板](../src/pages/devlog/%5Bid%5D.astro) | 展示单条 TIL 每日技术记录的完整 Markdown 正文与关联笔记。 |
@@ -469,7 +469,7 @@ npm run notes -- draft docker --type cheatsheet
 
 | 需求 | 文件 | 搜索这些变量或选择器 |
 | --- | --- | --- |
-| 主色、底色、文字、通用字号 | [style.css](../src/styles/style.css) | `--blue`、`--bg`、`--ink`、`--fs-body`、`--fs-hero` |
+| 调整全站窗口式代码块、颜色与字号 | [style.css](../src/styles/style.css) | `--code-surface`、`--code-head`、`--keyword`、`--identifier`、`--literal`、`.snippet`、`.snippet-head`、`.snippet-dots`、`.source-line`（覆盖 9 大 Markdown 集合） |
 | 调整顶部高度、留白、普通页宽 | [style.css](../src/styles/style.css) | `--bar`、`--gutter`、`--section-gap`、`--wrap-max`、`--case-max`、`--letter-max` |
 | 调整阅读页版心宽度与 Aa 档位 | [style.css](../src/styles/style.css) · [reader.css](../src/styles/reader.css) | `--reading-max`（1560px）、`--reading-fluid`（93%）、`--reading-center-max`（979px）、`--reader-comfort`（660px）、`--reader-standard`（810px）、`--immersive-max`（830px）。`.reading` 独立居中且禁止混用 `.wrap`。 |
 | 首页、分类、项目、推荐、关于页 | [pages.css](../src/styles/pages.css) | `.hero-copy`、`.shelves`、`.project`、`.demo`、`.pick-grid`、`.contact-cards` |

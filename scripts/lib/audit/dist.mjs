@@ -258,8 +258,14 @@ function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, ext
   }
 
   const publishedResponsive = new Set();
-  for (const note of noteIndex.notes) {
-    for (const decodedUrl of extractMarkdownArticleImages(note.body || '')) {
+  const responsiveSources = [
+    ...noteIndex.notes,
+    ...(extraCollections?.projects?.present ? extraCollections.projects.published : []),
+    ...(extraCollections?.devlogs?.present ? extraCollections.devlogs.published : []),
+    ...(extraCollections?.cheatsheets?.present ? extraCollections.cheatsheets.published : []),
+  ];
+  for (const entry of responsiveSources) {
+    for (const decodedUrl of extractMarkdownArticleImages(entry.body || '')) {
       publishedResponsive.add(responsiveVariantName(decodedUrl));
     }
   }

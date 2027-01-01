@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { getProjectIndex } from '../utils/catalog';
 import { ic, objectArt } from '../utils/icons';
 import { withBase } from '../utils/paths';
@@ -6,17 +8,25 @@ import { withBase } from '../utils/paths';
 interface Props { heading: 'h2' | 'h3' }
 const { heading: Heading } = Astro.props;
 const { items: projects } = await getProjectIndex();
+
+function projectIcon(id: string, demo: string): string {
+  if (demo === 'interview' || demo === 'auth') return demo;
+  return fs.existsSync(path.resolve('public/assets/icons', `${id}.svg`)) ? id : '';
+}
 ---
 <div class="projects">
-  {projects.map(p => (
-    <a class={`project ${p.id}`} href={withBase(`/projects/${p.id}`)}>
-      <div>
-        <Heading>{p.data.title} <Fragment set:html={ic('arrow', 17)} /></Heading>
-        <p>{p.data.type}</p>
-        <div class="project-question">{p.data.question}</div>
-        <small>{p.data.stack}</small>
-      </div>
-      {(p.data.demo === 'interview' || p.data.demo === 'auth') && <Fragment set:html={objectArt(p.data.demo)} />}
-    </a>
-  ))}
+  {projects.map(p => {
+    const iconId = projectIcon(p.id, p.data.demo);
+    return (
+      <a class={`project ${p.id}`} href={withBase(`/projects/${p.id}`)}>
+        <div>
+          <Heading>{p.data.title} <Fragment set:html={ic('arrow', 17)} /></Heading>
+          <p>{p.data.type}</p>
+          <div class="project-question">{p.data.question}</div>
+          <small>{p.data.stack}</small>
+        </div>
+        {iconId && <Fragment set:html={objectArt(iconId)} />}
+      </a>
+    );
+  })}
 </div>

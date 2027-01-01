@@ -97,7 +97,7 @@
 .case-mast p,.case-heading small,.case-foot,.logs small{color:var(--muted)}
 .case-mast p{margin-top:var(--s2)}
 .case-story,.letter-body,.logs section,.source-entry p,.demo .panel,.letter blockquote{font-size:var(--fs-body);line-height:var(--lh-prose)}
-:is(.case-story,.letter-body,.logs section)>p{max-width:var(--prose-max);margin-block:var(--s4)}
+:is(.case-story:not(.case-markdown,.til-body,.cheatsheet-body),.letter-body,.logs section)>p{max-width:var(--prose-max);margin-block:var(--s4)}
 .case-story h2,.case-heading,.case-page>h2{margin-block:var(--s8) var(--s4)}
 .case-heading h2{flex:1}
 .case-sequence{display:grid;grid-template-columns:auto 1fr;gap:var(--s3) var(--s6);margin-block:var(--s6);padding-left:var(--s4);border-left:var(--indicator) solid var(--blue)}
@@ -124,6 +124,41 @@
 .matrix .yes{color:var(--blue)}
 .perms{display:none}
 .case-page>.link{margin-top:var(--s6)}
+.case-markdown{font-size:var(--fs-ui);line-height:var(--lh-prose)}
+.case-markdown>p{max-width:none;margin-block:var(--s3)}
+.case-markdown h2{margin:var(--s10) 0 var(--s3);padding-top:var(--s4);border-top:var(--border);font-size:var(--fs-h2)}
+.case-markdown h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.case-markdown h3{margin:var(--s6) 0 var(--s2);font-size:var(--fs-h3);color:var(--ink)}
+.case-markdown :is(ul,ol){margin-block:var(--s3);padding-left:1.35em}
+.case-markdown li{margin-block:var(--s2);color:var(--text)}
+.case-markdown li::marker{color:var(--blue)}
+.case-markdown a{color:var(--blue);font-weight:var(--medium);text-decoration:underline;text-underline-offset:var(--s1);text-decoration-thickness:var(--rule)}
+.case-markdown a:hover{text-decoration-thickness:var(--indicator)}
+.case-markdown blockquote{margin-block:var(--s4);padding:var(--s3) var(--s4);border-left:var(--indicator) solid var(--blue);background:var(--pale);border-radius:0 var(--radius-block) var(--radius-block) 0;color:var(--text)}
+.case-markdown blockquote p{margin:0}
+.case-markdown :not(.snippet)>pre{margin-block:var(--s4);padding:var(--s4);overflow-x:auto;background:var(--code-paper);border:var(--border);border-radius:var(--radius-block);font:var(--fs-code)/var(--lh-code) var(--mono);color:var(--code-ink)}
+.case-markdown :not(pre)>code{font-family:var(--mono);font-size:.88em;padding:1px 6px;background:var(--code-paper);border:var(--border);border-radius:var(--radius-code);color:var(--code-ink)}
+.case-markdown .table-scroll{margin-block:var(--s4);background:var(--paper)}
+.case-markdown table{width:100%;border-collapse:collapse;font-size:var(--fs-meta)}
+.case-markdown :is(th,td){padding:var(--s2) var(--s3);border-bottom:var(--border);text-align:left;vertical-align:top}
+.case-markdown td:first-child{white-space:nowrap}
+.case-markdown tr:last-child td{border-bottom:0}
+.case-markdown th{background:var(--hover);color:var(--ink);font-weight:var(--semibold);white-space:nowrap}
+:is(.case-story,.case-markdown,.til-body,.cheatsheet-body,.letter-body,.changelog-md,.logs section) :is(.plate,p:has(>img),p:has(>a>img)){
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  max-width:none;width:100%;margin-block:var(--s5);margin-inline:auto;text-align:center
+}
+:is(.case-story,.case-markdown,.til-body,.cheatsheet-body,.letter-body,.changelog-md,.logs section) .plate .enlarge{
+  display:inline-flex;justify-content:center;max-width:100%;margin-inline:auto;pointer-events:none
+}
+:is(.case-story,.case-markdown,.til-body,.cheatsheet-body,.letter-body,.changelog-md,.logs section) img:not(.object){
+  display:block;width:auto;max-width:100%;height:auto;margin-inline:auto;
+  border:var(--border);border-radius:var(--radius-block);background:var(--paper)
+}
+:is(.case-story,.case-markdown,.til-body,.cheatsheet-body,.letter-body,.changelog-md,.logs section) figcaption{
+  margin-top:var(--s2);font-size:var(--fs-small);color:var(--muted);text-align:center
+}
+.night .case-markdown img[src$="-ink.svg"]{filter:invert(1) hue-rotate(180deg)}
 /* 开源、短记、信件 */
 .source-entry{display:grid;grid-template-columns:var(--repo-columns);gap:var(--s8);padding-block:var(--s6)}
 .source-entry+.source-entry,.logs section:not([hidden])~section{border-top:var(--border)}
@@ -224,7 +259,7 @@
 .pick-detail-tags span{color:var(--blue);background:var(--pale);padding:2px var(--s2);border-radius:var(--radius-code);font-weight:var(--medium)}
 .pick-official{display:inline-flex;align-items:center;gap:var(--s2);flex:none;min-height:var(--hit);padding-inline:var(--s4);border-radius:var(--radius-control);background:var(--blue);color:var(--on-blue);font-size:var(--fs-meta);font-weight:var(--medium);white-space:nowrap}
 .pick-official:hover{opacity:.9;color:var(--on-blue)}
-.pick-detail-shot{margin-block:var(--s6);background:var(--hover);border:var(--border);border-radius:var(--radius-panel);padding:var(--s4);max-width:640px}
+.pick-detail-shot{margin:var(--s6) auto;background:var(--hover);border:var(--border);border-radius:var(--radius-panel);padding:var(--s4);max-width:640px}
 .pick-detail-shot svg{display:block;width:100%;height:auto}
 .pick-steps{display:grid;gap:var(--s4);margin-top:var(--s4)}
 .pick-step{padding:var(--s4);background:var(--paper);border:var(--border);border-radius:var(--radius-block)}
@@ -475,7 +510,7 @@ button.fp-cell[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1p
 .til-body :is(h2,h3):first-child,.cheatsheet-body :is(h2,h3):first-child{margin-top:0}
 .til-body p,.cheatsheet-body p,.til-body li,.cheatsheet-body li{margin-block:var(--s3);color:var(--text)}
 .til-body :is(ul,ol),.cheatsheet-body :is(ul,ol){padding-left:1.3em}
-.til-body pre,.cheatsheet-body pre{margin-block:var(--s4);padding:var(--s4);overflow-x:auto;background:var(--paper);border:var(--border);border-radius:var(--radius-block);font:var(--fs-code)/var(--lh-code) var(--mono)}
+.til-body :not(.snippet)>pre,.cheatsheet-body :not(.snippet)>pre{margin-block:var(--s4);padding:var(--s4);overflow-x:auto;background:var(--paper);border:var(--border);border-radius:var(--radius-block);font:var(--fs-code)/var(--lh-code) var(--mono)}
 .til-body code,.cheatsheet-body code{font-family:var(--mono);font-size:.9em}
 .til-body :not(pre)>code,.cheatsheet-body :not(pre)>code{padding:1px 5px;background:var(--hover);border-radius:var(--radius-code)}
 .til-body table,.cheatsheet-body table{width:100%;border-collapse:collapse;margin-block:var(--s4);font-size:var(--fs-meta);display:block;overflow-x:auto}

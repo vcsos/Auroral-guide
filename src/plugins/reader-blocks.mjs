@@ -4,8 +4,29 @@ import { ic } from '../utils/icons.ts';
 const icon = name => ({ type: 'raw', value: ic(name, 16) });
 const labels = { NOTE: '说明', TIP: '提示', IMPORTANT: '重点', WARNING: '注意', CAUTION: '风险' };
 const languages = {
-  java: 'Java', shell: 'Shell', bash: 'Shell', markdown: 'Markdown', typescript: 'TypeScript',
-  yml: 'YAML', yaml: 'YAML',
+  java: 'Java',
+  javascript: 'JavaScript',
+  js: 'JavaScript',
+  typescript: 'TypeScript',
+  ts: 'TypeScript',
+  json: 'JSON',
+  shell: 'Shell',
+  bash: 'Shell',
+  sh: 'Shell',
+  powershell: 'PowerShell',
+  ps1: 'PowerShell',
+  markdown: 'Markdown',
+  md: 'Markdown',
+  yml: 'YAML',
+  yaml: 'YAML',
+  sql: 'SQL',
+  css: 'CSS',
+  html: 'HTML',
+  xml: 'XML',
+  nginx: 'Nginx',
+  http: 'HTTP',
+  diff: 'Diff',
+  text: 'Text',
 };
 
 export function textOf(node) {
@@ -35,7 +56,7 @@ function languageLabel(lang, content) {
 }
 
 // Preserve Shiki token nodes and newline separators so copying still reads the exact source.
-export function snippet(pre) {
+export function snippet(pre, { compact = false } = {}) {
   const code = pre.children[0];
   if (code?.tagName !== 'code') return pre;
   const props = code.properties;
@@ -64,19 +85,29 @@ export function snippet(pre) {
     row.properties.className = classes;
     row.properties['data-line'] = i + 1;
   });
+  pre.properties = pre.properties || {};
+  const existingPreCls = Array.isArray(pre.properties.className) ? pre.properties.className : [];
+  if (!existingPreCls.includes('numbered')) pre.properties.className = [...existingPreCls, 'numbered'];
+
   const title = label + (props['data-file'] ? ' · ' + props['data-file'] : '');
-  const head = h('div.snippet-head',
-    h('span', title),
-    h('button', { 'data-do': 'numbers', 'aria-pressed': 'false' }, '行号'),
-    h('button', { 'data-do': 'wrap', 'aria-pressed': 'false' }, '自动换行'),
-    h('button', { 'data-do': 'copy-code' }, icon('copy'), '复制代码'),
-    h('button.zoom-code', { 'data-do': 'fullscreen', 'aria-label': '全屏代码', title: '全屏代码' }, icon('expand')),
-  );
+  const dots = h('div.snippet-dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+  const titleSpan = h('span.snippet-title', title);
+  const tools = compact
+    ? h('div.snippet-tools',
+        h('button', { type: 'button', 'data-do': 'copy-code' }, icon('copy'), '复制代码'),
+      )
+    : h('div.snippet-tools',
+        h('button', { type: 'button', 'data-do': 'numbers', 'aria-pressed': 'true' }, '行号'),
+        h('button', { type: 'button', 'data-do': 'wrap', 'aria-pressed': 'false' }, '自动换行'),
+        h('button', { type: 'button', 'data-do': 'copy-code' }, icon('copy'), '复制代码'),
+        h('button.zoom-code', { type: 'button', 'data-do': 'fullscreen', 'aria-label': '全屏代码', title: '全屏代码' }, icon('expand')),
+      );
+  const head = h('div.snippet-head', dots, titleSpan, tools);
   const folded = rows.length > 28;
   const block = h(folded ? 'div.snippet.collapsed' : 'div.snippet', head, pre);
   if (folded) {
     block.children.push(h('button.unfold-code', {
-      'data-do': 'unfold', 'aria-expanded': 'false', 'data-count': rows.length,
+      type: 'button', 'data-do': 'unfold', 'aria-expanded': 'false', 'data-count': rows.length,
     }, `展开全部 ${rows.length} 行`));
   }
   return block;
