@@ -8,6 +8,13 @@ minutes: 1
 intro: "从封装、继承和多态理解 Java 的面向对象机制。"
 author: "Aurora"
 license: false
+tags:
+  - "Java"
+  - "面试题"
+  - "语言基础"
+series: "java-interview-core"
+seriesOrder: 1
+difficulty: "beginner"
 ---
 ## 一、面向对象 {#oop}
 

@@ -11,6 +11,14 @@ license: true
 featuredOrder: 1
 featuredTitle: "RAG 的两条路径，建索引与查片段"
 featuredIntro: "一份文档先被拆开，问题却是后来才提出的。顺着这两条路径，看看一段原文怎样出现在回答里。"
+tags:
+  - "RAG"
+  - "向量检索"
+  - "文档切分"
+  - "AI 应用"
+series: "rag-and-agent"
+seriesOrder: 2
+difficulty: "intermediate"
 ---
 ## 什么是 RAG？ {#rag}
 

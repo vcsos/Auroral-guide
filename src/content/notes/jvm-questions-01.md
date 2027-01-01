@@ -8,6 +8,14 @@ minutes: 1
 intro: "复习 JVM 的内存结构和垃圾回收算法。"
 author: "Aurora"
 license: false
+tags:
+  - "Java"
+  - "JVM"
+  - "垃圾回收"
+  - "面试题"
+series: "java-interview-core"
+seriesOrder: 5
+difficulty: "advanced"
 ---
 ## 一、JVM 内存结构 {#memory}
 

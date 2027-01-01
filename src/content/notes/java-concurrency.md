@@ -10,6 +10,14 @@ author: "Aurora"
 license: true
 featuredOrder: 2
 featuredTitle: "乐观锁与悲观锁处理冲突的两种方式"
+tags:
+  - "Java"
+  - "并发编程"
+  - "锁机制"
+  - "线程池"
+series: "java-interview-core"
+seriesOrder: 3
+difficulty: "advanced"
 ---
 ## 导读 {#intro}
 

@@ -8,6 +8,14 @@ minutes: 1
 intro: "从 B+ 树开始，复习 MySQL 索引的组织方式。"
 author: "Aurora"
 license: false
+tags:
+  - "MySQL"
+  - "索引"
+  - "事务"
+  - "面试题"
+series: "mysql-and-redis"
+seriesOrder: 2
+difficulty: "intermediate"
 ---
 ## 一、索引 {#indexes}
 

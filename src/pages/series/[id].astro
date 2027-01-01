@@ -1,0 +1,95 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getNoteIndex } from '../../utils/catalog';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildSeriesGroups, difficultyLabel, tagHref } from '../../utils/series-tags';
+import { shelfById, type SeriesItem } from '../../data/site';
+import { withBase } from '../../utils/paths';
+import { ic } from '../../utils/icons';
+
+export async function getStaticPaths() {
+  const { notes } = await getNoteIndex();
+  const groups = buildSeriesGroups(notes);
+  return groups.map(group => ({
+    params: { id: group.meta.id },
+    props: { meta: group.meta, notes: group.notes },
+  }));
+}
+
+interface Props {
+  meta: SeriesItem;
+  notes: CollectionEntry<'notes'>[];
+}
+
+const { meta, notes } = Astro.props;
+---
+
+<BaseLayout title={`${meta.title} · 专题系列 · Aurora`} description={meta.description} current="library">
+  <div class="narrow page series-detail">
+    <div class="page-head">
+      <a href={withBase('/series')} class="back"><Fragment set:html={ic('back', 17)} />专题系列</a>
+      <h1>专题：{meta.title}</h1>
+      <p>{meta.description}</p>
+    </div>
+
+    <div class="series-meta-bar">
+      <span>共 {notes.length} 篇文章</span>
+      <span class="series-progress-text" data-series-progress data-ids={notes.map(n => n.id).join(',')}></span>
+    </div>
+
+    <ol class="series-list">
+      {notes.map((note, idx) => {
+        const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
+        return (
+          <li class="series-entry" data-note-id={note.id}>
+            <span class="series-num" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
+            <div class="series-entry-body">
+              <div class="series-entry-meta">
+                <span class={`tag ${note.data.dir}`}>{shelfTitle}</span>
+                {note.data.difficulty && <span class="diff-badge">{difficultyLabel(note.data.difficulty)}</span>}
+                <time>{note.data.date.replaceAll('-', '.')}</time>
+                <span data-status-for={note.id}></span>
+              </div>
+              <a class="series-entry-link" href={withBase(`/notes/${note.id}`)}>
+                <strong>{note.data.title}</strong>
+                <p>{note.data.intro}</p>
+              </a>
+              {note.data.tags.length > 0 && (
+                <div class="tag-pills">
+                  {note.data.tags.map(tag => (
+                    <a class="tag-pill" href={withBase(tagHref(tag))}>#{tag}</a>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              class="save-post"
+              data-do="bookmark"
+              data-id={note.id}
+              data-title={note.data.title}
+              aria-pressed="false"
+              title="收藏文章"
+              aria-label={`收藏文章 · ${note.data.title}`}
+              set:html={ic('bookmark', 20)}
+            />
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+
+  <script>
+    import { getCompleted, watchStore } from '../../scripts/storage';
+
+    const el = document.querySelector<HTMLElement>('[data-series-progress]');
+    function sync() {
+      if (!el) return;
+      const ids = (el.dataset.ids || '').split(',').filter(Boolean);
+      const done = getCompleted();
+      const finished = ids.filter(id => done.has(id)).length;
+      el.textContent = finished > 0 ? `已读 ${finished} / ${ids.length}` : '尚未开始';
+    }
+    sync();
+    watchStore(['done'], sync);
+  </script>
+</BaseLayout>

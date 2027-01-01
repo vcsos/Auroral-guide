@@ -12,6 +12,7 @@ import {
 } from './storage';
 import { isNightMode } from './theme';
 import { initShareCardBindings, type ShareNoteMeta } from './share-card';
+import { initReaderStudy } from './reader-study';
 
 export interface ReaderBootPayload extends ChapterMap {
   note: ShareNoteMeta;
@@ -803,11 +804,12 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   update();
   remember();
 
-  // Share card integration
+  // Share card & study interactions (footprint, chapter bookmark, highlights, review)
   initShareCardBindings(note, () => ({
     activePaper: prefs.paper ?? (isNightMode() ? 2 : 0),
     useSerif: prefs.face === 1,
   }));
+  initReaderStudy(note);
 
   // Event listeners
   let rafId = 0;

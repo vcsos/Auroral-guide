@@ -36,6 +36,7 @@ interface ShareState {
 
 let shareState: ShareState | null = null;
 let quoteText = '';
+let quoteChapterId = '';
 let quoteTimer = 0;
 
 function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
@@ -314,23 +315,25 @@ export function initShareCardBindings(
       return;
     }
     quoteText = text;
-    let btn = document.querySelector<HTMLButtonElement>('#quote-float');
-    if (!btn && main) {
-      btn = document.createElement('button');
-      btn.id = 'quote-float';
-      btn.className = 'quote-float';
-      btn.dataset.do = 'quote-card';
-      btn.innerHTML = ic('share', 15) + '生成金句卡';
-      main.append(btn);
+    quoteChapterId = ancestor.closest<HTMLElement>('.chapter')?.id || '';
+    let bar = document.querySelector<HTMLElement>('#quote-float');
+    if (!bar && main) {
+      bar = document.createElement('div');
+      bar.id = 'quote-float';
+      bar.className = 'quote-float';
+      bar.setAttribute('role', 'toolbar');
+      bar.setAttribute('aria-label', '选字操作');
+      bar.innerHTML = `<button type="button" data-do="quote-highlight">划线</button><button type="button" data-do="quote-annotate">批注</button><button type="button" data-do="quote-card">${ic('share', 14)}金句卡</button>`;
+      main.append(bar);
     }
-    if (!btn) return;
-    btn.hidden = false;
-    const bw = btn.offsetWidth || 112;
-    const bh = btn.offsetHeight || 36;
+    if (!bar) return;
+    bar.hidden = false;
+    const bw = bar.offsetWidth || 196;
+    const bh = bar.offsetHeight || 36;
     const top = rect.top > bh + 16 ? rect.top - bh - 8 : Math.min(innerHeight - bh - 12, rect.bottom + 8);
     const left = Math.max(12, Math.min(innerWidth - bw - 12, rect.left + rect.width / 2 - bw / 2));
-    btn.style.left = left + 'px';
-    btn.style.top = top + 'px';
+    bar.style.left = left + 'px';
+    bar.style.top = top + 'px';
   }
 
   document.addEventListener('pointerup', () => {
@@ -368,6 +371,17 @@ export function initShareCardBindings(
         const picked = quoteText;
         getSelection()?.removeAllRanges();
         openShareCard(note, { ...getReaderPaperState(), initialQuote: picked });
+        break;
+      }
+      case 'quote-highlight':
+      case 'quote-annotate': {
+        const picked = quoteText;
+        const chapterId = quoteChapterId;
+        getSelection()?.removeAllRanges();
+        hideQuoteFloat();
+        window.dispatchEvent(new CustomEvent('aurora:quote-action', {
+          detail: { action: b.dataset.do === 'quote-highlight' ? 'highlight' : 'annotate', quote: picked, chapterId },
+        }));
         break;
       }
       case 'share-ratio':

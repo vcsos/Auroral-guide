@@ -8,6 +8,11 @@ minutes: 15
 intro: "深入介绍 Maven 的坐标体系、依赖管理、仓库机制、生命周期与插件、多模块管理等核心知识点，覆盖实战技巧与最佳实践。"
 author: "Aurora"
 license: true
+tags:
+  - "Maven"
+  - "Java"
+  - "构建工具"
+difficulty: "beginner"
 ---
 ## 导读 {#intro}
 

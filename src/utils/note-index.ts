@@ -2,6 +2,14 @@ import { z } from 'zod';
 
 const dateField = z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.string().date());
 
+export const DIFFICULTY_LABELS = {
+  beginner: '入门',
+  intermediate: '进阶',
+  advanced: '深入',
+} as const;
+
+export type DifficultyLevel = keyof typeof DIFFICULTY_LABELS;
+
 // Shared by the Astro collection, search, fonts and the Obsidian importer.
 export const noteSchema = z.object({
   title: z.string().trim().min(1),
@@ -19,8 +27,14 @@ export const noteSchema = z.object({
   featuredOrder: z.number().int().positive().optional(),
   featuredTitle: z.string().optional(),
   featuredIntro: z.string().optional(),
+  tags: z.array(z.string().trim().min(1)).default([]),
+  series: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  seriesOrder: z.number().int().positive().optional(),
+  difficulty: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
 }).refine(data => !data.updated || data.updated >= data.date, {
   path: ['updated'], message: '修订日期不能早于发布日期',
+}).refine(data => data.seriesOrder === undefined || Boolean(data.series), {
+  path: ['seriesOrder'], message: '设置 seriesOrder 时必须同时指定 series',
 });
 
 export type NoteData = z.infer<typeof noteSchema>;

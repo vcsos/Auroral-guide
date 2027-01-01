@@ -8,6 +8,13 @@ minutes: 8
 intro: "全面拆解智能体记忆系统的分层架构、存储形式、生命周期、检索机制与生产级演化策略，覆盖短期记忆、长期记忆、混合检索与记忆反思等核心设计。"
 author: "Aurora"
 license: true
+tags:
+  - "Agent"
+  - "记忆系统"
+  - "LangChain4j"
+series: "rag-and-agent"
+seriesOrder: 5
+difficulty: "advanced"
 ---
 ## Agent 的记忆系统是如何设计的? {#memory-system}
 

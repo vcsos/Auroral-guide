@@ -100,6 +100,10 @@ git log -n 3 --oneline -- src/pages/index.astro
 | `featuredOrder` | 例如 `2` | 首页及空搜索推荐共用的顺序。正整数越小越靠前，同号按日期倒序、再按 ID 排。普通文章省略。 |
 | `featuredTitle` | `"哪次提交改了首页？"` | 首页精选卡片短标题，省略时回退到 `title`。 |
 | `featuredIntro` | `"从文件路径缩小排查范围。"` | 首页精选描述，也会用作分享卡默认文案。 |
+| `tags` | `["Redis", "缓存一致性"]` | 知识点标签数组，用于 `/tags`、`/tags/<标签>` 索引、文章顶部标签与全文搜索。 |
+| `series` | `"mysql-and-redis"` | 所属专题 ID，需在 [site.ts](../src/data/site.ts) 的 `SERIES` 中定义，用于 `/series/<id>` 与文末专题关联。 |
+| `seriesOrder` | `3` | 专题内序号（正整数），须与 `series` 同时填写且同一专题内不重复。 |
+| `difficulty` | `"beginner"` / `"intermediate"` / `"advanced"` | 难度分级，分别显示为「入门」「进阶」「深入」。 |
 
 **书写规则**　每个字段独占一行，键名后用半角冒号和空格。文本使用英文双引号，数字和布尔值不加引号。推荐在文本中使用中文引号「」。页面和搜索都按 YAML 解析。可以用单引号和折叠多行摘要，字符串字段不要写成列表。可对照 [普通笔记 git.md](../src/content/notes/git.md) 和 [精选笔记 rag-basics.md](../src/content/notes/rag-basics.md)。
 
@@ -330,12 +334,12 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
 | 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
 | 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 首页自动选取 `updated` 最新的公开笔记。没有修订日期时保留原有 RAG 提示，撤回对应笔记后隐藏。 |
-| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记与路线，后者管项目、精选标题及关于栏目。 |
+| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记、路线、专题与标签，后者管项目、精选标题及关于栏目。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
 | 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。 |
 
-### 15 类页面
+### 20 类页面
 
 下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
 
@@ -345,7 +349,12 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 全部笔记 `/notes` | [notes/index.astro](../src/pages/notes/index.astro) | 搜索、分类、续读和筛选共用 [NotesCatalog.astro](../src/components/NotesCatalog.astro)。 |
 | 分类 `/notes/category/<dir>` | [分类模板](../src/pages/notes/category/%5Bdir%5D.astro) | `SHELVES` 决定路径和分类名，笔记的 `dir` 决定归属。 |
 | 学习路线 `/paths` | [paths.astro](../src/pages/paths.astro) | `TRACKS` 的 `goal`、`desc` 改文案，`ids` 改主线，`optional` 改选读。 |
-| 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮改布局。交互看 [reader.ts](../src/scripts/reader.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
+| 专题系列 `/series` | [series/index.astro](../src/pages/series/index.astro) | `SERIES` 定义专题名称与简介，由笔记 `series` 和 `seriesOrder` 自动聚合。 |
+| 专题详情 `/series/<id>` | [专题模板](../src/pages/series/%5Bid%5D.astro) | 按 `seriesOrder` 顺序展示专题文章、难度与本机已读进度。 |
+| 标签索引 `/tags` | [tags/index.astro](../src/pages/tags/index.astro) | 自动汇总全部公开笔记的 `tags` 并按篇数排序。 |
+| 标签文章 `/tags/<tag>` | [标签模板](../src/pages/tags/%5Btag%5D.astro) | 展示包含该知识点标签的全部公开文章。 |
+| 我的学习 `/study` | [study.astro](../src/pages/study.astro) · [study.ts](../src/scripts/study.ts) | 集中管理近 365 天阅读足迹、继续阅读、路线完成度、文章与章节收藏、划线批注、待复习及本地 JSON 导入导出。 |
+| 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮与知识关联改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
 | 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | `PROJECTS` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
 | 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 正文、耗时条、延迟双删和上一篇/下一篇在模板。面试和权限演示在 [ProjectDemo.astro](../src/components/ProjectDemo.astro)。 |
 | 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | `SOURCE_NOTES` 每项依次为仓库名、显示名、介绍、关联笔记 ID。 |
@@ -417,7 +426,7 @@ featuredIntro: "从三条提交记录开始，按文件路径定位一次修改�
 
 ### 学习数据备份与恢复
 
-收藏、已读、阅读历史和位置、Aa 阅读偏好、深浅主题及首页动画开关都保存在当前浏览器。换设备、换域名、切换端口或清除站点数据前，请先导出。备份是明文 JSON，包含阅读历史，请自行保管。文件只在浏览器本地处理，不上传服务器。
+收藏（文章与章节）、已读、阅读历史和位置、划线与批注、待复习清单、近 365 天阅读足迹、Aa 阅读偏好、深浅主题及首页动画开关都保存在当前浏览器，也可直接进入 `/study`「我的学习」集中查看、管理、导出、导入或清理失效记录。换设备、换域名、切换端口或清除站点数据前，请先导出。备份是明文 JSON，包含阅读历史，请自行保管。文件只在浏览器本地处理，不上传服务器。
 
 1. 按 **Ctrl+K / ⌘K**，手机可点顶栏的搜索按钮。在查找弹窗底部点「备份与恢复」→「导出 JSON」，保管好 `aurora-study-*.json`。
 2. 在目标浏览器打开同一入口，点「选择备份文件」，选择不超过 5 MB 的 JSON。核对本机、文件、恢复后三组数量。只处理当前公开文章，已下架、草稿和未知 ID 会跳过。本机已有的下架文章记录不随文件导出，也不会被替换。选错文件可点「取消导入」。

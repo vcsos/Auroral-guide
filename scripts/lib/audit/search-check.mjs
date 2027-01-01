@@ -105,7 +105,7 @@ export function auditSearchFile({
         return;
       }
 
-      const scalarFields = ['dir', 'category', 'title', 'shortTitle', 'rawTitle', 'featuredTitle', 'intro', 'date', 'author'];
+      const scalarFields = ['dir', 'category', 'title', 'shortTitle', 'rawTitle', 'featuredTitle', 'intro', 'date', 'author', 'series', 'seriesTitle', 'difficulty'];
       for (const field of scalarFields) {
         if (item[field] !== exp[field]) {
           issues.push(
@@ -117,6 +117,7 @@ export function auditSearchFile({
           );
         }
       }
+      compareArrays(item.tags || [], exp.tags || [], `notes[${i}].tags`, loc, `文章 ${id} 的标签`, issues);
 
       const chValid = Array.isArray(item.chapterTitles);
       const secValid = Array.isArray(item.sections);

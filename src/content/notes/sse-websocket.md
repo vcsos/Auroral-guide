@@ -8,6 +8,11 @@ minutes: 7
 intro: "深入解析Server-Sent Events（SSE）和WebSocket两种服务器推送技术的核心原理、协议格式、实现方式及应用场景对比，包含SpringBoot SSE实战代码、背压控制、流式调用优化等工程实践。"
 author: "Aurora"
 license: true
+tags:
+  - "SSE"
+  - "WebSocket"
+  - "流式输出"
+difficulty: "intermediate"
 ---
 ## 什么是 SSE? {#sse}
 

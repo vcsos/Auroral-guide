@@ -4,14 +4,17 @@ import {
   DEVLOGS,
   PICKS_DATA,
   PROJECTS,
+  SERIES,
   SOURCE_NOTES,
   TRACKS,
   type DevlogItem,
   type PickItem,
   type ProjectItem,
+  type SeriesItem,
   type TrackItem,
 } from '../data/site.ts';
 import { parseMarkdown } from './chapters.ts';
+import { buildSeriesGroups, seriesHref } from './series-tags.ts';
 
 export interface KnowledgeSiteData {
   TRACKS: TrackItem[];
@@ -19,11 +22,31 @@ export interface KnowledgeSiteData {
   SOURCE_NOTES: [string, string, string, string][];
   DEVLOGS: DevlogItem[];
   PICKS_DATA: PickItem[];
+  SERIES?: SeriesItem[];
 }
 
 export interface PublishableNote {
   id: string;
   body?: string;
+  data?: {
+    title?: string;
+    shortTitle?: string;
+    date?: string;
+    dir?: 'java' | 'ai' | 'database' | 'tools';
+    intro?: string;
+    tags?: string[];
+    series?: string;
+    seriesOrder?: number;
+    difficulty?: 'beginner' | 'intermediate' | 'advanced';
+  };
+}
+
+export interface SeriesRelation {
+  id: string;
+  title: string;
+  position: number;
+  total: number;
+  href: string;
 }
 
 export interface TrackRelation {
@@ -67,6 +90,7 @@ export interface PickRelation {
 export interface NoteKnowledge<T extends PublishableNote = PublishableNote> {
   backlinks: T[];
   tracks: TrackRelation[];
+  series?: SeriesRelation;
   projects: ProjectRelation[];
   repos: RepoRelation[];
   devlogs: DevlogRelation[];
@@ -79,6 +103,7 @@ const DEFAULT_SITE: KnowledgeSiteData = {
   SOURCE_NOTES,
   DEVLOGS,
   PICKS_DATA,
+  SERIES,
 };
 
 /** Generate stable, unique anchor IDs for devlog entries independent of array index. */
@@ -170,6 +195,7 @@ export function hasKnowledge<T extends PublishableNote>(knowledge: NoteKnowledge
   return (
     knowledge.backlinks.length > 0 ||
     knowledge.tracks.length > 0 ||
+    Boolean(knowledge.series) ||
     knowledge.projects.length > 0 ||
     knowledge.repos.length > 0 ||
     knowledge.devlogs.length > 0 ||
@@ -290,6 +316,39 @@ export function buildKnowledgeGraph<T extends PublishableNote>(
         href: `/picks/${pick.id}`,
       });
     }
+  }
+
+  // 7. Series membership (only published notes)
+  const notesWithData = publishedNotes.filter((n): n is T & { data: NonNullable<PublishableNote['data']> } => Boolean(n.data?.series));
+  const seriesGroups = buildSeriesGroups(
+    notesWithData.map(n => ({
+      id: n.id,
+      data: {
+        title: n.data.title || n.id,
+        shortTitle: n.data.shortTitle || n.id,
+        date: n.data.date || '1970-01-01',
+        dir: n.data.dir || 'tools',
+        intro: n.data.intro || '',
+        tags: n.data.tags || [],
+        series: n.data.series,
+        seriesOrder: n.data.seriesOrder,
+        difficulty: n.data.difficulty,
+      },
+    })),
+    site.SERIES ?? SERIES,
+  );
+  for (const group of seriesGroups) {
+    group.notes.forEach((n, index) => {
+      const entry = graph.get(n.id);
+      if (!entry) return;
+      entry.series = {
+        id: group.meta.id,
+        title: group.meta.title,
+        position: index + 1,
+        total: group.notes.length,
+        href: seriesHref(group.meta.id),
+      };
+    });
   }
 
   return graph;

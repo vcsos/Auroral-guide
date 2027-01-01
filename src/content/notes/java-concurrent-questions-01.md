@@ -8,6 +8,14 @@ minutes: 1
 intro: "梳理线程生命周期，对比 synchronized 和 Lock。"
 author: "Aurora"
 license: false
+tags:
+  - "Java"
+  - "并发编程"
+  - "线程池"
+  - "面试题"
+series: "java-interview-core"
+seriesOrder: 4
+difficulty: "intermediate"
 ---
 ## 一、线程的生命周期 {#thread-lifecycle}
 

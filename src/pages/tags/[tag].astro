@@ -1,0 +1,38 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getNoteIndex } from '../../utils/catalog';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteRow from '../../components/NoteRow.astro';
+import { buildTagGroups } from '../../utils/series-tags';
+import { withBase } from '../../utils/paths';
+import { ic } from '../../utils/icons';
+
+export async function getStaticPaths() {
+  const { notes } = await getNoteIndex();
+  const groups = buildTagGroups(notes);
+  return groups.map(group => ({
+    params: { tag: group.tag },
+    props: { tag: group.tag, notes: group.notes },
+  }));
+}
+
+interface Props {
+  tag: string;
+  notes: CollectionEntry<'notes'>[];
+}
+
+const { tag, notes } = Astro.props;
+---
+
+<BaseLayout title={`#${tag} · 标签 · Aurora`} description={`包含「${tag}」标签的 ${notes.length} 篇技术笔记。`} current="library">
+  <div class="narrow page tag-detail">
+    <div class="page-head">
+      <a href={withBase('/tags')} class="back"><Fragment set:html={ic('back', 17)} />全部标签</a>
+      <h1>#{tag}</h1>
+      <p>共 {notes.length} 篇相关笔记</p>
+    </div>
+    <div class="rows">
+      {notes.map(note => <NoteRow note={note} />)}
+    </div>
+  </div>
+</BaseLayout>

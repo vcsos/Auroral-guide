@@ -4,9 +4,17 @@ import { ic } from '../utils/icons';
 
 interface Props {
   isPaths?: boolean;
+  current?: 'notes' | 'paths' | 'series' | 'tags';
 }
 
-const { isPaths = false } = Astro.props;
+const { isPaths = false, current } = Astro.props;
+const active = current ?? (isPaths ? 'paths' : 'notes');
+const tabs: ['notes' | 'paths' | 'series' | 'tags', string, string][] = [
+  ['notes', '全部笔记', '/notes'],
+  ['paths', '学习路线', '/paths'],
+  ['series', '专题系列', '/series'],
+  ['tags', '标签索引', '/tags'],
+];
 ---
 
 <div class="page-head">
@@ -14,6 +22,7 @@ const { isPaths = false } = Astro.props;
   <h1>技术笔记</h1>
 </div>
 <div class="notes-nav" role="navigation" aria-label="技术笔记栏目">
-  <a href={withBase('/notes')} aria-current={!isPaths ? 'page' : undefined}>全部笔记</a>
-  <a href={withBase('/paths')} aria-current={isPaths ? 'page' : undefined}>学习路线</a>
+  {tabs.map(([id, label, href]) => (
+    <a href={withBase(href)} aria-current={active === id ? 'page' : undefined}>{label}</a>
+  ))}
 </div>

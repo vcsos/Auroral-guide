@@ -6,6 +6,7 @@ import NoteRow from '../components/NoteRow.astro';
 import RepositoryLink from '../components/RepositoryLink.astro';
 import { TRACKS, shelfById } from '../data/site';
 import { emptyKnowledge, hasKnowledge, type NoteKnowledge } from '../utils/knowledge-graph';
+import { difficultyLabel, tagHref } from '../utils/series-tags';
 import { withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
@@ -166,6 +167,7 @@ const bootPayload = {
           <span title="作者"><Fragment set:html={ic('person', 16)} />{note.data.author}</span>
           <time datetime={note.data.date} title="发布日期"><Fragment set:html={ic('calendar', 16)} />{note.data.updated && '首发 '}{note.data.date}</time>
           {note.data.updated && <time datetime={note.data.updated}>修订 {note.data.updated}</time>}
+          {note.data.difficulty && <span class="diff-badge" title="难度等级">{difficultyLabel(note.data.difficulty)}</span>}
           {note.data.env && <span class="note-env">{note.data.env}</span>}
           <span title="预计阅读时间"><Fragment set:html={ic('clock', 16)} />约 {note.data.minutes} 分钟</span>
         </div>
@@ -186,6 +188,14 @@ const bootPayload = {
           <button data-do="copy" title="复制文章链接" aria-label="复制文章链接" set:html={ic('link', 20)} />
         </div>
       </div>
+
+      {note.data.tags.length > 0 && (
+        <div class="note-tags" aria-label="文章标签">
+          {note.data.tags.map(tag => (
+            <a class="tag-pill" href={withBase(tagHref(tag))}>#{tag}</a>
+          ))}
+        </div>
+      )}
 
       <div id="preferences" popover="auto" role="dialog" aria-label="阅读偏好">
         <div class="pref-head">
@@ -255,6 +265,21 @@ const bootPayload = {
                   <Fragment set:html={ic('right')} />
                 </a>
               ))}
+            </div>
+          )}
+
+          {knowledge.series && (
+            <div class="knowledge-group" data-knowledge-group="series">
+              <h2>所属专题</h2>
+              <div class="knowledge-list">
+                <a class="knowledge-item" href={withBase(knowledge.series.href)}>
+                  <div>
+                    <strong>专题：{knowledge.series.title}</strong>
+                    <small>第 {knowledge.series.position} / {knowledge.series.total} 篇</small>
+                  </div>
+                  <Fragment set:html={ic('right', 16)} />
+                </a>
+              </div>
             </div>
           )}
 
@@ -337,9 +362,14 @@ const bootPayload = {
       )}
 
       <div class="out">
-        <button class="finish" data-do="finish" aria-pressed="false">
-          <Fragment set:html={ic('book', 18)} />标记为已读
-        </button>
+        <div class="out-actions">
+          <button class="finish" data-do="finish" aria-pressed="false">
+            <Fragment set:html={ic('book', 18)} />标记为已读
+          </button>
+          <button class="review-toggle" data-do="review" aria-pressed="false">
+            <Fragment set:html={ic('spark', 17)} />加入待复习
+          </button>
+        </div>
         <p>作者 {note.data.author}{note.data.license ? ' · CC BY-NC-SA 4.0' : ''}</p>
       </div>
 

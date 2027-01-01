@@ -196,11 +196,14 @@ export function collectNotes(root, issues) {
   return { entries, allById, noteIndex };
 }
 
-function discoverStaticPageRoutes(root, site) {
+function discoverStaticPageRoutes(root, site, entries = []) {
   const routes = new Set([
     '/',
     '/notes',
     '/paths',
+    '/series',
+    '/tags',
+    '/study',
     '/projects',
     '/opensource',
     '/devlog',
@@ -226,6 +229,10 @@ function discoverStaticPageRoutes(root, site) {
   }
   for (const s of site.SHELVES || []) routes.add(`/notes/category/${s.id}`);
   for (const p of site.PROJECTS || []) routes.add(`/projects/${p.id}`);
+  for (const s of site.SERIES || []) routes.add(`/series/${s.id}`);
+  for (const entry of entries) {
+    for (const tag of entry.data?.tags || []) routes.add(`/tags/${tag}`);
+  }
   for (const item of site.PICKS_DATA || []) {
     if (item.guide) routes.add(`/picks/${item.id}`);
   }
@@ -670,6 +677,41 @@ function auditSiteData(site, siteText, allById, validators, issues) {
     validators.checkLink(item.link, '/devlog/', loc(`DEVLOGS[${i}].link`));
   });
 
+  const seriesIds = new Set();
+  (site.SERIES || []).forEach((item, i) => {
+    if (seriesIds.has(item.id)) {
+      issues.push(createIssue(loc(`SERIES[${i}].id`), item.id, '专题 ID 重复'));
+    }
+    seriesIds.add(item.id);
+  });
+
+  if (seriesIds.size > 0) {
+    const orderBySeries = new Map();
+    for (const note of allById.values()) {
+      const sid = note.data.series;
+      if (!sid) continue;
+      if (!seriesIds.has(sid)) {
+        issues.push(createIssue(`${note.file}:1:1 series`, sid, '笔记引用的专题 ID 未在 src/data/site.ts 的 SERIES 中定义'));
+        continue;
+      }
+      if (!note.data.draft && note.data.seriesOrder !== undefined) {
+        const used = orderBySeries.get(sid) ?? new Map();
+        if (used.has(note.data.seriesOrder)) {
+          issues.push(
+            createIssue(
+              `${note.file}:1:1 seriesOrder`,
+              String(note.data.seriesOrder),
+              `专题 ${sid} 中的序号 ${note.data.seriesOrder} 与 ${used.get(note.data.seriesOrder)} 重复`,
+            ),
+          );
+        } else {
+          used.set(note.data.seriesOrder, note.file);
+          orderBySeries.set(sid, used);
+        }
+      }
+    }
+  }
+
   (site.GOALS_DATA?.items || []).forEach((item, i) => {
     if (item.link) validators.checkLink(item.link, '/goals/', loc(`GOALS_DATA.items[${i}].link`));
   });
@@ -948,7 +990,7 @@ export async function auditSource(root = process.cwd()) {
   const { site, hasSiteFile, siteText } = await loadSiteModule(root);
   const publicInv = inventoryOf(path.resolve(root, 'public'));
   const managedInv = inventoryOf(path.resolve(root, imageDir));
-  const staticRoutes = discoverStaticPageRoutes(root, site);
+  const staticRoutes = discoverStaticPageRoutes(root, site, entries);
   const { parsedFiles, pageAnchors } = await parseAstroFiles(root, site);
 
   const validators = createSourceValidators({

@@ -8,6 +8,14 @@ minutes: 6
 intro: " 灵魂文件：CLAUDE.md,Claude Code 的项目说明书以及模型上下文协议（MCP）,高效工作流"
 author: "Aurora"
 license: true
+tags:
+  - "Claude Code"
+  - "CLAUDE.md"
+  - "MCP"
+  - "AI 编程"
+series: "ai-coding-workflow"
+seriesOrder: 1
+difficulty: "beginner"
 ---
 ## 导读 {#intro}
 

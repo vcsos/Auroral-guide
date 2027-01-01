@@ -9,6 +9,12 @@ intro: "用一句话说明读者能解决什么问题。"
 author: "Aurora"
 license: false
 draft: true
+tags:
+  - "开发工具"
+difficulty: "beginner"
+# 可选专题字段（需在 src/data/site.ts 的 SERIES 中先定义）：
+# series: "ai-coding-workflow"
+# seriesOrder: 1
 ---
 
 ## 遇到了什么问题 {#problem}

@@ -6,6 +6,7 @@ import { readNoteIndex } from './collection.mjs';
 
 export function searchPayload(index = readNoteIndex(), site = siteMod) {
   const { featured, byId, canLink } = index;
+  const seriesMap = new Map((site.SERIES || []).map(s => [s.id, s]));
   const notes = index.notes.map(({ id, data, body }) => ({
     id,
     dir: data.dir,
@@ -17,6 +18,10 @@ export function searchPayload(index = readNoteIndex(), site = siteMod) {
     intro: data.intro,
     date: data.date,
     author: data.author,
+    tags: data.tags || [],
+    series: data.series || '',
+    seriesTitle: data.series ? seriesMap.get(data.series)?.title || '' : '',
+    difficulty: data.difficulty || '',
     ...chaptersOf(body, id),
   }));
   return {

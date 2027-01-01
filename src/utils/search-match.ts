@@ -9,6 +9,10 @@ export interface SearchNoteItem {
   intro: string;
   date: string;
   author: string;
+  tags?: string[];
+  series?: string;
+  seriesTitle?: string;
+  difficulty?: string;
   chapterTitles: string[];
   chapterIds?: string[];
   legacyParts?: number[];
@@ -54,7 +58,16 @@ export function matchNote(note: SearchNoteItem, terms: string[]): NoteMatch | un
   const intro = compact(note.intro);
   const chapters = note.chapterTitles.map(compact);
   const sections = note.sections.map(compact);
-  const fields = [...titles, intro, ...chapters, ...sections, compact(note.category), compact(note.author)];
+  const fields = [
+    ...titles,
+    intro,
+    ...chapters,
+    ...sections,
+    compact(note.category),
+    compact(note.author),
+    ...(note.tags || []).map(compact),
+    compact(note.seriesTitle || ''),
+  ];
   if (!terms.every(term => fields.some(field => field.includes(term)))) return;
 
   // Keep frequency a tie-breaker so a long code example can't outrank a title.

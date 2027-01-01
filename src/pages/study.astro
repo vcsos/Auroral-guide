@@ -1,0 +1,147 @@
+---
+import { getNoteIndex } from '../utils/catalog';
+import { chaptersOf } from '../utils/chapters';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TRACKS, shelfById } from '../data/site';
+import { withBase } from '../utils/paths';
+import { ic } from '../utils/icons';
+
+const { notes, byId } = await getNoteIndex();
+
+const studyBoot = {
+  notes: notes.map(n => {
+    const ch = chaptersOf(n.body || '', n.id);
+    return {
+      id: n.id,
+      title: n.data.title,
+      shortTitle: n.data.shortTitle,
+      dir: n.data.dir,
+      category: shelfById(n.data.dir)?.title || n.data.dir,
+      date: n.data.date,
+      chapterTitles: ch.chapterTitles,
+      chapterIds: ch.chapterIds,
+      legacyParts: ch.legacyParts,
+    };
+  }),
+  tracks: TRACKS.map(t => ({
+    id: t.id,
+    title: t.title,
+    goal: t.goal,
+    ids: t.ids.filter(id => byId.has(id)),
+  })).filter(t => t.ids.length > 0),
+};
+---
+
+<BaseLayout title="我的学习 · Aurora" description="集中管理个人阅读足迹、继续阅读、收藏文章与章节、划线批注、学习路线进度、待复习清单及本地 JSON 备份。" current="library">
+  <div class="narrow page study-page">
+    <div class="page-head">
+      <a href={withBase('/')} class="back"><Fragment set:html={ic('back', 17)} />首页</a>
+      <h1>我的学习</h1>
+      <p>所有记录仅保存在当前浏览器本地，无需账号，支持随时导出与恢复。</p>
+    </div>
+
+    <section class="study-kpis" aria-label="学习概览">
+      <div class="study-kpi"><small>已读文章</small><strong data-kpi="done">0</strong></div>
+      <div class="study-kpi"><small>正在阅读</small><strong data-kpi="reading">0</strong></div>
+      <div class="study-kpi"><small>文章收藏</small><strong data-kpi="bookmarks">0</strong></div>
+      <div class="study-kpi"><small>划线笔记</small><strong data-kpi="highlights">0</strong></div>
+    </section>
+
+    <section class="footprint-card" aria-label="阅读足迹">
+      <div class="footprint-head">
+        <div>
+          <h2>阅读足迹 <small>近 365 天</small></h2>
+          <p class="footprint-joined" data-fp-joined>
+            <Fragment set:html={ic('calendar', 15)} />
+            <span>来这里的第 1 天</span>
+          </p>
+        </div>
+        <div class="footprint-legend" aria-hidden="true">
+          <span class="fp-empty-key"><i class="fp-cell lv-0"></i>暂无数据</span>
+          <span class="fp-scale">
+            少
+            <i class="fp-cell lv-0"></i>
+            <i class="fp-cell lv-1"></i>
+            <i class="fp-cell lv-2"></i>
+            <i class="fp-cell lv-3"></i>
+            <i class="fp-cell lv-4"></i>
+            多
+          </span>
+        </div>
+      </div>
+
+      <div class="footprint-stats">
+        <div><small>阅读天数</small><b data-fp-days>0 天</b></div>
+        <div><small>阅读篇数</small><b data-fp-notes>0 篇</b></div>
+        <div><small>当前连续</small><b data-fp-streak>0 天</b></div>
+        <div><small>最长连续</small><b data-fp-longest>0 天</b></div>
+      </div>
+
+      <div class="footprint-board">
+        <div class="footprint-months" data-fp-months aria-hidden="true"></div>
+        <div class="footprint-grid-wrap">
+          <div class="footprint-weekdays" aria-hidden="true">
+            <span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span>日</span>
+          </div>
+          <div class="footprint-grid" data-fp-grid role="grid" aria-label="近 365 天每日阅读热力图"></div>
+        </div>
+      </div>
+
+      <div class="footprint-detail" data-fp-detail aria-live="polite"></div>
+    </section>
+
+    <section class="study-block" aria-label="继续阅读">
+      <div class="head">
+        <h2>继续阅读</h2>
+        <a class="link" href={withBase('/notes')}>全部笔记 <Fragment set:html={ic('right', 15)} /></a>
+      </div>
+      <div class="continue-list" data-study-continue></div>
+    </section>
+
+    <section class="study-block" aria-label="学习路线完成度">
+      <div class="head">
+        <h2>学习路线完成度</h2>
+        <a class="link" href={withBase('/paths')}>查看路线 <Fragment set:html={ic('right', 15)} /></a>
+      </div>
+      <div class="study-tracks" data-study-tracks></div>
+    </section>
+
+    <section class="study-block study-tabs-wrap" aria-label="学习记录管理">
+      <div class="study-tablist" role="tablist" aria-label="学习记录分类">
+        <button role="tab" id="st-tab-saved" data-study-tab="saved" aria-selected="true" aria-controls="st-panel">
+          我的收藏 <small data-tab-count="saved">0</small>
+        </button>
+        <button role="tab" id="st-tab-history" data-study-tab="history" aria-selected="false" aria-controls="st-panel" tabindex="-1">
+          阅读历史 <small data-tab-count="history">0</small>
+        </button>
+        <button role="tab" id="st-tab-highlights" data-study-tab="highlights" aria-selected="false" aria-controls="st-panel" tabindex="-1">
+          划线批注 <small data-tab-count="highlights">0</small>
+        </button>
+        <button role="tab" id="st-tab-review" data-study-tab="review" aria-selected="false" aria-controls="st-panel" tabindex="-1">
+          待复习 <small data-tab-count="review">0</small>
+        </button>
+      </div>
+      <div id="st-panel" class="study-panel" role="tabpanel" aria-labelledby="st-tab-saved" data-study-panel></div>
+    </section>
+
+    <section class="study-block study-manage" aria-label="学习数据管理">
+      <h2>数据备份与维护</h2>
+      <div class="study-manage-actions">
+        <button type="button" class="link" data-study-action="export">导出学习记录</button>
+        <button type="button" class="link" data-study-action="import">导入学习记录</button>
+        <button type="button" class="link" data-study-action="clean">清理失效记录</button>
+      </div>
+      <p class="study-manage-status" role="status" aria-live="polite" data-study-status></p>
+    </section>
+  </div>
+
+  <script type="application/json" id="study-boot-data" set:html={JSON.stringify(studyBoot)} />
+  <script>
+    import { initStudyCenter, type StudyBootPayload } from '../scripts/study';
+    const el = document.getElementById('study-boot-data');
+    if (el) {
+      const payload: StudyBootPayload = JSON.parse(el.textContent || '{}');
+      initStudyCenter(payload);
+    }
+  </script>
+</BaseLayout>

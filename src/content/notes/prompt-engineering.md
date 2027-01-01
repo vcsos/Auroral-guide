@@ -8,6 +8,13 @@ minutes: 9
 intro: "系统梳理 Prompt 的核心技巧，涵盖角色扮演、CoT、少样本学习、任务分解、结构化输出、防注入及提示词路由等工程实践。"
 author: "Aurora"
 license: true
+tags:
+  - "Prompt"
+  - "LLM"
+  - "AI 应用"
+series: "rag-and-agent"
+seriesOrder: 1
+difficulty: "beginner"
 ---
 ## 什么是 Prompt? {#prompt}
 

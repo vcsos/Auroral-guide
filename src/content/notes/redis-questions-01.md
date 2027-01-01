@@ -8,6 +8,13 @@ minutes: 1
 intro: "从 Redis 的速度谈到持久化机制。"
 author: "Aurora"
 license: false
+tags:
+  - "Redis"
+  - "缓存"
+  - "面试题"
+series: "mysql-and-redis"
+seriesOrder: 4
+difficulty: "intermediate"
 ---
 ## 一、Redis 为什么快 {#performance}
 

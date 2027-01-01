@@ -8,6 +8,13 @@ minutes: 9
 intro: "深入解析 Spec Coding 的概念、步骤、原则与落地方法，涵盖大型项目 Spec 组织、AI 任务执行、三色标签和完成自检清单等实操内容。"
 author: "Aurora"
 license: true
+tags:
+  - "Spec Coding"
+  - "Claude Code"
+  - "AI 编程"
+series: "ai-coding-workflow"
+seriesOrder: 2
+difficulty: "intermediate"
 ---
 ## 什么是 Spec Coding? {#spec-coding}
 

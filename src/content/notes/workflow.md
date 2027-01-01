@@ -10,6 +10,13 @@ author: "Aurora"
 license: true
 featuredOrder: 3
 featuredTitle: "Agent 什么时候应该停下来？"
+tags:
+  - "Agent"
+  - "工作流编排"
+  - "LLM"
+series: "rag-and-agent"
+seriesOrder: 4
+difficulty: "intermediate"
 ---
 ## AI 工作流 {#workflow}
 

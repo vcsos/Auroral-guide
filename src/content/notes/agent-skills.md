@@ -8,6 +8,13 @@ minutes: 5
 intro: "Agent Skill 的定义、设计哲学、与 Prompt/MCP/Function Calling 的关系，以及 SKILL.md 的写法"
 author: "Aurora"
 license: true
+tags:
+  - "Agent"
+  - "SKILL.md"
+  - "工程规范"
+series: "rag-and-agent"
+seriesOrder: 6
+difficulty: "intermediate"
 ---
 ## 什么是 Agent Skill? {#agent-skill}
 

@@ -28,6 +28,13 @@ export interface TrackItem {
   optional: string[];
 }
 
+export interface SeriesItem {
+  id: string;
+  title: string;
+  description: string;
+  dir?: ShelfId;
+}
+
 export interface DevlogItem {
   date: string;
   tag: string;
@@ -135,6 +142,33 @@ export const TRACKS: TrackItem[] = [
     desc: '管理代码、配置开发环境、组织项目构建。',
     ids: ['git', 'idea-plugins', 'maven'],
     optional: ['claude-md', 'network-analysis', 'spec-coding'],
+  },
+];
+
+export const SERIES: SeriesItem[] = [
+  {
+    id: 'rag-and-agent',
+    title: '从零理解 RAG 与 Agent',
+    description: '围绕提示词工程、文档切分与检索增强、智能体架构、工作流编排与记忆分层，系统梳理 AI 应用的核心链路。',
+    dir: 'ai',
+  },
+  {
+    id: 'java-interview-core',
+    title: 'Java 核心与面试精讲',
+    description: '从语言基础、集合框架到并发锁机制与 JVM 原理，围绕高频工程问题与面试考点成体系拆解。',
+    dir: 'java',
+  },
+  {
+    id: 'mysql-and-redis',
+    title: 'MySQL 与 Redis 原理及实战',
+    description: '串联索引事务、慢查询排查与缓存三大问题、多级缓存和一致性方案，打通数据存储核心脉络。',
+    dir: 'database',
+  },
+  {
+    id: 'ai-coding-workflow',
+    title: 'Claude Code 与 AI 工程化实践',
+    description: '记录 CLAUDE.md、Spec Coding 规范驱动研发与真实项目协作的完整工程方法。',
+    dir: 'ai',
   },
 ];
 
@@ -508,4 +542,8 @@ export const GOALS_DATA: {
 
 export function shelfById(id: string): Shelf | undefined {
   return SHELVES.find(s => s.id === id);
+}
+
+export function seriesById(id: string): SeriesItem | undefined {
+  return SERIES.find(s => s.id === id);
 }

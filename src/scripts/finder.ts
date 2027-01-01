@@ -351,6 +351,7 @@ export function openMenuModal(): void {
     ['projects', '实战项目', '/projects'],
     ['picks', '精选推荐', '/picks'],
     ['about', '关于', '/about'],
+    ['study', '我的学习', '/study'],
   ];
   const navLinks = sections
     .map(([k, zh, href]) => `<a href="${withBase(href, base)}" ${k === current ? 'aria-current="page"' : ''}>${zh}</a>`)
@@ -387,7 +388,7 @@ export function openFinderModal(tab: FinderTab = 'search', returning = false): v
       isStorageVolatile()
         ? '浏览器限制了本地存储，本次变更仅在当前页面有效。'
         : '收藏、进度和阅读历史仅保存在当前浏览器，清除网站数据后会丢失。'
-    }</span><button class="link" data-do="study-backup">备份与恢复</button></div>
+    }</span><span class="storage-links"><a class="link" href="${withBase('/study', baseOf())}">我的学习</a><button class="link" data-do="study-backup">备份与恢复</button></span></div>
   </div>`;
   showModalDialog(dialog);
   selectTab(tab, true);

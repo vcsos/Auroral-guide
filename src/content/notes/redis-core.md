@@ -10,6 +10,14 @@ author: "Aurora"
 license: true
 featuredOrder: 5
 featuredTitle: "从请求分布看缓存穿透、击穿与雪崩"
+tags:
+  - "Redis"
+  - "缓存一致性"
+  - "多级缓存"
+  - "高并发"
+series: "mysql-and-redis"
+seriesOrder: 3
+difficulty: "advanced"
 ---
 ## 什么是 Redis？ {#redis}
 

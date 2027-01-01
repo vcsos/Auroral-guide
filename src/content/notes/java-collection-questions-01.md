@@ -8,6 +8,13 @@ minutes: 1
 intro: "比较 ArrayList 与 LinkedList，再看 HashMap 的内部结构。"
 author: "Aurora"
 license: false
+tags:
+  - "Java"
+  - "集合框架"
+  - "面试题"
+series: "java-interview-core"
+seriesOrder: 2
+difficulty: "intermediate"
 ---
 ## 一、ArrayList 与 LinkedList {#lists}
 

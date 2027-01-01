@@ -8,6 +8,13 @@ minutes: 9
 intro: "深入介绍 AI Agent 的发展演变、核心组成、工具调用、通信协议、Agentic 工作流等核心知识点，覆盖面试高频问题与最佳实践"
 author: "Aurora"
 license: true
+tags:
+  - "Agent"
+  - "LLM"
+  - "工具调用"
+series: "rag-and-agent"
+seriesOrder: 3
+difficulty: "intermediate"
 ---
 ## AI Agent 的发展演变? {#evolution}
 

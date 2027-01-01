@@ -8,6 +8,11 @@ minutes: 7
 intro: "全面梳理 Git 版本控制系统的核心知识，涵盖本地/集中式/分布式版本控制演进、Git 快照存储模型、三种工作状态、基本操作流程、分支管理及远程仓库使用，附学习资料推荐。"
 author: "Aurora"
 license: true
+tags:
+  - "Git"
+  - "版本控制"
+  - "开发工具"
+difficulty: "beginner"
 ---
 ## 一. 版本控制 {#version-control}
 

@@ -3,12 +3,28 @@ import {
   localReaderPrefs, maxBackupBytes, parseBackup, restoreData, serializeBackup, validateData, writeStudyData,
   type Catalog, type StudyData,
 } from '../utils/study-data';
-import { getBookmarks, getCompleted, getReadingMap, getSavedAt, readStore } from './storage';
+import {
+  getActivity,
+  getBookmarks,
+  getChapterBookmarks,
+  getCompleted,
+  getHighlights,
+  getReadingMap,
+  getReviews,
+  getSavedAt,
+  readStore,
+} from './storage';
 
 function localRecords() {
   return {
-    bookmarks: [...getBookmarks()], completed: [...getCompleted()],
-    reading: getReadingMap(), savedAt: getSavedAt(),
+    bookmarks: [...getBookmarks()],
+    completed: [...getCompleted()],
+    reading: getReadingMap(),
+    savedAt: getSavedAt(),
+    chapters: getChapterBookmarks(),
+    highlights: getHighlights(),
+    reviews: getReviews(),
+    activity: getActivity(),
   };
 }
 
@@ -33,6 +49,9 @@ function keepUnlisted(next: StudyData, catalog: Catalog) {
   for (const [id, time] of Object.entries(local.savedAt)) {
     if (!catalog.has(id)) next.savedAt[id] = time;
   }
+  if (next.chapters) next.chapters.push(...local.chapters.filter(c => !catalog.has(c.noteId)));
+  if (next.highlights) next.highlights.push(...local.highlights.filter(h => !catalog.has(h.noteId)));
+  if (next.reviews) next.reviews.push(...local.reviews.filter(r => !catalog.has(r.noteId)));
 }
 
 function download(data: StudyData, before = false) {
@@ -50,7 +69,10 @@ function download(data: StudyData, before = false) {
 }
 
 const counts = (data: StudyData) =>
-  `收藏 ${data.bookmarks.length} 篇，已读 ${data.completed.length} 篇，阅读记录 ${Object.keys(data.reading).length} 条`;
+  `收藏 ${data.bookmarks.length} 篇，已读 ${data.completed.length} 篇，阅读记录 ${Object.keys(data.reading).length} 条` +
+  `${data.highlights?.length ? `，划线 ${data.highlights.length} 条` : ''}` +
+  `${data.chapters?.length ? `，收藏章节 ${data.chapters.length} 处` : ''}` +
+  `${data.reviews?.length ? `，待复习 ${data.reviews.length} 项` : ''}`;
 
 export function openBackup(dialog: HTMLDialogElement, catalog: Catalog, back: () => void) {
   const panel = document.createElement('div');

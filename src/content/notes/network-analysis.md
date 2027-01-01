@@ -8,6 +8,14 @@ minutes: 2
 intro: " 利用ClaudeCode实现网络流量分析(计算机网络课程设计),包括对于Skill.md绘图的安装,Java编程实现GUI界面"
 author: "Aurora"
 license: true
+tags:
+  - "Claude Code"
+  - "计算机网络"
+  - "SNMP"
+  - "Java"
+series: "ai-coding-workflow"
+seriesOrder: 3
+difficulty: "intermediate"
 ---
 ## 导读 {#intro}
 

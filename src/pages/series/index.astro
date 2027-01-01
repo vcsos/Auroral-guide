@@ -1,0 +1,43 @@
+---
+import { getNoteIndex } from '../../utils/catalog';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NotebookHead from '../../components/NotebookHead.astro';
+import { buildSeriesGroups, difficultyLabel, seriesHref } from '../../utils/series-tags';
+import { withBase } from '../../utils/paths';
+import { ic } from '../../utils/icons';
+
+const { notes } = await getNoteIndex();
+const groups = buildSeriesGroups(notes);
+---
+
+<BaseLayout title="专题系列 · 技术笔记 · Aurora" description="围绕特定工程主题成体系组织的系列文章。" current="library">
+  <div class="narrow page series-index">
+    <NotebookHead current="series" />
+    <p class="section-intro">围绕同一工程问题成体系组织的专题文章，可按顺序通读或按需检索。</p>
+    <div class="series-grid">
+      {groups.map(group => (
+        <section class="series-card">
+          <div class="series-card-head">
+            <h2><a href={withBase(seriesHref(group.meta.id))}>{group.meta.title}</a></h2>
+            <small>{group.notes.length} 篇文章</small>
+          </div>
+          <p class="series-desc">{group.meta.description}</p>
+          <ol class="series-preview">
+            {group.notes.map((note, idx) => (
+              <li>
+                <a href={withBase(`/notes/${note.id}`)}>
+                  <span class="series-num">{String(idx + 1).padStart(2, '0')}</span>
+                  <span class="series-note-title">{note.data.shortTitle}</span>
+                  {note.data.difficulty && <small class="diff-badge">{difficultyLabel(note.data.difficulty)}</small>}
+                </a>
+              </li>
+            ))}
+          </ol>
+          <a class="link series-more" href={withBase(seriesHref(group.meta.id))}>
+            查看完整专题 <Fragment set:html={ic('right', 16)} />
+          </a>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

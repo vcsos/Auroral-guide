@@ -8,6 +8,11 @@ minutes: 5
 intro: "全面盘点 IntelliJ IDEA 中提升开发效率的必备插件，涵盖主题美化、代码规范检查、快捷键辅助、控制台增强、依赖分析等十余款实用工具，附详细安装与使用指南。"
 author: "Aurora"
 license: true
+tags:
+  - "IntelliJ IDEA"
+  - "Java"
+  - "效率工具"
+difficulty: "beginner"
 ---
 ## 一.IDEA 美观主题插件 {#themes}
 

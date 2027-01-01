@@ -10,6 +10,14 @@ author: "Aurora"
 license: true
 featuredOrder: 4
 featuredTitle: "为什么建了索引，查询却没用上？"
+tags:
+  - "MySQL"
+  - "索引"
+  - "事务"
+  - "慢查询"
+series: "mysql-and-redis"
+seriesOrder: 1
+difficulty: "intermediate"
 ---
 ## 什么是 MySQL? {#mysql}
 

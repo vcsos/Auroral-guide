@@ -5,6 +5,7 @@ import { parse as parseHtml } from 'parse5';
 import { parse as parseCss, walk as walkCss } from 'css-tree';
 import { imageFiles, imagePrefix } from '../../../src/utils/note-images.ts';
 import { buildKnowledgeGraph, devlogAnchors, hasKnowledge } from '../../../src/utils/knowledge-graph.ts';
+import { buildSeriesGroups, buildTagGroups } from '../../../src/utils/series-tags.ts';
 import { imageKey } from '../../../src/utils/read-image.ts';
 import { privateImages } from '../publication.mjs';
 import {
@@ -118,6 +119,15 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, outDir, i
     'now/index.html',
     'goals/index.html',
   ];
+  if (fs.existsSync(path.resolve(outDir, 'study/index.html')) || (site.SERIES && site.SERIES.length > 0)) {
+    requiredPages.push('study/index.html', 'series/index.html', 'tags/index.html');
+    for (const group of buildSeriesGroups(noteIndex.notes, site.SERIES)) {
+      requiredPages.push(`series/${group.meta.id}/index.html`);
+    }
+    for (const tg of buildTagGroups(noteIndex.notes)) {
+      requiredPages.push(`tags/${tg.tag}/index.html`);
+    }
+  }
   for (const s of site.SHELVES || []) requiredPages.push(`notes/category/${s.id}/index.html`);
   for (const p of site.PROJECTS || []) requiredPages.push(`projects/${p.id}/index.html`);
   for (const item of site.PICKS_DATA || []) {
@@ -256,6 +266,7 @@ function verifyKnowledgeSection(note, page, expected, effectiveBase, site, draft
   const githubBase = String(site.PROFILE?.github || 'https://github.com/vcsos').replace(/\/+$/, '');
   const expectedByGroup = {
     projects: expected.projects.map(p => p.href),
+    series: expected.series ? [expected.series.href] : [],
     tracks: expected.tracks.map(t => t.href),
     backlinks: expected.backlinks.map(n => `/notes/${n.id}`),
     picks: expected.picks.map(p => p.href),
