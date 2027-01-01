@@ -1,0 +1,41 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RelatedNotes from '../../components/RelatedNotes.astro';
+import { getCheatsheetIndex } from '../../utils/catalog';
+import { shelfById } from '../../data/site';
+import { ic } from '../../utils/icons';
+import { withBase } from '../../utils/paths';
+
+export async function getStaticPaths() {
+  const { items } = await getCheatsheetIndex();
+  return items.map(sheet => ({
+    params: { id: sheet.id },
+    props: { sheet },
+  }));
+}
+
+interface Props {
+  sheet: CollectionEntry<'cheatsheets'>;
+}
+
+const { sheet } = Astro.props;
+const { Content } = await render(sheet);
+const shelfTitle = shelfById(sheet.data.dir)?.title || sheet.data.dir;
+---
+<BaseLayout title={`${sheet.data.title} · 速查表 · Aurora`} description={sheet.data.intro} current="library">
+  <div class="narrow page case-page cheatsheet-detail">
+    <a class="back" href={withBase('/cheatsheets')}><Fragment set:html={ic('back', 17)} />速查表</a>
+    <div class="log-meta til-meta">
+      <span>{shelfTitle}</span>
+      <time datetime={sheet.data.date}>{sheet.data.date.replaceAll('-', '.')}</time>
+      {sheet.data.updated && <small>修订 {sheet.data.updated}</small>}
+    </div>
+    <h1>{sheet.data.title}</h1>
+    <p class="section-intro">{sheet.data.intro}</p>
+    <article class="case-story cheatsheet-body">
+      <Content />
+    </article>
+    {sheet.data.related.length > 0 && <RelatedNotes title="关联技术笔记" ids={sheet.data.related} />}
+  </div>
+</BaseLayout>

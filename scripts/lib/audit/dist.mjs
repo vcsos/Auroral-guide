@@ -105,7 +105,7 @@ function routeInfoOfHtml(relInDist) {
   return { routes: [withHtml, withoutHtml], pageDir: withHtml };
 }
 
-function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, outDir, issues }) {
+function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, extraCollections, outDir, issues }) {
   const requiredPages = [
     'index.html',
     '404.html',
@@ -129,7 +129,35 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, outDir, i
     }
   }
   for (const s of site.SHELVES || []) requiredPages.push(`notes/category/${s.id}/index.html`);
-  for (const p of site.PROJECTS || []) requiredPages.push(`projects/${p.id}/index.html`);
+  const projectList = extraCollections?.projects?.present ? extraCollections.projects.published : site.PROJECTS || [];
+  for (const p of projectList) requiredPages.push(`projects/${p.id}/index.html`);
+  if (extraCollections?.devlogs?.present) {
+    for (const d of extraCollections.devlogs.published) requiredPages.push(`devlog/${d.id}/index.html`);
+    for (const d of extraCollections.devlogs.drafts) {
+      const p = `devlog/${d.id}/index.html`;
+      if (distInv.exact.has(p)) {
+        issues.push(createIssue(`${outRel}/${p}:1:1`, d.id, `草稿短记 ${d.file} 被意外输出到了构建目录`));
+      }
+    }
+  }
+  if (extraCollections?.projects?.present) {
+    for (const p of extraCollections.projects.drafts) {
+      const out = `projects/${p.id}/index.html`;
+      if (distInv.exact.has(out)) {
+        issues.push(createIssue(`${outRel}/${out}:1:1`, p.id, `草稿项目 ${p.file} 被意外输出到了构建目录`));
+      }
+    }
+  }
+  if (extraCollections?.cheatsheets?.present) {
+    requiredPages.push('cheatsheets/index.html');
+    for (const c of extraCollections.cheatsheets.published) requiredPages.push(`cheatsheets/${c.id}/index.html`);
+    for (const c of extraCollections.cheatsheets.drafts) {
+      const out = `cheatsheets/${c.id}/index.html`;
+      if (distInv.exact.has(out)) {
+        issues.push(createIssue(`${outRel}/${out}:1:1`, c.id, `草稿速查表 ${c.file} 被意外输出到了构建目录`));
+      }
+    }
+  }
   for (const item of site.PICKS_DATA || []) {
     const page = `picks/${item.id}/index.html`;
     if (item.guide) requiredPages.push(page);
@@ -631,6 +659,7 @@ export function auditDist({
       distInv,
       noteIndex: sourceResult.noteIndex,
       site: sourceResult.site,
+      extraCollections: sourceResult.extraCollections,
       outDir: absOut,
       issues,
     });
@@ -700,10 +729,22 @@ export function auditDist({
   // Verify reader chapters, subheadings, smartypants typography, TOC, boot data and knowledge links
   if (sourceResult) {
     const draftIds = new Set(sourceResult.noteIndex.drafts.map(d => d.id));
-    const knowledgeGraph = buildKnowledgeGraph(sourceResult.noteIndex.notes, sourceResult.site);
+    const extra = sourceResult.extraCollections;
+    const effectiveDevlogs = extra?.devlogs?.present
+      ? extra.devlogs.published.map(d => ({ ...d.data, id: d.id }))
+      : sourceResult.site.DEVLOGS || [];
+    const effectiveProjects = extra?.projects?.present
+      ? extra.projects.published.map(p => ({ ...p.data, id: p.id }))
+      : sourceResult.site.PROJECTS || [];
+    const graphSite = {
+      ...sourceResult.site,
+      DEVLOGS: effectiveDevlogs,
+      PROJECTS: effectiveProjects,
+    };
+    const knowledgeGraph = buildKnowledgeGraph(sourceResult.noteIndex.notes, graphSite);
     const devlogPage = pagesByRoute.get('/devlog');
     if (devlogPage && checkCompleteness) {
-      for (const anchorId of devlogAnchors(sourceResult.site.DEVLOGS || [])) {
+      for (const anchorId of devlogAnchors(effectiveDevlogs)) {
         if (!devlogPage.anchors.has(anchorId)) {
           issues.push(createIssue(`${devlogPage.relFile}:1:1`, `#${anchorId}`, '开发短记页面缺少预期的稳定锚点'));
         }
@@ -714,7 +755,7 @@ export function auditDist({
       if (page) {
         verifyReaderPage(note, page, issues, draftIds);
         if (checkCompleteness) {
-          verifyKnowledgeSection(note, page, knowledgeGraph.get(note.id), effectiveBase, sourceResult.site, draftIds, issues);
+          verifyKnowledgeSection(note, page, knowledgeGraph.get(note.id), effectiveBase, graphSite, draftIds, issues);
         }
       }
     }

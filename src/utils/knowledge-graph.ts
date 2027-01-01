@@ -18,9 +18,9 @@ import { buildSeriesGroups, seriesHref } from './series-tags.ts';
 
 export interface KnowledgeSiteData {
   TRACKS: TrackItem[];
-  PROJECTS: ProjectItem[];
+  PROJECTS: Array<Pick<ProjectItem, 'id' | 'title' | 'type' | 'posts'>>;
   SOURCE_NOTES: [string, string, string, string][];
-  DEVLOGS: DevlogItem[];
+  DEVLOGS: Array<Pick<DevlogItem, 'date' | 'tag' | 'title'> & { link?: string; related?: string[] }>;
   PICKS_DATA: PickItem[];
   SERIES?: SeriesItem[];
 }
@@ -107,7 +107,7 @@ const DEFAULT_SITE: KnowledgeSiteData = {
 };
 
 /** Generate stable, unique anchor IDs for devlog entries independent of array index. */
-export function devlogAnchors(items: DevlogItem[] = DEVLOGS): string[] {
+export function devlogAnchors(items: Array<{ date: string; title: string }> = DEVLOGS): string[] {
   const seen = new Set<string>();
   return items.map(item => {
     const hash = createHash('sha256')
@@ -289,18 +289,22 @@ export function buildKnowledgeGraph<T extends PublishableNote>(
   const devlogs = site.DEVLOGS || [];
   const anchors = devlogAnchors(devlogs);
   devlogs.forEach((item, index) => {
-    const targetId = resolveNoteLinkId(item.link, '/devlog/');
-    if (!targetId) return;
-    const entry = graph.get(targetId);
-    if (!entry) return;
+    const targets = new Set<string>();
+    const fromLink = item.link ? resolveNoteLinkId(item.link, '/devlog/') : null;
+    if (fromLink) targets.add(fromLink);
+    for (const relId of item.related || []) targets.add(relId);
     const id = anchors[index];
-    entry.devlogs.push({
-      id,
-      date: item.date,
-      tag: item.tag,
-      title: item.title,
-      href: `/devlog#${id}`,
-    });
+    for (const targetId of targets) {
+      const entry = graph.get(targetId);
+      if (!entry || entry.devlogs.some(d => d.id === id)) continue;
+      entry.devlogs.push({
+        id,
+        date: item.date,
+        tag: item.tag,
+        title: item.title,
+        href: `/devlog#${id}`,
+      });
+    }
   });
 
   // 6. Picks guides (only items with standalone guide pages; dedupe by pick ID)

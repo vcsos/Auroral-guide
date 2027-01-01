@@ -6,8 +6,18 @@ import { stringify } from 'yaml';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import { chapterDetails, headingMarker, parseMarkdown } from '../../src/utils/chapters.ts';
+import { cheatsheetSchema, devlogSchema, entryId, projectSchema } from '../../src/utils/content-schemas.ts';
 import { noteId, noteSchema } from '../../src/utils/note-index.ts';
-import { NOTES, readNoteIndex } from './collection.mjs';
+import {
+  CHEATSHEETS_DIR,
+  DEVLOGS_DIR,
+  NOTES,
+  PROJECTS_DIR,
+  readCheatsheetIndex,
+  readDevlogIndex,
+  readNoteIndex,
+  readProjectIndex,
+} from './collection.mjs';
 import { openVault } from './vault.mjs';
 import { imagePlan } from './optimize-image.mjs';
 import { saveNote } from './write-note.mjs';
@@ -140,14 +150,34 @@ async function convertBody(content, vault, index, plan) {
   return result + content.slice(offset);
 }
 
+function splitList(raw) {
+  if (!raw) return undefined;
+  if (Array.isArray(raw)) return raw.map(s => String(s).trim()).filter(Boolean);
+  return String(raw).split(/[,，]/).map(s => s.trim()).filter(Boolean);
+}
+
+const TARGET_TYPES = {
+  note: { dir: NOTES, schema: noteSchema, idCheck: noteId, read: readNoteIndex },
+  devlog: { dir: DEVLOGS_DIR, schema: devlogSchema, idCheck: entryId, read: readDevlogIndex },
+  cheatsheet: { dir: CHEATSHEETS_DIR, schema: cheatsheetSchema, idCheck: entryId, read: readCheatsheetIndex },
+  project: { dir: PROJECTS_DIR, schema: projectSchema, idCheck: entryId, read: readProjectIndex },
+};
+
 export async function importNote(input, options = {}, root = process.cwd()) {
+  const type = options.type ?? 'note';
+  const kind = TARGET_TYPES[type];
+  if (!kind) throw new Error('不支持的导入类型：' + type + '（可选 note | devlog | cheatsheet | project）');
+
   const vault = openVault(input, options.vault);
   const { frontmatter: fm, content } = readSource(vault.file);
   const id = options.id ?? fm.slug ?? slugOf(vault.file);
-  if (typeof id !== 'string' || noteId(id) !== id) throw new Error('请使用 --id 指定稳定的英文短 ID');
-  const index = readNoteIndex(root);
-  const previous = index.byId.get(id) || index.drafts.find(n => n.id === id);
-  const file = previous?.file ?? NOTES + '/' + id + '.md';
+  if (typeof id !== 'string' || kind.idCheck(id) !== id) throw new Error('请使用 --id 指定稳定的英文短 ID');
+  const noteIndex = readNoteIndex(root);
+  const colIndex = type === 'note' ? noteIndex : kind.read(root);
+  const previous = type === 'note'
+    ? (colIndex.byId.get(id) || colIndex.drafts.find(n => n.id === id))
+    : (colIndex.byId.get(id) || colIndex.drafts.find(n => n.id === id));
+  const file = previous?.file ?? kind.dir + '/' + id + '.md';
   const dest = path.resolve(root, file);
   const original = previous ? fs.readFileSync(dest, 'utf8') : undefined;
   const sourceId = digest(path.relative(vault.root, vault.file).replaceAll('\\', '/').normalize('NFC'));
@@ -158,18 +188,73 @@ export async function importNote(input, options = {}, root = process.cwd()) {
   const { body, title: firstTitle } = separateTitle(content);
   const title = fm.title || firstTitle || path.parse(vault.file).name;
   const plan = imagePlan(root, options);
-  const converted = await convertBody(body, vault, index, plan);
+  const converted = await convertBody(body, vault, noteIndex, plan);
   const paragraph = parseMarkdown(converted).children.find(n => n.type === 'paragraph' && n.children.some(c => c.type === 'text'));
   const summary = paragraph ? toString(paragraph).replace(/\s+/g, ' ').slice(0, 110) : title;
-  const data = noteSchema.parse({
-    ...fm,
-    title, rawTitle: fm.rawTitle || title, shortTitle: fm.shortTitle || title,
-    dir: options.dir ?? fm.dir ?? 'tools',
-    date: fm.date ?? previous?.data.date ?? fs.statSync(vault.file).mtime.toISOString().slice(0, 10),
-    minutes: fm.minutes ?? Math.max(1, Math.ceil(body.replace(/\s/g, '').length / 400)),
-    intro: fm.intro || summary,
-    draft: options.draft ?? previous?.data.draft ?? fm.draft ?? true,
-  });
+  const defaultDate = fm.date ?? previous?.data.date ?? fs.statSync(vault.file).mtime.toISOString().slice(0, 10);
+  const defaultDraft = options.draft ?? previous?.data.draft ?? fm.draft ?? true;
+  const tags = splitList(options.tags) ?? splitList(fm.tags) ?? [];
+  const related = splitList(options.related) ?? splitList(fm.related) ?? [];
+
+  let data;
+  if (type === 'note') {
+    const series = options.series ?? fm.series;
+    const seriesOrder = options.seriesOrder !== undefined ? Number(options.seriesOrder) : fm.seriesOrder;
+    data = noteSchema.parse({
+      ...fm,
+      title, rawTitle: fm.rawTitle || title, shortTitle: fm.shortTitle || title,
+      dir: options.dir ?? fm.dir ?? 'tools',
+      date: defaultDate,
+      minutes: fm.minutes ?? Math.max(1, Math.ceil(body.replace(/\s/g, '').length / 400)),
+      intro: fm.intro || summary,
+      tags,
+      ...(series ? { series } : {}),
+      ...(seriesOrder !== undefined ? { seriesOrder } : {}),
+      ...(options.difficulty || fm.difficulty ? { difficulty: options.difficulty ?? fm.difficulty } : {}),
+      draft: defaultDraft,
+    });
+  } else if (type === 'devlog') {
+    data = devlogSchema.parse({
+      ...fm,
+      title,
+      date: defaultDate,
+      tag: options.tag ?? fm.tag ?? '工程记录',
+      tags,
+      source: options.source ?? fm.source ?? 'TIL 每日记录',
+      issue: fm.issue || summary,
+      fix: fm.fix || '',
+      ...(fm.link ? { link: fm.link } : {}),
+      ...(fm.label ? { label: fm.label } : {}),
+      related,
+      draft: defaultDraft,
+    });
+  } else if (type === 'cheatsheet') {
+    data = cheatsheetSchema.parse({
+      ...fm,
+      title,
+      shortTitle: fm.shortTitle || title,
+      dir: options.dir ?? fm.dir ?? 'tools',
+      date: defaultDate,
+      intro: fm.intro || summary,
+      tags,
+      related,
+      draft: defaultDraft,
+    });
+  } else {
+    data = projectSchema.parse({
+      ...fm,
+      title,
+      type: fm.type || '工程项目',
+      stack: fm.stack || 'Java / TypeScript',
+      question: fm.question || summary,
+      intro: fm.intro || summary,
+      detail: fm.detail || summary,
+      footStack: fm.footStack || fm.stack || 'Java',
+      posts: splitList(fm.posts) ?? related,
+      draft: defaultDraft,
+    });
+  }
+
   const yaml = stringify({ ...data, obsidianSource: sourceId }, {
     defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN', lineWidth: 0,
   });
@@ -180,6 +265,7 @@ export async function importNote(input, options = {}, root = process.cwd()) {
   }
   const changed = saveNote({
     file, original, text: modified || !previous ? text : original, images: plan.images, dryRun: options.dryRun,
+    schema: type === 'note' ? undefined : kind.schema,
   }, root);
-  return { file, id, data, changed, modified, images: plan.images.size, report: plan.report, text };
+  return { type, file, id, data, changed, modified, images: plan.images.size, report: plan.report, text };
 }

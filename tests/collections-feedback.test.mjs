@@ -1,0 +1,200 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  readCheatsheetIndex,
+  readDevlogIndex,
+  readNoteIndex,
+  readProjectIndex,
+} from '../scripts/lib/collection.mjs';
+import { importNote } from '../scripts/lib/import-note.mjs';
+import { searchPayload } from '../scripts/lib/search.mjs';
+import { buildKnowledgeGraph } from '../src/utils/knowledge-graph.ts';
+import {
+  buildFeedbackAnchorUrl,
+  buildFeedbackDraft,
+  buildGitHubIssueUrl,
+  buildMailtoUrl,
+  normalizeRepoSlug,
+} from '../src/utils/feedback.ts';
+import * as liveSite from '../src/data/site.ts';
+
+async function withTempDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-p4-'));
+  try {
+    return await fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('live workspace loads devlogs, projects and cheatsheets Markdown collections', () => {
+  const devlogs = readDevlogIndex(process.cwd());
+  const projects = readProjectIndex(process.cwd());
+  const cheatsheets = readCheatsheetIndex(process.cwd());
+
+  assert.ok(devlogs.items.length >= 7, 'should have at least 7 migrated devlogs');
+  assert.ok(projects.items.some(p => p.id === 'interview'));
+  assert.ok(projects.items.some(p => p.id === 'auth'));
+  assert.ok(cheatsheets.items.some(c => c.id === 'git-commands'));
+  assert.ok(cheatsheets.items.some(c => c.id === 'redis-commands'));
+
+  const noteIndex = readNoteIndex(process.cwd());
+  const graph = buildKnowledgeGraph(noteIndex.notes, {
+    ...liveSite,
+    DEVLOGS: devlogs.items.map(d => ({ ...d.data, id: d.id })),
+    PROJECTS: projects.items.map(p => ({ ...p.data, id: p.id })),
+  });
+  const redisKnowledge = graph.get('redis-core');
+  assert.ok(redisKnowledge, 'redis-core should exist in knowledge graph');
+  assert.ok(
+    redisKnowledge.devlogs.some(d => d.title.includes('旧值')),
+    'redis-core should associate with devlog via related field',
+  );
+
+  const payload = searchPayload(noteIndex, liveSite, process.cwd());
+  assert.equal(payload.devlogs.length, devlogs.items.length);
+  assert.equal(payload.cheatsheets.length, cheatsheets.items.length);
+  assert.ok(payload.devlogs.every(d => typeof d.id === 'string' && d.id.length > 0));
+});
+
+test('Obsidian importer supports devlog, cheatsheet, project and note series/tags options', async () => {
+  await withTempDir(async root => {
+    const vaultDir = path.join(root, 'vault');
+    fs.mkdirSync(vaultDir, { recursive: true });
+    fs.mkdirSync(path.join(root, 'src/content/notes'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+
+    const srcNote = path.join(vaultDir, 'til-cache.md');
+    fs.writeFileSync(
+      srcNote,
+      [
+        '---',
+        'title: 为什么删除缓存后仍有旧值',
+        'date: 2027-01-02',
+        'tags:',
+        '  - Redis',
+        '  - Java',
+        '---',
+        '',
+        '## 遇到的问题',
+        '',
+        '修改权限后，部分用户仍然读到旧缓存。',
+        '',
+        '## 解决方法',
+        '',
+        '采用 Cache-Aside 搭配延迟双删，并设置合理 TTL 兜底。',
+      ].join('\n'),
+      'utf8',
+    );
+
+    const devlogRes = await importNote(
+      srcNote,
+      {
+        vault: vaultDir,
+        type: 'devlog',
+        id: 'redis-stale-demo',
+        tag: 'Java 与缓存',
+        related: ['redis-core'],
+        draft: false,
+      },
+      root,
+    );
+    assert.equal(devlogRes.type, 'devlog');
+    assert.equal(devlogRes.file, 'src/content/devlogs/redis-stale-demo.md');
+
+    const devlogs = readDevlogIndex(root);
+    assert.equal(devlogs.items.length, 1);
+    assert.equal(devlogs.items[0].id, 'redis-stale-demo');
+    assert.deepEqual(devlogs.items[0].data.tags, ['Redis', 'Java']);
+    assert.deepEqual(devlogs.items[0].data.related, ['redis-core']);
+
+    const sheetSrc = path.join(vaultDir, 'docker-sheet.md');
+    fs.writeFileSync(
+      sheetSrc,
+      '# Docker 常用命令速查\n\n## 容器管理\n\n```bash\ndocker ps -a\n```\n',
+      'utf8',
+    );
+    const sheetRes = await importNote(
+      sheetSrc,
+      {
+        vault: vaultDir,
+        type: 'cheatsheet',
+        id: 'docker-commands',
+        dir: 'tools',
+        tags: ['Docker', '运维'],
+        date: '2027-01-02',
+        draft: false,
+      },
+      root,
+    );
+    assert.equal(sheetRes.file, 'src/content/cheatsheets/docker-commands.md');
+    const sheets = readCheatsheetIndex(root);
+    assert.equal(sheets.items.length, 1);
+    assert.equal(sheets.items[0].data.dir, 'tools');
+
+    const noteSrc = path.join(vaultDir, 'series-note.md');
+    fs.writeFileSync(
+      noteSrc,
+      '# Redis 缓存一致性实践\n\n## 核心思路\n\n先更新数据库再删除缓存。\n',
+      'utf8',
+    );
+    const noteRes = await importNote(
+      noteSrc,
+      {
+        vault: vaultDir,
+        type: 'note',
+        id: 'redis-consistency-demo',
+        dir: 'database',
+        series: 'mysql-and-redis',
+        seriesOrder: 3,
+        difficulty: 'intermediate',
+        tags: ['Redis', '缓存一致性'],
+        date: '2027-01-02',
+        draft: false,
+      },
+      root,
+    );
+    assert.equal(noteRes.file, 'src/content/notes/redis-consistency-demo.md');
+    const notes = readNoteIndex(root);
+    assert.equal(notes.notes.length, 1);
+    assert.equal(notes.notes[0].data.series, 'mysql-and-redis');
+    assert.equal(notes.notes[0].data.seriesOrder, 3);
+    assert.equal(notes.notes[0].data.difficulty, 'intermediate');
+    assert.deepEqual(notes.notes[0].data.tags, ['Redis', '缓存一致性']);
+  });
+});
+
+test('article feedback helpers build draft, GitHub Issue URL and private-repo fallback cleanly', () => {
+  assert.equal(normalizeRepoSlug('https://github.com/vcsos/aurora-guide.git'), 'vcsos/aurora-guide');
+  assert.equal(normalizeRepoSlug(''), '');
+  assert.equal(normalizeRepoSlug('invalid slug'), '');
+
+  assert.equal(
+    buildFeedbackAnchorUrl('https://aurora.example/notes/redis-core#old', 'cache-consistency'),
+    'https://aurora.example/notes/redis-core#cache-consistency',
+  );
+
+  const draft = buildFeedbackDraft({
+    title: 'Redis 核心知识',
+    noteId: 'redis-core',
+    chapterTitle: '缓存一致性',
+    chapterId: 'cache-consistency',
+    pageUrl: 'https://aurora.example/notes/redis-core',
+    type: '事实或代码错误',
+    detail: '延迟双删示例代码缺少异常处理说明。',
+  });
+  assert.equal(draft.subject, '[文章纠错] Redis 核心知识 - 缓存一致性');
+  assert.match(draft.body, /文章标题：Redis 核心知识/);
+  assert.match(draft.body, /页面地址：https:\/\/aurora\.example\/notes\/redis-core#cache-consistency/);
+  assert.match(draft.body, /延迟双删示例代码缺少异常处理说明。/);
+
+  const issueUrl = buildGitHubIssueUrl('vcsos/aurora-guide', draft.subject, draft.body);
+  assert.ok(issueUrl.startsWith('https://github.com/vcsos/aurora-guide/issues/new?title='));
+  assert.equal(buildGitHubIssueUrl('', draft.subject, draft.body), '');
+
+  const mailto = buildMailtoUrl('auroral.life@outlook.com', draft.subject, draft.body);
+  assert.ok(mailto.startsWith('mailto:auroral.life@outlook.com?subject='));
+});

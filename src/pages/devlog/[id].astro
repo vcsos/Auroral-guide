@@ -1,0 +1,46 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RelatedNotes from '../../components/RelatedNotes.astro';
+import TextLink from '../../components/TextLink.astro';
+import { getDevlogIndex } from '../../utils/catalog';
+import { ic } from '../../utils/icons';
+import { withBase } from '../../utils/paths';
+
+export async function getStaticPaths() {
+  const { items } = await getDevlogIndex();
+  return items.map(entry => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'devlogs'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, date, tag, tags, source, link, label, related } = entry.data;
+---
+<BaseLayout current="projects" title={`${title} · 开发短记 · Aurora`} description={entry.data.issue || title}>
+  <div class="narrow page case-page til-detail">
+    <a class="back" href={withBase('/devlog')}><Fragment set:html={ic('back', 17)} />开发短记</a>
+    <div class="log-meta til-meta">
+      <time datetime={date}>{date.replaceAll('-', '.')}</time>
+      <span>{tag}</span>
+      <small>{source}</small>
+    </div>
+    <h1>{title}</h1>
+    {tags.length > 0 && (
+      <div class="tag-pills">
+        {tags.map(t => <span class="tag-pill">#{t}</span>)}
+      </div>
+    )}
+    <article class="case-story til-body">
+      <Content />
+    </article>
+    {link && <TextLink href={link}>{label || '查看相关入口'}</TextLink>}
+    {related.length > 0 && <RelatedNotes title="关联技术笔记" ids={related} />}
+  </div>
+</BaseLayout>

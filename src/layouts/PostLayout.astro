@@ -373,6 +373,14 @@ const bootPayload = {
         <p>作者 {note.data.author}{note.data.license ? ' · CC BY-NC-SA 4.0' : ''}</p>
       </div>
 
+      <section class="article-feedback" aria-label="文章纠错与反馈">
+        <p>发现错误或有更好的解释？</p>
+        <div class="article-feedback-actions">
+          <button type="button" class="link" data-do="feedback">提交纠错</button>
+          <a class="link" href={withBase('/about#contact')}>联系作者</a>
+        </div>
+      </section>
+
       <div class="neighbours" role="navigation" aria-label="连续阅读">
         {prevNote ? (
           <a href={withBase(`/notes/${prevNote.id}`)}>

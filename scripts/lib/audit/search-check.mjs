@@ -66,7 +66,7 @@ export function auditSearchFile({
 
   const loc = dataLocations(relFile, raw, true);
   const { noteIndex, site, allById, validators } = sourceResult;
-  const expected = searchPayload(noteIndex, site);
+  const expected = searchPayload(noteIndex, site, root);
   const draftIds = new Set(noteIndex.drafts.map(d => d.id));
   const publishedMap = new Map(expected.notes.map(n => [n.id, n]));
 
@@ -256,14 +256,40 @@ export function auditSearchFile({
     actual.devlogs.forEach((d, i) => {
       const exp = expected.devlogs[i];
       if (!exp) return;
-      for (const k of ['date', 'tag', 'source', 'title', 'issue', 'fix']) {
+      for (const k of ['id', 'date', 'tag', 'source', 'title', 'issue', 'fix']) {
         if (d?.[k] !== exp[k]) {
           issues.push(createIssue(loc(`devlogs[${i}].${k}`), d?.[k], `开发短记索引 devlogs[${i}].${k} 已过期`));
         }
       }
+      if (d?.id && distResult?.pagesByRoute?.size && !distResult.pagesByRoute.has(`/devlog/${d.id}`)) {
+        issues.push(createIssue(loc(`devlogs[${i}].id`), `/devlog/${d.id}`, '开发短记详情跳转页面在构建目录中不存在'));
+      }
     });
     if (actual.devlogs.length && distResult?.pagesByRoute?.size && !distResult.pagesByRoute.has('/devlog')) {
       issues.push(createIssue(loc('devlogs'), '/devlog', '短记搜索跳转目标页面 /devlog 不存在'));
+    }
+  }
+
+  // 5b. Check cheatsheets & /cheatsheets/<id> jump
+  if (Array.isArray(expected.cheatsheets) && expected.cheatsheets.length > 0) {
+    if (!Array.isArray(actual.cheatsheets)) {
+      issues.push(createIssue(loc('cheatsheets'), typeof actual.cheatsheets, 'cheatsheets 必须是数组'));
+    } else {
+      if (actual.cheatsheets.length !== expected.cheatsheets.length) {
+        issues.push(createIssue(loc('cheatsheets'), actual.cheatsheets.length, `搜索索引速查表数量（${actual.cheatsheets.length}）与最新数据（${expected.cheatsheets.length}）不一致`));
+      }
+      actual.cheatsheets.forEach((c, i) => {
+        const exp = expected.cheatsheets[i];
+        if (!exp) return;
+        for (const k of ['id', 'title', 'category', 'summary']) {
+          if (c?.[k] !== exp[k]) {
+            issues.push(createIssue(loc(`cheatsheets[${i}].${k}`), c?.[k], `速查表索引 cheatsheets[${i}].${k} 已过期`));
+          }
+        }
+        if (c?.id && distResult?.pagesByRoute?.size && !distResult.pagesByRoute.has(`/cheatsheets/${c.id}`)) {
+          issues.push(createIssue(loc(`cheatsheets[${i}].id`), `/cheatsheets/${c.id}`, '速查表搜索跳转页面在构建目录中不存在'));
+        }
+      });
     }
   }
 

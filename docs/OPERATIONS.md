@@ -334,14 +334,14 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
 | 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
 | 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 首页自动选取 `updated` 最新的公开笔记。没有修订日期时保留原有 RAG 提示，撤回对应笔记后隐藏。 |
-| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记、路线、专题与标签，后者管项目、精选标题及关于栏目。 |
+| 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记、路线、专题、标签与速查表，后者管项目、精选标题及关于栏目。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
 | 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。 |
 
-### 20 类页面
+### 23 类页面
 
-下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
+下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)，内容集合分布在 `src/content/{notes,devlogs,projects,cheatsheets}/`。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
 
 | 页面与地址 | 页面源码 | 内容和操作入口 |
 | --- | --- | --- |
@@ -354,11 +354,14 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 标签索引 `/tags` | [tags/index.astro](../src/pages/tags/index.astro) | 自动汇总全部公开笔记的 `tags` 并按篇数排序。 |
 | 标签文章 `/tags/<tag>` | [标签模板](../src/pages/tags/%5Btag%5D.astro) | 展示包含该知识点标签的全部公开文章。 |
 | 我的学习 `/study` | [study.astro](../src/pages/study.astro) · [study.ts](../src/scripts/study.ts) | 集中管理近 365 天阅读足迹、继续阅读、路线完成度、文章与章节收藏、划线批注、待复习及本地 JSON 导入导出。 |
-| 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮与知识关联改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
-| 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | `PROJECTS` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
-| 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 正文、耗时条、延迟双删和上一篇/下一篇在模板。面试和权限演示在 [ProjectDemo.astro](../src/components/ProjectDemo.astro)。 |
+| 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮、知识关联与文末「提交纠错 / 联系作者」改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
+| 速查表 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查表，按分类与标签组织。 |
+| 速查表详情 `/cheatsheets/<id>` | [速查表模板](../src/pages/cheatsheets/%5Bid%5D.astro) | 渲染速查表正文与关联技术笔记，支持全文搜索直达。 |
+| 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | 读取 `src/content/projects/*.md` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
+| 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 读取 `src/content/projects/<id>.md`。`demo` 为 `interview` 或 `auth` 时展示内置交互演示，其余新项目直接渲染 Markdown 正文。 |
 | 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | `SOURCE_NOTES` 每项依次为仓库名、显示名、介绍、关联笔记 ID。 |
-| 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | `DEVLOGS` 按数组顺序展示，`tag` 自动生成筛选项。 |
+| 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | 读取 `src/content/devlogs/*.md`，按日期倒序展示，`tag` 自动生成筛选项，保留稳定 `#log-...` 锚点。 |
+| 短记详情 `/devlog/<id>` | [短记模板](../src/pages/devlog/%5Bid%5D.astro) | 展示单条 TIL 每日技术记录的完整 Markdown 正文与关联笔记。 |
 | 精选推荐 `/picks` | [picks/index.astro](../src/pages/picks/index.astro) | `PICKS_DATA` 改文本、年份、官网和分享链接。图标与窗口预览在 [pick-art.ts](../src/data/pick-art.ts)。 |
 | 使用分享 `/picks/<id>` | [指南模板](../src/pages/picks/%5Bid%5D.astro) | 只有带 `guide` 的条目生成页面。`lead`、`steps`、`tips` 改正文，`related`、`project`、`repo` 改关联。 |
 | 关于 `/about` | [about.astro](../src/pages/about.astro) | 书信、签名和引言在页面。`TOOLBOX` 管工具栈，`PROFILE` 管邮箱、GitHub 与微信二维码。 |
@@ -384,24 +387,32 @@ featuredIntro: "从三条提交记录开始，按文件路径定位一次修改�
 
 刷新首页，对照「精选」和空搜索框里的推荐结果。它们共用 [同一份排序规则](../src/utils/note-index.ts)，无需另改 ID 列表。首页最新仍按日期倒序取五篇。
 
-### 加一篇短记或调整路线
+### 加一篇短记、速查表或调整路线
 
-复制下面的对象到 `DEVLOGS` 数组中，按日期从新到旧插入。示例链接指向已有文章，可以直接预览。
+开发短记（TIL）、实战项目与速查表均已迁移为独立 Markdown 内容集合，位于 `src/content/devlogs/`、`src/content/projects/`、`src/content/cheatsheets/`。可直接复制 [短记模板](./templates/aurora-devlog.md) 或 [速查表模板](./templates/aurora-cheatsheet.md) 在 Obsidian 编写，再通过导入命令一键写入：
 
-```ts
-{
-  date: '2026-12-31',
-  tag: '前端与工具',
-  source: '博客维护',
-  title: '修改首页后，怎样只看这个文件的提交？',
-  issue: '整个仓库的提交记录中混有文章和样式改动。',
-  fix: '用 git log -- src/pages/index.astro 查看与首页有关的提交。',
-  link: '/notes/git',
-  label: '回顾 Git 的基本概念',
-},
+```powershell
+# 导入一条开发短记（TIL）
+npm run import:obsidian -- "E:\Aurora-writing\til\redis-cache.md" --type devlog --tag "Java 与缓存" --related "redis-core" --publish
+
+# 导入一张速查表
+npm run import:obsidian -- "E:\Aurora-writing\cheatsheets\docker.md" --type cheatsheet --dir tools --tags "Docker,运维" --publish
+
+# 导入专题笔记并指定专题顺序、标签和难度
+npm run import:obsidian -- "E:\Aurora-writing\notes\rag-chunk.md" --type note --dir ai --series rag-and-agent --series-order 3 --tags "RAG,切分" --difficulty intermediate --draft
 ```
 
+短记里通过 `related: ["redis-core"]` 或 `link: "/notes/redis-core"` 关联的文章，会在阅读页底部的「相关开发短记」中自动双向出现。
+
 路线条目使用不带路径和扩展名的 ID，例如 `'git'`。在 `TRACKS` 中找到 `id: 'tools'`，按学习顺序编辑 `ids`。可补充的文章放入 `optional`，不会增加主线总数。若要新增分类，需要同步 [内容字段枚举](../src/utils/note-index.ts)、`ShelfId`、`SHELVES` 和对应图标。
+
+### 文章纠错与反馈入口
+
+每篇技术笔记底部都提供「发现错误或有更好的解释？ · 提交纠错 / 联系作者」入口：
+
+- 点击「提交纠错」会自动定位当前阅读章节，生成包含文章标题、章节名称、带锚点的页面地址与问题说明的反馈草稿。
+- 若博客源码仓库已公开，可在 [src/data/site.ts](../src/data/site.ts) 的 `PROFILE.repo` 中填入 `owner/repo`（例如 `'vcsos/aurora-guide'`），弹窗会自动显示「前往 GitHub 提交 Issue」直达链接。
+- 若 `PROFILE.repo` 留空（私有仓库或未公开源码），弹窗只提供「复制反馈内容」与「发送邮件反馈」入口，点击「联系作者」会跳转到 `/about#contact`。
 
 ### 改项目、推荐和联系方式
 

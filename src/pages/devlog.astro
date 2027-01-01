@@ -2,11 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
-import { DEVLOGS } from '../data/site';
+import { getDevlogIndex } from '../utils/catalog';
 import { devlogAnchors } from '../utils/knowledge-graph';
+import { withBase } from '../utils/paths';
 
-const tags = ['全部', ...new Set(DEVLOGS.map(item => item.tag))];
-const anchors = devlogAnchors(DEVLOGS);
+const { items: devlogs } = await getDevlogIndex();
+const tags = ['全部', ...new Set(devlogs.map(item => item.data.tag))];
+const anchors = devlogAnchors(devlogs.map(item => ({ date: item.data.date, title: item.data.title })));
 ---
 <BaseLayout current="projects" title="开发短记 · 实战项目 · Aurora">
   <div class="narrow page logs">
@@ -14,21 +16,30 @@ const anchors = devlogAnchors(DEVLOGS);
     <div class="filter log-filter" role="group" aria-label="短记主题">
       {tags.map(tag => (
         <button class:list={{ picked: tag === '全部' }} data-do="log-tag" data-tag={tag} aria-pressed={tag === '全部'}>
-          {tag} <small>{DEVLOGS.filter(item => tag === '全部' || item.tag === tag).length}</small>
+          {tag} <small>{devlogs.filter(item => tag === '全部' || item.data.tag === tag).length}</small>
         </button>
       ))}
     </div>
-    {DEVLOGS.map((item, i) => (
-      <section id={anchors[i]} data-tag={item.tag}>
-        <div class="log-meta">
-          <time datetime={item.date}>{item.date.replaceAll('-', '.')}</time>
-          <span>{item.tag}</span><small>{item.source}</small>
-        </div>
-        <h2>{item.title}</h2>
-        <p>{item.issue}</p><p>{item.fix}</p>
-        <TextLink href={item.link}>{item.label}</TextLink>
-      </section>
-    ))}
+    {devlogs.map((entry, i) => {
+      const item = entry.data;
+      const href = item.link || (item.related[0] ? `/notes/${item.related[0]}` : undefined);
+      return (
+        <section id={anchors[i]} data-tag={item.tag}>
+          <div class="log-meta">
+            <time datetime={item.date}>{item.date.replaceAll('-', '.')}</time>
+            <span>{item.tag}</span>
+            <small>{item.source}</small>
+          </div>
+          <h2><a class="log-title-link" href={withBase(`/devlog/${entry.id}`)}>{item.title}</a></h2>
+          {item.issue && <p>{item.issue}</p>}
+          {item.fix && <p>{item.fix}</p>}
+          <div class="log-links">
+            <TextLink href={`/devlog/${entry.id}`}>阅读完整记录</TextLink>
+            {href && <TextLink href={href}>{item.label || '查看相关笔记'}</TextLink>}
+          </div>
+        </section>
+      );
+    })}
   </div>
 </BaseLayout>
 

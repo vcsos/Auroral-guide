@@ -2,19 +2,19 @@
 
 Aurora 是一个用 Astro 构建的中文技术博客。它把 Java 后端、AI 应用、数据库与缓存、开发工具四类笔记，和实际项目中的工程问题放在一起。读者可以从一篇文章开始，也可以沿着学习路线或项目手记找到下一篇。
 
-**写文章、放图片或改页面**，请打开 [操作手册](./docs/OPERATIONS.md)。第一次写作可以直接复制 [Obsidian 笔记模板](./docs/templates/aurora-note.md)。
+**写文章、放图片或改页面**，请打开 [操作手册](./docs/OPERATIONS.md)。第一次写作可以直接复制 [Obsidian 笔记模板](./docs/templates/aurora-note.md)、[开发短记模板](./docs/templates/aurora-devlog.md) 或 [速查表模板](./docs/templates/aurora-cheatsheet.md)。
 
 ## 站点里有什么
 
-当前版本包含 22 篇笔记、4 条学习路线、4 个专题系列、48 个知识点标签、2 篇项目手记、4 组开源仓库、8 项工具推荐以及个人学习中心 `/study`。静态构建共生成 97 页，包含 3 篇独立的工具指南和 404 页面。
+当前版本采用四大独立 Markdown 内容集合（`src/content/{notes,devlogs,projects,cheatsheets}/`），包含 22 篇技术笔记、7 篇开发短记（TIL）、2 篇项目手记、2 张命令速查表、4 条学习路线、4 个专题系列、48 个知识点标签、4 组开源仓库、8 项工具推荐以及个人学习中心 `/study`。
 
 | 入口 | 读者可以做什么 |
 | --- | --- |
 | 首页 `/` | 查找文章，继续上次阅读，在精选与最新之间切换，查看项目 |
-| 技术笔记 `/notes`、路线 `/paths`、专题 `/series`、标签 `/tags` | 按分类、阅读状态、专题系列和知识点标签浏览，沿主线学习并展开选读 |
+| 技术笔记 `/notes`、路线 `/paths`、专题 `/series`、标签 `/tags`、速查表 `/cheatsheets` | 按分类、阅读状态、专题系列、知识点标签与速查表浏览，沿主线学习并展开选读 |
 | 我的学习 `/study` | 查看近 365 天阅读足迹热力图、继续阅读进度、路线完成度、文章与章节收藏、划线批注、待复习清单及本地 JSON 导入导出 |
-| 文章 `/notes/<id>` | 浏览章节目录，调整字号、宽度和纸色，复制代码，放大配图，选字划线批注与生成分享卡，收藏章节，查看文末反向引用与专题关联 |
-| 实战项目 `/projects` | 在知链睿答中切换面试追问，在 UniAuth 中比较角色权限，再查看开源仓库与开发短记 |
+| 文章 `/notes/<id>` | 浏览章节目录，调整字号、宽度和纸色，复制代码，放大配图，选字划线批注与生成分享卡，收藏章节，查看文末反向引用与专题关联，并可一键提交文章纠错与反馈 |
+| 实战项目 `/projects`、开发短记 `/devlog` | 在知链睿答中切换面试追问，在 UniAuth 中比较角色权限，按标签筛选开发短记并打开单篇 TIL 详情 |
 | 精选推荐 `/picks` | 按分类和年份找工具，打开官网或阅读站内指南 |
 | 关于 `/about` | 查看作者、工具栈、联系方式、目前工作和年度目标 |
 
@@ -63,7 +63,7 @@ npm run dev
 
 | 位置 | 用途 |
 | --- | --- |
-| [src/content/notes](./src/content/notes/) · [字段定义](./src/content.config.ts) | 公开 Markdown 笔记及其类型约束 |
+| [src/content](./src/content/) · [字段定义](./src/content.config.ts) | 四大 Markdown 内容集合（`notes`、`devlogs`、`projects`、`cheatsheets`）及其类型约束 |
 | [src/data/site.ts](./src/data/site.ts) · [pick-art.ts](./src/data/pick-art.ts) | 分类、学习路线、项目、短记、推荐、个人资料与工具预览图 |
 | [src/pages](./src/pages/) · [src/layouts](./src/layouts/) · [src/components](./src/components/) | 路由页面、全站与阅读布局、共用组件 |
 | [src/styles](./src/styles/) · [DESIGN.md](./DESIGN.md) | 三层原生 CSS、主题、断点和设计规范 |

@@ -3,7 +3,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import RepositoryLink from '../../components/RepositoryLink.astro';
 import TextLink from '../../components/TextLink.astro';
-import { PICKS_DATA, PROJECTS, SOURCE_NOTES, type PickItem, type PickGuide } from '../../data/site';
+import { PICKS_DATA, SOURCE_NOTES, type PickItem, type PickGuide } from '../../data/site';
+import { getProjectIndex } from '../../utils/catalog';
 import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
 import { withBase } from '../../utils/paths';
 import { ic, objectArt } from '../../utils/icons';
@@ -16,7 +17,8 @@ export function getStaticPaths() {
 
 interface Props { item: PickItem; guide: PickGuide }
 const { item, guide } = Astro.props;
-const project = PROJECTS.find(p => p.id === guide.project);
+const { byId: projectById } = await getProjectIndex();
+const project = guide.project ? projectById.get(guide.project) : undefined;
 const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
 ---
 <BaseLayout current="picks" title={`${item.name} · 使用分享 · Aurora`} description={item.summary}>
@@ -45,7 +47,7 @@ const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
     {project && (
       <a class="related pick-rel" href={withBase(`/projects/${project.id}`)}>
         <Fragment set:html={objectArt(project.id)} />
-        <div><small>关联实战项目</small><b>{project.title} · {project.type}</b></div>
+        <div><small>关联实战项目</small><b>{project.data.title} · {project.data.type}</b></div>
         <Fragment set:html={ic('right')} />
       </a>
     )}

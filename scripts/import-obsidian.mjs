@@ -2,15 +2,22 @@ import { parseArgs } from 'node:util';
 import { importNote } from './lib/import-note.mjs';
 
 const help = `用法：npm run import:obsidian -- "E:\\Aurora-writing\\notes\\git-history.md" [选项]
+  --type <类型>        note（默认）、devlog、cheatsheet、project
   --vault <文件夹>     指定 Obsidian 库根目录
-  --id <id>           指定文章 ID，例如 git-history
-  --dir <分类>         java、ai、database、tools
-  --dry-run           只预览，不写文件
-  --update            更新同一篇已导入的副本
-  --draft | --publish 作为草稿或直接发布（无状态时默认草稿）
+  --id <id>            指定内容 ID，例如 git-history
+  --dir <分类>         java、ai、database、tools（用于 note / cheatsheet）
+  --tags <标签>        逗号分隔标签，例如 "Redis,缓存一致性"
+  --series <专题id>    归属专题 ID（用于 note）
+  --series-order <n>   专题内顺序编号（正整数，用于 note）
+  --difficulty <级别>  beginner、intermediate、advanced（用于 note）
+  --tag <主题>         短记主题分类（用于 devlog，如 "Java 与缓存"）
+  --related <笔记id>   逗号分隔关联笔记 ID（用于 devlog / cheatsheet）
+  --dry-run            只预览，不写文件
+  --update             更新同一篇已导入的副本
+  --draft | --publish  作为草稿或直接发布（无状态时默认草稿）
   --width <像素>       默认最大宽度 1600
-  --quality <1-100>   默认 WebP 质量 82
-  --lossless          使用无损 WebP 编码`;
+  --quality <1-100>    默认 WebP 质量 82
+  --lossless           使用无损 WebP 编码`;
 
 try {
   const string = { type: 'string' };
@@ -18,7 +25,8 @@ try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      vault: string, id: string, dir: string, width: string, quality: string,
+      type: string, vault: string, id: string, dir: string, width: string, quality: string,
+      tags: string, series: string, 'series-order': string, difficulty: string, tag: string, related: string, source: string,
       'dry-run': flag, draft: flag, publish: flag, update: flag, lossless: flag, help: flag,
     },
   });
@@ -33,18 +41,20 @@ try {
     }
     const dryRun = values['dry-run'];
     const result = await importNote(positionals[0], {
-      ...values, dryRun, width, quality,
+      ...values,
+      seriesOrder: values['series-order'] !== undefined ? Number(values['series-order']) : undefined,
+      dryRun, width, quality,
       draft: values.draft ? true : values.publish ? false : undefined,
     });
-    console.log(dryRun ? '预览（未写入）' : '导入结果', result.data.draft ? '[草稿]' : '[公开]', result.file);
-    console.log('标题：' + result.data.title, '分类：' + result.data.dir);
+    console.log(dryRun ? '预览（未写入）' : '导入结果', `[${result.type}]`, result.data.draft ? '[草稿]' : '[公开]', result.file);
+    console.log('标题：' + result.data.title, result.data.dir ? '分类：' + result.data.dir : '');
     for (const item of result.report) {
       console.log(item.reused ? '复用' : '转换', item.file, '→', item.url,
-        item.output ? `(\${item.bytes} → \${item.output} bytes)` : '');
+        item.output ? `(${item.bytes} → ${item.output} bytes)` : '');
     }
-    console.log('文章：' + (result.modified ? '更新' : result.changed ? '新增' : '无变化'), '新增图片：' + result.images);
+    console.log('内容：' + (result.modified ? '更新' : result.changed ? '新增' : '无变化'), '新增图片：' + result.images);
     if (dryRun && result.modified) console.log('确认更新已有副本时使用 --update');
-    if (result.data.draft) console.log('发布命令：npm run notes -- publish ' + result.id);
+    if (result.type === 'note' && result.data.draft) console.log('发布命令：npm run notes -- publish ' + result.id);
   }
 } catch (error) {
   console.error('导入失败：' + error.message);

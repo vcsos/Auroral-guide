@@ -1,3 +1,11 @@
+import { PROFILE } from '../data/site';
+import {
+  FEEDBACK_TYPES,
+  buildFeedbackDraft,
+  buildGitHubIssueUrl,
+  buildMailtoUrl,
+  normalizeRepoSlug,
+} from '../utils/feedback';
 import { ic } from '../utils/icons';
 import { esc } from '../utils/paths';
 import {
@@ -117,6 +125,127 @@ export function openHighlightDialog(
   }
 }
 
+function listArticleChapters(): { id: string; title: string }[] {
+  const list: { id: string; title: string }[] = [];
+  for (const section of document.querySelectorAll<HTMLElement>('.chapter[id]')) {
+    const h2 = section.querySelector<HTMLElement>('h2');
+    const title = (h2?.childNodes[0]?.textContent || h2?.textContent || section.id).trim();
+    list.push({ id: section.id, title });
+  }
+  return list;
+}
+
+function detectActiveChapterId(chapters: { id: string; title: string }[]): string {
+  const hashId = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+  if (hashId && chapters.some(c => c.id === hashId)) return hashId;
+  let current = '';
+  for (const chapter of chapters) {
+    const el = document.getElementById(chapter.id);
+    if (!el) continue;
+    if (el.getBoundingClientRect().top <= 160) current = chapter.id;
+    else break;
+  }
+  return current || chapters[0]?.id || '';
+}
+
+export function openFeedbackDialog(note: ReaderStudyNote): void {
+  const dialog = document.querySelector<HTMLDialogElement>('dialog#site-dialog');
+  if (!dialog) return;
+  const chapters = listArticleChapters();
+  const initialChapter = detectActiveChapterId(chapters);
+  const publicRepo = normalizeRepoSlug(PROFILE.repo);
+
+  dialog.className = '';
+  dialog.innerHTML = `<div class="modal feedback-modal">
+    <div class="head">
+      <h2 id="modal-title">文章纠错与反馈</h2>
+      <button data-do="close" title="关闭" aria-label="关闭">${ic('close', 20)}</button>
+    </div>
+    <p class="feedback-note">${
+      publicRepo
+        ? '已自动预填文章标题与章节地址，确认后可前往 GitHub 提交 Issue 或复制反馈内容。'
+        : '当前博客源码仓库未公开，已为你整理好带章节位置的反馈草稿，可一键复制或邮件联系作者。'
+    }</p>
+    <div class="feedback-grid">
+      <label class="hl-label">涉及章节
+        <select id="fb-chapter">
+          <option value="">全文 / 整体建议</option>
+          ${chapters
+            .map(
+              c =>
+                `<option value="${esc(c.id)}"${c.id === initialChapter ? ' selected' : ''}>${esc(c.title)}</option>`,
+            )
+            .join('')}
+        </select>
+      </label>
+      <label class="hl-label">反馈类型
+        <select id="fb-type">
+          ${FEEDBACK_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <label class="hl-label">问题描述或改进建议
+      <textarea id="fb-detail" rows="3" maxlength="1500" placeholder="例如：某段代码参数有误、某处概念有更准确的解释…"></textarea>
+    </label>
+    <label class="hl-label">将生成的反馈内容
+      <textarea id="fb-preview" rows="6" readonly></textarea>
+    </label>
+    <div class="hl-actions feedback-actions">
+      ${
+        publicRepo
+          ? `<a class="primary" id="fb-issue" target="_blank" rel="noopener noreferrer">前往 GitHub 提交 Issue</a>
+             <button type="button" data-fb-copy>复制反馈内容</button>`
+          : `<button class="primary" type="button" data-fb-copy>复制反馈内容</button>
+             <a id="fb-mail">发送邮件反馈</a>`
+      }
+      <button type="button" data-do="close">关闭</button>
+    </div>
+  </div>`;
+
+  showModalDialog(dialog);
+
+  const chapterSel = dialog.querySelector<HTMLSelectElement>('#fb-chapter')!;
+  const typeSel = dialog.querySelector<HTMLSelectElement>('#fb-type')!;
+  const detailArea = dialog.querySelector<HTMLTextAreaElement>('#fb-detail')!;
+  const previewArea = dialog.querySelector<HTMLTextAreaElement>('#fb-preview')!;
+  const issueLink = dialog.querySelector<HTMLAnchorElement>('#fb-issue');
+  const mailLink = dialog.querySelector<HTMLAnchorElement>('#fb-mail');
+
+  const syncDraft = () => {
+    const chapterId = chapterSel.value;
+    const chapterTitle = chapters.find(c => c.id === chapterId)?.title || '';
+    const draft = buildFeedbackDraft({
+      title: note.title,
+      noteId: note.id,
+      chapterId,
+      chapterTitle,
+      pageUrl: location.href,
+      type: typeSel.value,
+      detail: detailArea.value,
+    });
+    previewArea.value = draft.body;
+    if (issueLink) issueLink.href = buildGitHubIssueUrl(publicRepo, draft.subject, draft.body);
+    if (mailLink) mailLink.href = buildMailtoUrl(PROFILE.email, draft.subject, draft.body);
+  };
+
+  chapterSel.onchange = syncDraft;
+  typeSel.onchange = syncDraft;
+  detailArea.oninput = syncDraft;
+  syncDraft();
+  detailArea.focus();
+
+  dialog.querySelector<HTMLButtonElement>('[data-fb-copy]')!.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(previewArea.value);
+      notify('已复制反馈内容，可直接发送给作者');
+    } catch {
+      previewArea.focus();
+      previewArea.select();
+      notify('请按 Ctrl+C 复制下方反馈内容');
+    }
+  };
+}
+
 export function initReaderStudy(note: ReaderStudyNote): void {
   // 1. Record daily reading footprint for published notes
   if (!document.querySelector('.crumb strong')) {
@@ -168,6 +297,12 @@ export function initReaderStudy(note: ReaderStudyNote): void {
       toggleReview(note.id, note.title);
       syncReviewButton();
     };
+  }
+
+  // 3b. Article correction & feedback button
+  const feedbackBtn = document.querySelector<HTMLButtonElement>('[data-do="feedback"]');
+  if (feedbackBtn) {
+    feedbackBtn.onclick = () => openFeedbackDialog(note);
   }
 
   // 4. Render saved highlights in article chapters

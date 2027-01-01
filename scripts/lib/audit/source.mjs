@@ -12,8 +12,26 @@ import { devlogAnchors } from '../../../src/utils/knowledge-graph.ts';
 import { mapV4Href } from '../../../src/utils/paths.ts';
 import { imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
+import {
+  cheatsheetSchema,
+  devlogSchema,
+  entryId,
+  projectSchema,
+  sortCheatsheets,
+  sortDevlogs,
+  sortProjects,
+} from '../../../src/utils/content-schemas.ts';
 import { imageDir, readImage } from '../../../src/utils/read-image.ts';
-import { NOTES, noteFiles } from '../collection.mjs';
+import {
+  CHEATSHEETS_DIR,
+  DEVLOGS_DIR,
+  NOTES,
+  PROJECTS_DIR,
+  cheatsheetFiles,
+  devlogFiles,
+  noteFiles,
+  projectFiles,
+} from '../collection.mjs';
 import {
   byteToCharOffset,
   createIssue,
@@ -196,7 +214,70 @@ export function collectNotes(root, issues) {
   return { entries, allById, noteIndex };
 }
 
-function discoverStaticPageRoutes(root, site, entries = []) {
+function collectCollectionEntries(root, dir, files, schema, label, issues) {
+  const absDir = path.resolve(root, dir);
+  if (!fs.existsSync(absDir)) return { present: false, published: [], drafts: [], all: [] };
+  const seen = new Map();
+  const published = [];
+  const drafts = [];
+  const all = [];
+  for (const file of files) {
+    const raw = read(root, file);
+    const clean = raw.replace(/^\uFEFF/, '');
+    const stem = path.posix.basename(file, '.md');
+    let id = null;
+    try {
+      id = entryId(file);
+    } catch {
+      issues.push(createIssue(location(file, clean, 0), stem, `${label}文件名必须使用小写英文、数字与单短横线（kebab-case）`));
+    }
+    let duplicate = false;
+    if (id) {
+      if (seen.has(id)) {
+        duplicate = true;
+        issues.push(createIssue(location(file, clean, 0), id, `${label} ID 与 ${seen.get(id)} 重复`));
+      } else {
+        seen.set(id, file);
+      }
+    }
+    let parsedFm;
+    try {
+      parsedFm = parseFrontmatter(clean);
+    } catch (error) {
+      issues.push(createIssue(location(file, clean, yamlErrorOffset(clean, error)), 'frontmatter', `YAML 解析失败：${error.message}`));
+      continue;
+    }
+    if (/^---[ \t]*\r?\n/.test(clean) && !parsedFm.rawFrontmatter) {
+      issues.push(createIssue(location(file, clean, 0), 'frontmatter', 'YAML frontmatter 缺少结束标记 ---'));
+      continue;
+    }
+    const validated = schema.safeParse(parsedFm.frontmatter);
+    if (!validated.success) {
+      for (const issue of validated.error.issues) {
+        const key = issue.path[0] ? String(issue.path[0]) : '';
+        const off = frontmatterFieldOffset(clean, parsedFm.rawFrontmatter, key);
+        const where = location(file, clean, off) + (key ? ` ${key}` : '');
+        issues.push(createIssue(where, key || 'frontmatter', `${label}字段校验失败：${issue.message}`));
+      }
+      continue;
+    }
+    const entry = {
+      id: id || stem,
+      file,
+      clean,
+      body: parsedFm.content,
+      data: validated.data,
+    };
+    if (id && !duplicate) {
+      all.push(entry);
+      if (validated.data.draft) drafts.push(entry);
+      else published.push(entry);
+    }
+  }
+  return { present: true, published, drafts, all };
+}
+
+function discoverStaticPageRoutes(root, site, entries = [], extra = {}) {
   const routes = new Set([
     '/',
     '/notes',
@@ -207,6 +288,7 @@ function discoverStaticPageRoutes(root, site, entries = []) {
     '/projects',
     '/opensource',
     '/devlog',
+    '/cheatsheets',
     '/picks',
     '/about',
     '/now',
@@ -228,7 +310,10 @@ function discoverStaticPageRoutes(root, site, entries = []) {
     }
   }
   for (const s of site.SHELVES || []) routes.add(`/notes/category/${s.id}`);
-  for (const p of site.PROJECTS || []) routes.add(`/projects/${p.id}`);
+  const projectList = extra.projects?.present ? extra.projects.published : site.PROJECTS || [];
+  for (const p of projectList) routes.add(`/projects/${p.id}`);
+  for (const d of extra.devlogs?.published || []) routes.add(`/devlog/${d.id}`);
+  for (const c of extra.cheatsheets?.published || []) routes.add(`/cheatsheets/${c.id}`);
   for (const s of site.SERIES || []) routes.add(`/series/${s.id}`);
   for (const entry of entries) {
     for (const tag of entry.data?.tags || []) routes.add(`/tags/${tag}`);
@@ -987,10 +1072,18 @@ function auditAstroTemplates(parsedFiles, allById, validators, issues) {
 export async function auditSource(root = process.cwd()) {
   const issues = [];
   const { entries, allById, noteIndex } = collectNotes(root, issues);
+  const devlogsRaw = collectCollectionEntries(root, DEVLOGS_DIR, devlogFiles(root), devlogSchema, '开发短记', issues);
+  const projectsRaw = collectCollectionEntries(root, PROJECTS_DIR, projectFiles(root), projectSchema, '实战项目', issues);
+  const cheatsheetsRaw = collectCollectionEntries(root, CHEATSHEETS_DIR, cheatsheetFiles(root), cheatsheetSchema, '速查表', issues);
+  const extraCollections = {
+    devlogs: { ...devlogsRaw, published: sortDevlogs(devlogsRaw.published) },
+    projects: { ...projectsRaw, published: sortProjects(projectsRaw.published) },
+    cheatsheets: { ...cheatsheetsRaw, published: sortCheatsheets(cheatsheetsRaw.published) },
+  };
   const { site, hasSiteFile, siteText } = await loadSiteModule(root);
   const publicInv = inventoryOf(path.resolve(root, 'public'));
   const managedInv = inventoryOf(path.resolve(root, imageDir));
-  const staticRoutes = discoverStaticPageRoutes(root, site, entries);
+  const staticRoutes = discoverStaticPageRoutes(root, site, entries, extraCollections);
   const { parsedFiles, pageAnchors } = await parseAstroFiles(root, site);
 
   const validators = createSourceValidators({
@@ -1005,6 +1098,30 @@ export async function auditSource(root = process.cwd()) {
   });
 
   auditMarkdownNotes(entries, validators, issues);
+  for (const item of extraCollections.devlogs.published) {
+    if (item.data.link) {
+      validators.checkLink(item.data.link, `/devlog/${item.id}`, location(item.file, item.clean, 0), { allowDraft: true });
+    }
+    for (const relId of item.data.related || []) {
+      if (!allById.has(relId)) {
+        issues.push(createIssue(location(item.file, item.clean, 0), relId, `开发短记关联的笔记 ID 不存在：${relId}`));
+      }
+    }
+  }
+  for (const item of extraCollections.projects.published) {
+    for (const postId of item.data.posts || []) {
+      if (!allById.has(postId)) {
+        issues.push(createIssue(location(item.file, item.clean, 0), postId, `实战项目关联的笔记 ID 不存在：${postId}`));
+      }
+    }
+  }
+  for (const item of extraCollections.cheatsheets.published) {
+    for (const relId of item.data.related || []) {
+      if (!allById.has(relId)) {
+        issues.push(createIssue(location(item.file, item.clean, 0), relId, `速查表关联的笔记 ID 不存在：${relId}`));
+      }
+    }
+  }
   if (hasSiteFile) {
     auditSiteData(site, siteText, allById, validators, issues);
   }
@@ -1017,6 +1134,7 @@ export async function auditSource(root = process.cwd()) {
     entries,
     allById,
     noteIndex,
+    extraCollections,
     site,
     hasSiteFile,
     publicInv,

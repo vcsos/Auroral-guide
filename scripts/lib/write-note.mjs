@@ -1,16 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { imageFiles } from '../../src/utils/note-images.ts';
 import { imageDir, readImage } from '../../src/utils/read-image.ts';
 import { parseNote, readNoteIndex } from './collection.mjs';
 import { writeSearchIndex } from './search.mjs';
 
 // Validate the whole operation first. Never write to the source vault or public image tree.
-export function saveNote({ file, text, original, images = new Map(), dryRun = false }, root = process.cwd()) {
+export function saveNote({ file, text, original, images = new Map(), dryRun = false, schema }, root = process.cwd()) {
   const target = path.resolve(root, file);
-  const note = parseNote(file, text);
-  for (const name of imageFiles(note.body)) {
+  let body;
+  if (schema) {
+    const { frontmatter, content } = parseFrontmatter(text.replace(/^\uFEFF/, ''));
+    schema.parse(frontmatter);
+    body = content;
+  } else {
+    body = parseNote(file, text).body;
+  }
+  for (const name of imageFiles(body)) {
     if (!images.has(name)) readImage(name, root);
   }
   const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : undefined;

@@ -1,13 +1,35 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
-import { getNoteIndex, previewDrafts } from '../../utils/catalog';
+import { getDevlogIndex, getNoteIndex, getProjectIndex, previewDrafts } from '../../utils/catalog';
 import { chaptersOf } from '../../utils/chapters';
 import { buildKnowledgeGraph, emptyKnowledge, type NoteKnowledge } from '../../utils/knowledge-graph';
+import { PICKS_DATA, SERIES, SOURCE_NOTES, TRACKS } from '../../data/site';
 
 export async function getStaticPaths() {
-  const { notes: allNotes, featured: featuredNotes, drafts } = await getNoteIndex();
-  const knowledgeMap = buildKnowledgeGraph(allNotes);
+  const [{ notes: allNotes, featured: featuredNotes, drafts }, { items: devlogItems }, { items: projectItems }] = await Promise.all([
+    getNoteIndex(),
+    getDevlogIndex(),
+    getProjectIndex(),
+  ]);
+  const knowledgeMap = buildKnowledgeGraph(allNotes, {
+    TRACKS,
+    SERIES,
+    SOURCE_NOTES,
+    PICKS_DATA,
+    PROJECTS: projectItems.map(p => ({ id: p.id as 'interview' | 'auth', ...p.data })),
+    DEVLOGS: devlogItems.map(d => ({
+      date: d.data.date,
+      tag: d.data.tag,
+      source: d.data.source,
+      title: d.data.title,
+      issue: d.data.issue,
+      fix: d.data.fix,
+      link: d.data.link || '',
+      label: d.data.label || '',
+      related: d.data.related,
+    })),
+  });
   const pages = previewDrafts ? [...allNotes, ...drafts] : allNotes;
   return pages.map(note => ({
     params: { id: note.id },

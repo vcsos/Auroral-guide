@@ -434,3 +434,24 @@ button.fp-cell[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1p
   .study-row{flex-direction:column;align-items:flex-start}
   .study-tablist button,.study-op,.tag-chip,.tag-pill{min-height:var(--hit)}
 }
+
+/* TIL 短记详情与速查表 */
+.log-title-link{color:inherit;text-decoration:none}
+.log-title-link:hover{color:var(--blue)}
+.log-links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin-top:var(--s3)}
+.log-links .link{margin-top:0}
+.til-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);font-size:var(--fs-meta);color:var(--muted);margin-bottom:var(--s3)}
+.til-meta time{font-variant-numeric:tabular-nums}
+.til-meta span{padding:2px var(--s2);border:var(--border);border-radius:var(--radius-chip);color:var(--ink)}
+.til-body,.cheatsheet-body{margin-top:var(--s6);padding-top:var(--s5);border-top:var(--border);font-size:var(--fs-ui);line-height:var(--lh-prose)}
+.til-body :is(h2,h3),.cheatsheet-body :is(h2,h3){margin:var(--s6) 0 var(--s3);font-size:var(--fs-h3);color:var(--ink)}
+.til-body :is(h2,h3):first-child,.cheatsheet-body :is(h2,h3):first-child{margin-top:0}
+.til-body p,.cheatsheet-body p,.til-body li,.cheatsheet-body li{margin-block:var(--s3);color:var(--text)}
+.til-body :is(ul,ol),.cheatsheet-body :is(ul,ol){padding-left:1.3em}
+.til-body pre,.cheatsheet-body pre{margin-block:var(--s4);padding:var(--s4);overflow-x:auto;background:var(--paper);border:var(--border);border-radius:var(--radius-block);font:var(--fs-code)/var(--lh-code) var(--mono)}
+.til-body code,.cheatsheet-body code{font-family:var(--mono);font-size:.9em}
+.til-body :not(pre)>code,.cheatsheet-body :not(pre)>code{padding:1px 5px;background:var(--hover);border-radius:var(--radius-code)}
+.til-body table,.cheatsheet-body table{width:100%;border-collapse:collapse;margin-block:var(--s4);font-size:var(--fs-meta);display:block;overflow-x:auto}
+.til-body :is(th,td),.cheatsheet-body :is(th,td){padding:var(--s2) var(--s3);border-bottom:var(--border);text-align:left;vertical-align:top}
+.til-body th,.cheatsheet-body th{color:var(--ink);font-weight:var(--semibold);white-space:nowrap}
+.til-body blockquote,.cheatsheet-body blockquote{margin-block:var(--s4);padding-left:var(--s4);border-left:var(--indicator) solid var(--blue);color:var(--muted)}

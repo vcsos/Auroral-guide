@@ -20,7 +20,8 @@ export interface SearchIndexPayload {
   notes: SearchNoteItem[];
   projects: { id: string; title: string; type: string; intro: string; stack: string; detail: string }[];
   repos: [string, string, string, string][];
-  devlogs: { date: string; tag: string; source: string; title: string; issue: string; fix: string }[];
+  devlogs: { id?: string; date: string; tag: string; source: string; title: string; issue: string; fix: string; tags?: string[] }[];
+  cheatsheets?: { id: string; title: string; category: string; summary: string; tags: string[] }[];
   picks: { id: string; name: string; subtitle: string; category: string; year: number; summary: string; href: string }[];
   goals: { year: string; items: { tag: string; status: string; title: string; detail: string }[] };
 }
@@ -235,7 +236,14 @@ function refreshPanel(changedId?: string): void {
 
   const work = all && query ? indexData.projects.filter(p => match([p.title, p.type, p.intro, p.stack, p.detail].join(' '))) : [];
   const repos = all && query ? indexData.repos.filter(row => match(row.join(' '))) : [];
-  const logsHit = all && query ? indexData.devlogs.filter(l => match([l.tag, l.source, l.title, l.issue, l.fix].join(' '))) : [];
+  const logsHit =
+    all && query
+      ? indexData.devlogs.filter(l => match([l.tag, l.source, l.title, l.issue, l.fix, ...(l.tags || [])].join(' ')))
+      : [];
+  const sheetsHit =
+    all && query
+      ? (indexData.cheatsheets || []).filter(s => match([s.title, s.category, s.summary, ...(s.tags || [])].join(' ')))
+      : [];
   const picksHit =
     all && query
       ? indexData.picks.filter(p => match([p.name, p.subtitle, p.category, String(p.year), p.summary].join(' ')))
@@ -247,7 +255,7 @@ function refreshPanel(changedId?: string): void {
         )
       : [];
 
-  const count = hits.length + work.length + repos.length + logsHit.length + picksHit.length + goalsHit.length;
+  const count = hits.length + work.length + repos.length + logsHit.length + sheetsHit.length + picksHit.length + goalsHit.length;
   const counter = dialog.querySelector<HTMLElement>('.result-count');
   if (counter) {
     if (all && !query) {
@@ -280,10 +288,16 @@ function refreshPanel(changedId?: string): void {
             `<div class="result"><a class="hit" href="${withBase(p.href, base)}">${ic('spark', 17)}<div><b>${esc(p.name)} · ${esc(p.subtitle)}</b><div class="hit-meta">精选推荐 · ${esc(p.category)} · ${p.year}</div><p>${esc(p.summary)}</p></div></a></div>`,
         )
         .join('') +
+      sheetsHit
+        .map(
+          s =>
+            `<div class="result"><a class="hit" href="${withBase(`/cheatsheets/${s.id}`, base)}">${ic('book', 17)}<div><b>${esc(s.title)}</b><div class="hit-meta">速查表 · ${esc(s.category)}</div><p>${esc(s.summary)}</p></div></a></div>`,
+        )
+        .join('') +
       logsHit
         .map(
           l =>
-            `<div class="result"><a class="hit" href="${withBase('/devlog', base)}">${ic('history', 17)}<div><b>${esc(l.title)}</b><div class="hit-meta">开发短记 · ${esc(l.tag)} · ${esc(l.date.replaceAll('-', '.'))}</div><p>${esc(l.issue)}</p></div></a></div>`,
+            `<div class="result"><a class="hit" href="${withBase(l.id ? `/devlog/${l.id}` : '/devlog', base)}">${ic('history', 17)}<div><b>${esc(l.title)}</b><div class="hit-meta">开发短记 · ${esc(l.tag)} · ${esc(l.date.replaceAll('-', '.'))}</div><p>${esc(l.issue)}</p></div></a></div>`,
         )
         .join('') +
       repos
