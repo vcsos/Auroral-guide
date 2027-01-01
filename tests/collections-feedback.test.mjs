@@ -417,7 +417,7 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
   assert.match(nginx, /immutable/);
 
   const deployPs1 = fs.readFileSync(path.resolve('scripts/deploy-server.ps1'), 'utf8');
-  assert.match(deployPs1, /git ls-files --error-unmatch/, 'deploy script must guard against tracked .env.deploy');
+  assert.match(deployPs1, /git ls-files -- \$relEnv/, 'deploy script must guard against tracked .env.deploy');
   assert.doesNotMatch(deployPs1, /\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'deploy script must not hardcode IP addresses');
 
   const distRobots = path.resolve('dist/robots.txt');

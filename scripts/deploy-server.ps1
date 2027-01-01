@@ -41,6 +41,17 @@ function Fail([string]$Message) {
     exit 1
 }
 
+function Invoke-Native([string]$Command, [string[]]$Arguments) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $Command @Arguments
+        return $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
 function Read-DotEnv([string]$FilePath) {
     $map = @{}
     foreach ($rawLine in Get-Content -LiteralPath $FilePath -Encoding UTF8) {
@@ -69,8 +80,14 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 $gitExe = Get-Command git -ErrorAction SilentlyContinue
 if ($gitExe) {
     $relEnv = $EnvFile.Replace('\', '/')
-    & git ls-files --error-unmatch -- $relEnv *> $null
-    if ($LASTEXITCODE -eq 0) {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $tracked = & git ls-files -- $relEnv 2>$null
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
+    if ($tracked) {
         Fail "安全中止：$relEnv 已被 Git 跟踪！请立刻执行 'git rm --cached $relEnv' 移出暂存区后再部署。"
     }
 }
@@ -107,16 +124,13 @@ foreach ($tool in @('tar', 'ssh', 'scp')) {
 # 2. 本地类型检查、全量构建与 dist 完整性审计
 if (-not $SkipBuild) {
     Write-Host '==> [1/4] 执行类型检查（npm run check）...' -ForegroundColor Cyan
-    & npm run check
-    if ($LASTEXITCODE -ne 0) { Fail 'npm run check 未通过，已中止发布。' }
+    if ((Invoke-Native 'npm' @('run', 'check')) -ne 0) { Fail 'npm run check 未通过，已中止发布。' }
 
     Write-Host '==> [2/4] 执行全量构建（npm run build）...' -ForegroundColor Cyan
-    & npm run build
-    if ($LASTEXITCODE -ne 0) { Fail 'npm run build 未通过，已中止发布。' }
+    if ((Invoke-Native 'npm' @('run', 'build')) -ne 0) { Fail 'npm run build 未通过，已中止发布。' }
 
     Write-Host '==> [3/4] 复查 dist 静态产物（npm run audit -- --dist）...' -ForegroundColor Cyan
-    & npm run audit -- --dist
-    if ($LASTEXITCODE -ne 0) { Fail 'dist 静态产物审计未通过，已中止发布。' }
+    if ((Invoke-Native 'npm' @('run', 'audit', '--', '--dist')) -ne 0) { Fail 'dist 静态产物审计未通过，已中止发布。' }
 } else {
     Write-Host '==> 已跳过重新构建（-SkipBuild），直接校验 dist/...' -ForegroundColor Yellow
 }
@@ -146,14 +160,14 @@ if ($deployKey) {
 
 try {
     Write-Host "==> [4/4] 打包 dist/ 并发布至 ${deployUser}@${deployHost}:${deployDir} ..." -ForegroundColor Cyan
-    & tar -czf $localArchive -C $distPath .
-    if ($LASTEXITCODE -ne 0) { Fail '打包 dist/ 失败。' }
+    if ((Invoke-Native 'tar' @('-czf', $localArchive, '-C', $distPath, '.')) -ne 0) { Fail '打包 dist/ 失败。' }
 
     $sizeKB = [Math]::Round((Get-Item -LiteralPath $localArchive).Length / 1KB, 1)
     Write-Host "    压缩包大小：${sizeKB} KB，正在上传..." -ForegroundColor DarkGray
 
-    & scp @scpBaseArgs $localArchive "${deployUser}@${deployHost}:${remoteArchive}"
-    if ($LASTEXITCODE -ne 0) { Fail 'SCP 上传失败，请检查服务器防火墙、SSH 端口与私钥权限。' }
+    if ((Invoke-Native 'scp' ($scpBaseArgs + @($localArchive, "${deployUser}@${deployHost}:${remoteArchive}"))) -ne 0) {
+        Fail 'SCP 上传失败，请检查服务器防火墙、SSH 端口与私钥权限。'
+    }
 
     $remoteScript = @"
 set -euo pipefail
@@ -176,8 +190,9 @@ echo "DEPLOY_OK:\$TARGET"
 "@
 
     $remoteCmd = $remoteScript -replace "`r`n", "`n"
-    & ssh @sshBaseArgs "${deployUser}@${deployHost}" $remoteCmd
-    if ($LASTEXITCODE -ne 0) { Fail '远端解压与原子切换失败。' }
+    if ((Invoke-Native 'ssh' ($sshBaseArgs + @("${deployUser}@${deployHost}", $remoteCmd))) -ne 0) {
+        Fail '远端解压与原子切换失败。'
+    }
 
     Write-Host "==> 发布完成！旧版本已保留在 ${deployDir}.prev 供回滚，现在可访问 https://aauroral.cn 验收。" -ForegroundColor Green
 } finally {
