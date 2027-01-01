@@ -145,7 +145,7 @@ Aurora · 生存与认知 (https://aauroral.cn)
 ### 🛠️ 工程化、质量门禁与自动化发布
 - [x] **9 大独立 Markdown 集合 + 精简配置** — `src/data/site.ts` 仅保留跨页全局配置（`SHELVES` / `TRACKS` / `SERIES` / `PROFILE`），所有业务内容 100% 归属 `src/content/*`
 - [x] **跨集合标签知识网与阅读时长自动校验** — `/tags` 与 `/tags/<tag>` 同时聚合技术笔记、开发短记（TIL）与速查手册并按类型分栏；Obsidian 导入器按中文字数 + 英文词数 + 代码块行数自动估算 `minutes`（支持 `--recalc-minutes`），`audit --source` 自动核对正文体量偏差
-- [x] **零前端脚本私密访问统计（GoAccess）** — 提供 [setup-goaccess.sh](./docs/deploy/setup-goaccess.sh) 在云服务器定时解析 Nginx `combined` 访问日志生成私密统计报表，0 KB 前端 JS、0 Cookie、报表隔离于 `/var/lib/goaccess/` 公网不可见
+- [x] **零前端脚本私密访问统计（GoAccess + 首页密保入口）** — 提供 [setup-goaccess.sh](./docs/deploy/setup-goaccess.sh) 定时解析 Nginx `combined` 访问日志生成图表报表，0 KB 前端统计 JS、0 Cookie；可选 `--enable-web` 经 Nginx Basic Auth（bcrypt + 限流 + `fail2ban`）在首页点击「访问统计」输入密码直达网页报表
 - [x] **Biome 2 静态检查 + 自动化测试 + 全链路审计** — `npm run lint`（25 ms 级 lint）、`npm run check`、`npm test`、`npm run audit`、`node scripts/check-secrets.mjs` 全面接入 GitHub Actions CI
 - [x] **双 SSH 账户 SHA-256 增量原子发布** — `scripts/deploy-server.ps1` 经非特权 `aurora-deploy` 账户比对远端 SHA-256 清单仅传输变更文件，远端加锁组装校验后原子切换并保留 `.prev` 秒级回滚
 

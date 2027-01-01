@@ -105,5 +105,13 @@ test('publisher requires verified hosts, audited packages and atomic rollback', 
   assert.match(goaccessRaw, /log-format COMBINED/);
   assert.match(goaccessRaw, /flock -w/);
   assert.match(goaccessRaw, /mv -fT/);
-  assert.match(read('docs/deploy/nginx-aauroral.conf'), /access_log \/var\/log\/nginx\/aauroral\.cn\.access\.log combined;/);
+  assert.match(goaccessRaw, /htpasswd -B/);
+  assert.match(goaccessRaw, /location \^~ \/_analytics\/db\/ \{/);
+  assert.match(goaccessRaw, /\[nginx-http-auth\]/);
+  const nginxConf = read('docs/deploy/nginx-aauroral.conf');
+  assert.match(nginxConf, /access_log \/var\/log\/nginx\/aauroral\.cn\.access\.log combined;/);
+  assert.match(nginxConf, /zone=aurora_analytics:5m rate=2r\/s;/);
+  assert.match(nginxConf, /include \/etc\/nginx\/snippets\/aurora-analytics\*\.conf;/);
+  assert.match(read('src/scripts/theme.ts'), /parsed\.paper\s*=\s*null/, 'toggleTheme must clear paper lock so navbar and page switch together');
+  assert.match(read('src/pages/robots.txt.ts'), /\/_analytics\//, 'robots.txt must disallow /_analytics/');
 });

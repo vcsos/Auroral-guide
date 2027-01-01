@@ -48,6 +48,7 @@ const speculationRulesText = safeJsonHtml({
           { not: { href_matches: rulePath('/search-index.json') } },
           { not: { href_matches: rulePath('/assets/*') } },
           { not: { href_matches: rulePath('/_astro/*') } },
+          { not: { href_matches: rulePath('/_analytics/*') } },
           { not: { href_matches: rulePath('/og/*') } },
           { not: { selector_matches: '[download], [target="_blank"], [data-no-prerender]' } },
         ],

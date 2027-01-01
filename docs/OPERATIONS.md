@@ -601,16 +601,17 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
 2. 执行 `sudo bash init-nginx-acme.sh --enable-https --email 你的邮箱`。脚本固定 acme.sh 3.1.8 并校验归档和可执行文件。已有版本校验失败时先核对来源及升级差异。配置测试或加载失败时会恢复旧文件。检查证书、域名跳转和定时续签任务。
 3. 使用 [Caddy 备选模板](./deploy/Caddyfile) 时同样需要预先准备发布账户与目录。域名就绪后切换监听服务，避免端口冲突。Nginx 限流和 fail2ban 规则仅适用于 Nginx。
 
-### 零前端脚本私密访问统计（GoAccess）
+### 零前端脚本私密访问统计（GoAccess + 首页密保网页入口）
 
-站点坚持 **0 KB 前端统计脚本、0 Cookie、0 隐私弹窗**，直接在云服务器通过 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 定时解析 Nginx 的 `combined` 访问日志（`/var/log/nginx/aauroral.cn.access.log`），把统计报表与增量数据库保存在 Web 根目录之外的 `/var/lib/goaccess/aauroral/`：
+站点坚持 **0 KB 前端统计脚本、0 Cookie、0 隐私弹窗**，直接在云服务器通过 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 定时解析 Nginx 的 `combined` 访问日志（`/var/log/nginx/aauroral.cn.access.log`），把统计报表与增量数据库保存在 Web 根目录之外的 `/var/lib/goaccess/aauroral/`，并可选开启受 Nginx Basic Auth 保护的网页入口，与首页 Hero 区「访问统计」密码弹窗直连：
 
-1. 将 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 上传至服务器（与 `init-nginx-acme.sh` 同目录即可），以 `root` 执行一次初始化：
+1. **开启首页网页密保入口（推荐）**：将 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 上传至服务器，以 `root` 运行一次并按提示输入管理员密码：
    ```bash
-   sudo bash setup-goaccess.sh --run-now
+   sudo bash setup-goaccess.sh --enable-web --user aurora --run-now
    ```
-2. 脚本会自动安装 `goaccess`，写入 `/etc/goaccess/aauroral.conf`（开启 `anonymize-ip true`、`ignore-crawlers true`、过滤 `403/429/444` 拦截噪音、拆分静态资产与 HTML 文章访问、启用持久化增量库兼容 `logrotate`），并注册 `/etc/cron.d/aurora-goaccess` 每日凌晨 `03:30` 原子刷新 `/var/lib/goaccess/aauroral/report.html`。
-3. **安全查看报表（严禁复制到 `/var/www`）**：
+   - 脚本会自动安装 `goaccess` 与 `apache2-utils`，以 **bcrypt** 哈希将密码写入 `/etc/nginx/.htpasswd-analytics`（绝不进 Git），生成 `/etc/nginx/snippets/aurora-analytics.conf` 映射 `https://aauroral.cn/_analytics/`（显式屏蔽 `/_analytics/db/` 与隐藏文件、附加 `X-Robots-Tag: noindex, nofollow`、`2r/s` 限流与 `fail2ban` `[nginx-http-auth]` 5 次输错封禁 1 小时），并注册 `/etc/cron.d/aurora-goaccess` 每日凌晨 `03:30` 原子刷新报表。
+   - 随后打开网站首页点击「访问统计」按钮，在 Aurora 弹窗中输入账号与密码，通过 Nginx 服务端真鉴权后即可直接在新标签页查看完整的 GoAccess 图表报表（本地 `npm run dev` 环境会提示服务器启用命令）。
+2. **纯离线查看模式（不开启网页入口）**：若只希望通过命令行拉取，去掉 `--enable-web` 运行 `sudo bash setup-goaccess.sh --run-now`，再按需查看：
    ```powershell
    # 方式 A：拉回本机离线用浏览器打开
    scp -i "$HOME\.ssh\_auroral-guide.pem" root@<ECS公网IP>:/var/lib/goaccess/aauroral/report.html .\aurora-report.html

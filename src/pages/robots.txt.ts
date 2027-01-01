@@ -24,6 +24,7 @@ export const GET: APIRoute = ({ site }) => {
   const sitemapUrl = new URL(withBase('/sitemap.xml'), origin).href;
   // Allow ordinary crawlers to read the study page's noindex directive.
   const searchJsonPath = withBase('/search-index.json');
+  const analyticsPath = withBase('/_analytics/');
 
   const botRules = BLOCKED_BOTS.map(bot => `User-agent: ${bot}\nDisallow: /`).join('\n\n');
   const body =
@@ -32,7 +33,8 @@ export const GET: APIRoute = ({ site }) => {
     `${botRules}\n\n` +
     `User-agent: *\n` +
     `Allow: /\n` +
-    `Disallow: ${searchJsonPath}\n\n` +
+    `Disallow: ${searchJsonPath}\n` +
+    `Disallow: ${analyticsPath}\n\n` +
     `Sitemap: ${sitemapUrl}\n`;
 
   return new Response(body, {

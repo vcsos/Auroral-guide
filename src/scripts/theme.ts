@@ -29,6 +29,19 @@ export function applyTheme(dark: boolean): void {
 export function toggleTheme(): boolean {
   const next = !isNightMode();
   saveStore('night', String(next));
+  // 显式点击顶栏全局主题切换时，解除阅读纸张的独立锁定，确保导航栏与正文同步变色
+  const rawReader = readStore('reader');
+  if (rawReader) {
+    try {
+      const parsed = JSON.parse(rawReader);
+      if (parsed && typeof parsed === 'object' && parsed.paper !== null && parsed.paper !== undefined) {
+        parsed.paper = null;
+        saveStore('reader', JSON.stringify(parsed));
+      }
+    } catch {}
+  }
+  const main = document.querySelector<HTMLElement>('main#main');
+  if (main) delete main.dataset.paper;
   applyTheme(next);
   return next;
 }
@@ -54,7 +67,7 @@ export function initGlobalShell(): void {
     dialog.addEventListener('close', () => {
       const leaving = !!dialog.dataset.leaving;
       delete dialog.dataset.leaving;
-      dialog.classList.remove('finder', 'viewer', 'single', 'qr-modal', 'share-modal');
+      dialog.classList.remove('finder', 'viewer', 'single', 'qr-modal', 'share-modal', 'feedback-dialog', 'analytics-dialog');
       delete dialog.dataset.image;
       dialog.replaceChildren();
       restoreModalFocus(leaving);

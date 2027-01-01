@@ -469,7 +469,10 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     };
     applyPrefs();
   }
-  window.addEventListener('aurora:theme-changed', () => applyPrefs());
+  window.addEventListener('aurora:theme-changed', () => {
+    prefs = decode(readStore('reader'));
+    applyPrefs();
+  });
   watchStore(['reader'], () => {
     prefs = decode(readStore('reader'));
     applyPrefs();

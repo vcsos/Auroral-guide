@@ -58,6 +58,9 @@ const homeJsonLd = [
       <div class="hero-links">
         <a class="primary" href={withBase('/notes')}>读文章 <Fragment set:html={ic('right', 16)} /></a>
         <a href={withBase('/projects')}>看作品 <Fragment set:html={ic('right', 16)} /></a>
+        <button type="button" class="hero-analytics" data-do="analytics-login">
+          <Fragment set:html={ic('chart', 16)} />访问统计
+        </button>
       </div>
       <div class="reading-pick" id="home-reading-pick">
         <span>选读</span>
@@ -253,7 +256,12 @@ const homeJsonLd = [
     if (history.state?.recent) setRecent(true);
 
     document.addEventListener('click', e => {
-      const b = (e.target as HTMLElement)?.closest<HTMLButtonElement>('button[data-do="featured"], button[data-do="latest"]');
+      const target = e.target as HTMLElement;
+      if (target?.closest('button[data-do="analytics-login"]')) {
+        import('../scripts/analytics-gate').then(m => m.openAnalyticsDialog());
+        return;
+      }
+      const b = target?.closest<HTMLButtonElement>('button[data-do="featured"], button[data-do="latest"]');
       if (!b) return;
       const recent = b.dataset.do === 'latest';
       setRecent(recent);

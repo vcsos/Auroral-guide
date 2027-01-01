@@ -35,6 +35,8 @@ export const ICON_PATHS = {
   mail: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0 0 9 7 9-7',
   qr: 'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 2h2m3 0h2m-7 3h2m3-1v3m-3 0h3',
   chevron: 'm9 6 6 6-6 6',
+  chart: 'M4 19h16M7 16v-5M12 16V7M17 16v-8',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
