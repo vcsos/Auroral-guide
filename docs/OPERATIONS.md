@@ -430,7 +430,8 @@ npm run import:obsidian -- "E:\Aurora-writing\notes\rag-chunk.md" --type note --
 | 需求 | 文件 | 搜索这些变量或选择器 |
 | --- | --- | --- |
 | 主色、底色、文字、通用字号 | [style.css](../src/styles/style.css) | `--blue`、`--bg`、`--ink`、`--fs-body`、`--fs-hero` |
-| 调整顶部高度、留白、最大宽度 | [style.css](../src/styles/style.css) | `--bar`、`--gutter`、`--section-gap`、`--wrap-max`、`--case-max`、`--letter-max` |
+| 调整顶部高度、留白、普通页宽 | [style.css](../src/styles/style.css) | `--bar`、`--gutter`、`--section-gap`、`--wrap-max`、`--case-max`、`--letter-max` |
+| 调整阅读页版心宽度与 Aa 档位 | [style.css](../src/styles/style.css) · [reader.css](../src/styles/reader.css) | `--reading-max`（1560px）、`--reading-fluid`（93%）、`--reading-center-max`（979px）、`--reader-comfort`（660px）、`--reader-standard`（810px）、`--immersive-max`（830px）。`.reading` 独立居中且禁止混用 `.wrap`。 |
 | 首页、分类、项目、推荐、关于页 | [pages.css](../src/styles/pages.css) | `.hero-copy`、`.shelves`、`.project`、`.demo`、`.pick-grid`、`.contact-cards` |
 | 阅读器正文、图片、代码、目录 | [reader.css](../src/styles/reader.css) | `.chapter`、`.plate`、`.illustration`、`.snippet`、`.chapter-list`。图片最大高度变量 `--image-max` 在 `style.css`。 |
 

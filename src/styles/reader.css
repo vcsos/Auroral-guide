@@ -1,6 +1,7 @@
-/* 阅读版心。正文元素共享同一可用宽度。 */
+/* 阅读版心。正文元素共享同一可用宽度，独立居中不受 .wrap 限制。 */
 .reading{
   width:min(var(--reading-fluid),var(--reading-max));
+  margin-inline:auto;
   display:grid;grid-template-columns:var(--reading-left) minmax(0,1fr) var(--reading-right);
   column-gap:var(--reading-gap);padding-block:var(--page-top) var(--page-bottom)
 }

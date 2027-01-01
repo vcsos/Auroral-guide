@@ -1,7 +1,7 @@
 ---
-import '../styles/reader.css';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
+import '../styles/reader.css';
 import NoteRow from '../components/NoteRow.astro';
 import RepositoryLink from '../components/RepositoryLink.astro';
 import { TRACKS, shelfById } from '../data/site';
@@ -79,7 +79,7 @@ const bootPayload = {
 ---
 
 <BaseLayout title={`${note.data.title} · Aurora`} description={note.data.intro} current="library">
-  <div class="reading wrap">
+  <div class="reading">
     <aside class="left" aria-label="同类文章">
       <div class="pin">
         <a href={withBase('/notes')} class="back"><Fragment set:html={ic('back', 16)} />全部文章</a>

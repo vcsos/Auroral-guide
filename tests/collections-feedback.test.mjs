@@ -227,3 +227,29 @@ test('glossary, changelog and RAG chunk simulator stay valid and indexed', () =>
   const payload = searchPayload(noteIndex, liveSite, process.cwd());
   assert.equal(payload.glossary.length, GLOSSARY_TERMS.length);
 });
+
+test('reader layout preserves wide reading column, CSS cascade order and distinct Aa width steps', () => {
+  const layout = fs.readFileSync(path.resolve('src/layouts/PostLayout.astro'), 'utf8');
+  const readerCss = fs.readFileSync(path.resolve('src/styles/reader.css'), 'utf8');
+  const styleCss = fs.readFileSync(path.resolve('src/styles/style.css'), 'utf8');
+
+  const baseIdx = layout.indexOf("import BaseLayout from './BaseLayout.astro'");
+  const readerCssIdx = layout.indexOf("import '../styles/reader.css'");
+  assert.ok(baseIdx >= 0 && readerCssIdx > baseIdx, 'BaseLayout must be imported before reader.css');
+  assert.doesNotMatch(layout, /class="reading\s+wrap"|class="wrap\s+reading"/, '.reading must not combine with .wrap');
+  assert.match(layout, /<div class="reading">/, 'PostLayout should render standalone .reading container');
+  assert.match(readerCss, /\.reading\{[^}]*margin-inline:auto/, '.reading must center itself with margin-inline:auto');
+
+  const token = name => {
+    const m = styleCss.match(new RegExp(`${name}:\\s*(\\d+)px`));
+    assert.ok(m, `missing token ${name}`);
+    return Number(m[1]);
+  };
+  const comfort = token('--reader-comfort');
+  const standard = token('--reader-standard');
+  const centerMax = token('--reading-center-max');
+  const readingMax = token('--reading-max');
+  const wrapMax = token('--wrap-max');
+  assert.ok(readingMax > wrapMax, 'reading container max must exceed standard .wrap max');
+  assert.ok(comfort < standard && standard < centerMax, 'Aa comfort < standard < full width gradient must hold');
+});

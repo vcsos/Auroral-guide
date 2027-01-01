@@ -71,10 +71,10 @@ tokens:
     --reader-width: "100%"
     --copy-size: "var(--reader-size)"
     --copy-leading: "var(--reader-leading)"
-    --reader-comfort: "720px"
-    --reader-standard: "920px"
+    --reader-comfort: "660px"
+    --reader-standard: "810px"
     --reader-full: "100%"
-    --immersive-max: "960px"
+    --immersive-max: "830px"
     --reader-size-min: "14px"
     --reader-size-max: "24px"
     --reader-size-step: "1px"
@@ -110,12 +110,12 @@ tokens:
     --case-max: "850px"
     --letter-max: "760px"
     --prose-max: "42em"
-    --reading-max: "1720px"
-    --reading-fluid: "96%"
-    --reading-left: "clamp(196px, 12.5vw, 224px)"
-    --reading-right: "clamp(180px, 11.5vw, 208px)"
-    --reading-gap: "2.5%"
-    --reading-center-max: "1180px"
+    --reading-max: "1560px"
+    --reading-fluid: "93%"
+    --reading-left: "clamp(212px, 14vw, 248px)"
+    --reading-right: "clamp(190px, 13vw, 224px)"
+    --reading-gap: "3.5%"
+    --reading-center-max: "979px"
     --home-columns: "minmax(0, 5fr) minmax(0, 3fr)"
     --home-gap: "48px"
     --search-max: "480px"
@@ -167,10 +167,10 @@ tokens:
     --bp-compact: "375px"
     --bp-tools: "520px"
   max1200:
-    --reading-fluid: "96%"
-    --reading-left: "184px"
-    --reading-right: "164px"
-    --reading-gap: "2%"
+    --reading-fluid: "94%"
+    --reading-left: "194px"
+    --reading-right: "170px"
+    --reading-gap: "2.5%"
     --home-gap: "32px"
   max1010:
     --shelf-columns: "repeat(2, minmax(0, 1fr))"
@@ -408,12 +408,12 @@ node build-fonts.mjs --check
 | 视口 | 左侧文章目录 | 中间正文 | 右侧页内目录 |
 | --- | --- | --- | --- |
 | >1200px | `--reading-left` | 容器取 `--reading-fluid` 与 `--reading-max` 较小值，两道 `--reading-gap`，余量全给正文 | `--reading-right` |
-| 1011–1200px | 184px | 容器 96%，两道间隔各 2% | 164px |
+| 1011–1200px | 194px | 容器 94%，两道间隔各 2.5% | 170px |
 | 801–1010px | 收起，保留正文上方返回路径 | 只有一道 4% 间隔 | 158px，可折行 |
 | ≤800px | 收起 | 单栏，左右各 `--gutter` | 转成顶栏下方吸附的折叠目录条 |
 | ≤600px | 同上 | 单栏，缩减页边距与章间距，正文偏好保持 | 目录条优先显示章节定位与开合按钮，展开列表独立滚动 |
 
-三栏外框在 1920px 视口为 1720px，左右分别 224px 和 208px，扣除两道 2.5% 间隔后中栏上限为 1180px（`--reading-center-max`）。正文取中栏、该上限和 `--reader-width` 三者最小值，缩窄后居中。段落、列表、标题、表格及代码共用这条右边界，移除段落独有的字符数上限。`--prose-max` 只用于项目叙述与信件。沉浸模式隐藏双栏，正文上限改用 `--immersive-max`（960px），保留用户选定的更窄宽度。
+三栏外框在 1920px 视口为 1560px（`--reading-max`），左右分别 248px 和 224px，扣除两道 3.5% 间隔后中栏上限为 979px（`--reading-center-max`）。阅读容器 `.reading` 独立设置 `margin-inline: auto` 居中，**禁止混用 `.wrap`（1220px）**，否则会把三栏总宽锁死在 1220px 并使 Aa 宽度档位失效。正文取中栏、该上限和 `--reader-width` 三者最小值，缩窄后居中。段落、列表、标题、表格及代码共用这条右边界，移除段落独有的字符数上限。`--prose-max` 只用于项目叙述与信件。沉浸模式隐藏双栏，正文上限改用 `--immersive-max`（830px），保留用户选定的更窄宽度。
 
 - **左栏**　「全部文章」→ 当前分类 → 同类文章短标题。现有树只有分类与文章两层，同类文章为平级链接。当前项淡底加左短线，其余项仅悬停变浅。两侧目录在顶栏下固定，过长时自身滚动，滚至边缘可继续滚页面。
 - **右栏**　「本文目录」与阅读进度百分比同排，下方以细线与目录树分隔。目录树左侧为连续细竖线导轨（`--line`），条目无底色填充；当前章直接在导轨上叠加 `--indicator` 宽的主色竖线并以半粗主色标出，二级标题表示章，三级标题缩进 `--toc-indent`，当前子节仅以主色文字高亮。展开按钮使用轻量旋转箭头图标并与跳转文字分开，只有含子节的章节显示开合指示。依据 Aa 展开当前章或全部，手动折叠保留到章节切换。达到九个二级标题才显示现有章节搜索。导轨末尾下方保留「返回顶部」。小屏条高 `--toc-height`，展开高度至 `--toc-max`，复用同一细竖线目录树，跳转后收起。锚点上方预留顶栏、可见目录条和 `--s4`，标题完整露出。
@@ -503,4 +503,4 @@ node build-fonts.mjs --check
 - 首页保留可暂停、可拖动的淡蓝粒子星云。桌面视觉区目标高度 280–360px，星云位于右侧 42% 内。≤800px 减少粒子开销，≤600px 不初始化画布，隐藏动效工具。内容放大时由文字自然撑开，搜索和续读始终可见。
 - 保留站点浅深切换与纯白、暖白、深色阅读纸张。站点默认浅色，`body.night` 控制全局。未选纸张时阅读区继承站点，手动选纸张只覆盖阅读区域，切换站点不清空已选纸张。恢复默认设置后重新跟随。
 - 标题采用本地 `--display` 无衬线。Aa 只替换阅读正文，导航、标题和代码字族各自独立。
-- 全站采用 Astro 5 静态多页架构与三层原生 CSS：`src/styles/style.css`（变量、字体、外壳、无灰框文本按钮规范与共用组件）、`src/styles/pages.css`（首页、笔记索引、词典、路线、专题、学习中心、项目、交互实验、推荐、关于与更新记录）和 `src/styles/reader.css`（阅读版心、Markdown、Aa 偏好、纠错弹窗与打印规则）。所有站内链接统一经 `withBase()` 适配部署前缀，新增样式归回对应层级，禁止通过额外样式表打补丁。
+- 全站采用 Astro 5 静态多页架构与三层原生 CSS：`src/styles/style.css`（变量、字体、外壳、无灰框文本按钮规范与共用组件）、`src/styles/pages.css`（首页、笔记索引、词典、路线、专题、学习中心、项目、交互实验、推荐、关于与更新记录）和 `src/styles/reader.css`（阅读版心、Markdown、Aa 偏好、纠错弹窗与打印规则）。在 `PostLayout.astro` 中必须**先导入 `BaseLayout.astro` 再导入 `reader.css`**，确保构建后的样式表严格按 `style.css → pages.css → reader.css` 层叠；阅读容器仅使用 `.reading` 独立居中，禁止叠加 `.wrap`。所有站内链接统一经 `withBase()` 适配部署前缀，新增样式归回对应层级，禁止通过额外样式表打补丁。
