@@ -30,6 +30,7 @@ import * as liveSite from '../src/data/site.ts';
 import { GLOSSARY_TERMS } from '../src/data/glossary.ts';
 import { CHANGELOG_ENTRIES } from '../src/data/changelog.ts';
 import { simulateRagChunks } from '../src/utils/labs-sim.ts';
+import { safeJsonHtml } from '../src/utils/paths.ts';
 
 async function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-p4-'));
@@ -412,12 +413,28 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
   }
 
   const nginx = fs.readFileSync(path.resolve('docs/deploy/nginx-aauroral.conf'), 'utf8');
+  assert.match(nginx, /server_tokens off;/);
+  assert.match(nginx, /map \$http_user_agent \$aurora_bad_bot/);
+  assert.match(nginx, /ssl_reject_handshake on;/);
   assert.match(nginx, /server_name aauroral\.cn;/);
   assert.match(nginx, /error_page 404 \/404\.html;/);
   assert.match(nginx, /location \^~ \/_astro\//, 'bundled Astro assets and @fontsource WOFF2 slices must use ^~ /_astro/');
+  assert.match(nginx, /valid_referers none blocked aauroral\.cn \*\.aauroral\.cn;/, 'article images must enable hotlink protection');
+  assert.match(nginx, /Content-Security-Policy/);
+  assert.match(nginx, /Permissions-Policy/);
   assert.match(nginx, /limit_req_zone\s+\$binary_remote_addr\s+zone=aurora_page/);
   assert.match(nginx, /limit_req_status\s+429;/);
   assert.match(nginx, /immutable/);
+
+  const initSh = fs.readFileSync(path.resolve('docs/deploy/init-nginx-acme.sh'), 'utf8');
+  assert.match(initSh, /--harden-host/);
+  assert.match(initSh, /fail2ban/);
+  assert.match(initSh, /\[nginx-limit-req\]/);
+  assert.match(initSh, /unattended-upgrades/);
+
+  const escapedJson = safeJsonHtml({ title: '</script><!--&-->\u2028\u2029' });
+  assert.doesNotMatch(escapedJson, /<\/script>|<!--|[<>&\u2028\u2029]/);
+  assert.deepEqual(JSON.parse(escapedJson), { title: '</script><!--&-->\u2028\u2029' });
 
   const deployPs1 = fs.readFileSync(path.resolve('scripts/deploy-server.ps1'), 'utf8');
   assert.match(deployPs1, /git ls-files -- \$relEnv/, 'deploy script must guard against tracked .env.deploy');
@@ -427,7 +444,11 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
   const distSitemap = path.resolve('dist/sitemap.xml');
   const distRss = path.resolve('dist/rss.xml');
   if (fs.existsSync(distRobots) && fs.existsSync(distSitemap) && fs.existsSync(distRss)) {
-    assert.match(fs.readFileSync(distRobots, 'utf8'), /Sitemap:\s*https:\/\/aauroral\.cn\/sitemap\.xml/);
+    const robotsTxt = fs.readFileSync(distRobots, 'utf8');
+    assert.match(robotsTxt, /Sitemap:\s*https:\/\/aauroral\.cn\/sitemap\.xml/);
+    assert.match(robotsTxt, /User-agent:\s*GPTBot\s*\r?\nDisallow:\s*\//);
+    assert.match(robotsTxt, /User-agent:\s*Bytespider\s*\r?\nDisallow:\s*\//);
+    assert.match(robotsTxt, /Disallow:\s*\/study\//);
     const sitemapXml = fs.readFileSync(distSitemap, 'utf8');
     assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/<\/loc>/);
     assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/notes\/java-concurrency\/<\/loc>/);

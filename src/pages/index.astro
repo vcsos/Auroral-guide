@@ -6,7 +6,7 @@ import SearchBar from '../components/SearchBar.astro';
 import NoteRow from '../components/NoteRow.astro';
 import ProjectList from '../components/ProjectList.astro';
 import { SHELVES } from '../data/site';
-import { withBase } from '../utils/paths';
+import { safeJsonHtml, withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
 const { notes: allNotes, featured: featuredNotes, canLink } = await getNoteIndex();
@@ -141,7 +141,7 @@ const defaultReviewNotes = ['java-concurrency', 'redis-core']
     </div>
   </div>
 
-  <script type="application/json" id="home-notes-meta" set:html={JSON.stringify(notesMeta)} />
+  <script type="application/json" id="home-notes-meta" set:html={safeJsonHtml(notesMeta)} />
   <script>
     import { resolvePart, type ChapterMap } from '../utils/progress';
     import { getCompleted, getReadingMap, getReviews, markReviewed, toggleReview, watchStore } from '../scripts/storage';

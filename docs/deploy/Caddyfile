@@ -1,4 +1,4 @@
-# Aurora · 生存与认知 — 国内云服务器 Caddy 配置模板（自动申请与续签 HTTPS 证书）
+# Aurora · 生存与认知 — 国内云服务器 Caddy 安全配置模板（自动申请与续签 HTTPS 证书）
 # 正式域名：https://aauroral.cn
 # 使用方式：复制到 /etc/caddy/Caddyfile 后执行 systemctl reload caddy
 
@@ -10,11 +10,29 @@ aauroral.cn {
 	root * /var/www/aauroral.cn
 	encode zstd gzip
 
+	# 拦截恶意扫描器、离线抓取器与高消耗 AI/SEO 爬虫（直接断开连接）
+	@badbots header_regexp User-Agent (?i)(sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|nessus|openvas|dirbuster|gobuster|wpscan|ffuf|httpx|scrapy|httrack|webcopier|bytespider|petalbot|semrushbot|ahrefsbot|mj12bot|dotbot|blexbot|dataforseobot|gptbot|chatgpt-user|ccbot|claudebot|anthropic-ai|amazonbot|omgilibot|imagesiftbot|perplexitybot|meta-externalagent)
+	abort @badbots
+
+	# 仅放行只读方法，拦截非 GET/HEAD/OPTIONS
+	@badmethod not method GET HEAD OPTIONS
+	respond @badmethod 405
+
+	# 禁止访问隐藏文件与常见漏洞探测路径
+	@probes {
+		path /.* *.php *.asp *.aspx *.jsp *.cgi *.env *.sql *.bak /wp-admin* /wp-login* /xmlrpc.php /phpmyadmin* /actuator*
+	}
+	abort @probes
+
 	header {
+		-Server
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 	}
 
 	# 带内容哈希的构建产物与 @fontsource 自托管 WOFF2 字体分片：1 年不可变缓存
@@ -28,10 +46,6 @@ aauroral.cn {
 	# HTML 与搜索/订阅索引：允许协商缓存，发版后立刻刷新
 	@fresh path *.html / /search-index.json /rss.xml /sitemap.xml /robots.txt
 	header @fresh Cache-Control "no-cache"
-
-	# 禁止访问隐藏文件
-	@dotfiles path /.*
-	respond @dotfiles 404
 
 	file_server
 

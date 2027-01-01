@@ -511,6 +511,12 @@ npm run preview
 - 服务器公网 IP、SSH 端口/私钥路径、TLS 证书私钥仅存放在**本机 `.env.deploy`** 或**云服务器 `/etc/nginx/ssl/`** 中，绝对不写入源码、Nginx 模板或部署脚本。
 - [deploy-server.ps1](../scripts/deploy-server.ps1) 在每次执行前都会自动校验 `.env.deploy` 未被 Git 跟踪；若被误加入暂存区会立刻中止发布。
 
+### 安全防护与反爬虫策略
+
+- **恶意爬虫与漏洞扫描拦截**：[nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 与 [robots.txt.ts](../src/pages/robots.txt.ts) 协同拦截漏洞扫描器（`sqlmap`、`nikto`、`nuclei` 等）、高频商业/AI 采集器（`Bytespider`、`GPTBot`、`AhrefsBot`、`SemrushBot`、`Scrapy` 等）及 `.php` / `wp-admin` / `.env` / `.git` 等探测路径，统一用 Nginx `444` 零字节断连以保护按量带宽；正常搜索引擎（Google / 百度 / Bing）与微信分享预览不受影响。
+- **防盗链、防陌生域名绑定与限流**：文章配图 `/assets/articles/` 启用 Referer 防盗链；端口 80/443 配置 `default_server` 拒绝直接扫 IP 或恶意域名绑定；单 IP 分层速率与并发限制返回 `429`，并由 `fail2ban` 的 `[nginx-limit-req]` 规则自动封禁反复刷流量的 IP。
+- **浏览器与主机安全**：HTML 页面附带完整 `Content-Security-Policy`（全站零第三方域名外链脚本/样式）、`HSTS`、`Permissions-Policy` 与 `COOP`；内嵌 JSON 数据块统一经 `safeJsonHtml()` 转义防 `</script>` 闭合；已跑过阶段 1 的旧服务器可执行 `sudo bash /root/init-nginx-acme.sh --harden-host` 一键补装 `fail2ban`、Ubuntu 自动安全补丁与内核网络防护。
+
 ### 首次上线步骤
 
 1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html) 并直接执行一键发布即可。

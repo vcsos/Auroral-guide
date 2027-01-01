@@ -4,7 +4,7 @@ import '../styles/style.css';
 import '../styles/pages.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { withBase } from '../utils/paths';
+import { safeJsonHtml, withBase } from '../utils/paths';
 
 interface Props {
   title?: string;
@@ -29,7 +29,7 @@ const {
 const siteBase = Astro.site ?? new URL('https://aauroral.cn');
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).href;
 const rssUrl = withBase('/rss.xml');
-const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
+const jsonLdText = jsonLd ? safeJsonHtml(jsonLd) : '';
 ---
 
 <!doctype html>

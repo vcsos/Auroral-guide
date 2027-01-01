@@ -6,7 +6,7 @@ import NotebookHead from './NotebookHead.astro';
 import SearchBar from './SearchBar.astro';
 import NoteRow from './NoteRow.astro';
 import { SHELVES, shelfById, type ShelfId } from '../data/site';
-import { withBase } from '../utils/paths';
+import { safeJsonHtml, withBase } from '../utils/paths';
 
 interface Props {
   activeDir?: ShelfId | '';
@@ -72,7 +72,7 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
     </div>
   </div>
 
-  <script type="application/json" id="library-resume-data" set:html={JSON.stringify(resumeCandidates)} />
+  <script type="application/json" id="library-resume-data" set:html={safeJsonHtml(resumeCandidates)} />
   <script>
     import { resolvePart, type ChapterMap } from '../utils/progress';
     import { announce, getCompleted, getReadingMap, watchStore } from '../scripts/storage';

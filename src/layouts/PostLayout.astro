@@ -8,7 +8,7 @@ import RepositoryLink from '../components/RepositoryLink.astro';
 import { TRACKS, shelfById } from '../data/site';
 import { emptyKnowledge, hasKnowledge, type NoteKnowledge } from '../utils/knowledge-graph';
 import { difficultyLabel, tagHref } from '../utils/series-tags';
-import { withBase } from '../utils/paths';
+import { safeJsonHtml, withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
 interface Props {
@@ -468,7 +468,7 @@ const articleJsonLd = [
     <button data-do="immerse" class="exit-focus"><Fragment set:html={ic('collapse', 17)} /> 退出沉浸</button>
   </div>
 
-  <script type="application/json" id="reader-boot-data" set:html={JSON.stringify(bootPayload)} />
+  <script type="application/json" id="reader-boot-data" set:html={safeJsonHtml(bootPayload)} />
   <script>
     import { initReader, type ReaderBootPayload } from '../scripts/reader';
     const el = document.getElementById('reader-boot-data');

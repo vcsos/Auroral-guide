@@ -61,3 +61,16 @@ export function esc(value: unknown): string {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 }
+
+/**
+ * Safely serializes JSON for embedding inside `<script type="application/json">` or JSON-LD,
+ * preventing `</script>`, `<!--`, and Unicode line-separator breakouts.
+ */
+export function safeJsonHtml(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}

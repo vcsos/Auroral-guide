@@ -3,7 +3,7 @@ import { getNoteIndex } from '../utils/catalog';
 import { chaptersOf } from '../utils/chapters';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { TRACKS, shelfById } from '../data/site';
-import { withBase } from '../utils/paths';
+import { safeJsonHtml, withBase } from '../utils/paths';
 import { ic } from '../utils/icons';
 
 const { notes, byId } = await getNoteIndex();
@@ -137,7 +137,7 @@ const studyBoot = {
     </section>
   </div>
 
-  <script type="application/json" id="study-boot-data" set:html={JSON.stringify(studyBoot)} />
+  <script type="application/json" id="study-boot-data" set:html={safeJsonHtml(studyBoot)} />
   <script>
     import { initStudyCenter, type StudyBootPayload } from '../scripts/study';
     const el = document.getElementById('study-boot-data');
