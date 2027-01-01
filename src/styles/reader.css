@@ -73,7 +73,8 @@
 .quote-float{position:fixed;z-index:11;display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:var(--radius-control);background:var(--ink);color:var(--paper);box-shadow:var(--overlay-shadow)}
 .quote-float button{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--dense-hit);padding-inline:var(--s3);border-radius:var(--radius-code);color:inherit;font-size:var(--fs-small);font-weight:var(--medium);white-space:nowrap}
 .quote-float button:hover{background:var(--blue);color:var(--on-blue)}
-.note-tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.note-tags{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s8);padding-top:var(--s4);border-top:var(--border)}
+.note-tags+.knowledge-links{margin-top:var(--s4)}
 .chapter h2{padding-right:calc(var(--dense-hit) * 2 + var(--s1))}
 .chapter-save{position:absolute;right:calc(var(--dense-hit) + var(--s1));top:0;display:grid;place-items:center;height:var(--dense-hit);width:var(--dense-hit);opacity:0;color:var(--muted)}
 h2:hover .chapter-save,.chapter-save:focus-visible,.chapter-save[aria-pressed=true]{opacity:1}
@@ -118,7 +119,6 @@ mark.user-hl[data-has-note=true]{border-bottom-style:dashed}
 #preferences [data-reset]{width:100%;color:var(--blue);margin-top:var(--s4)}
 /* 章节排版 */
 .chapter{font:var(--regular) var(--copy-size)/var(--copy-leading) var(--reader-font);margin-top:var(--chapter-gap);text-wrap:pretty}
-.chapter+.chapter{padding-top:var(--s5);border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent)}
 .chapter>:where(:not(:first-child)),.chapter blockquote p+p,.chapter li>p+p{margin-block-start:var(--reader-gap)}
 .chapter>h2+*,.chapter h3+*,.chapter h4+*{margin-top:var(--s3)}
 .chapter h3,.chapter h4{margin-top:var(--s6)}

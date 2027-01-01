@@ -167,7 +167,7 @@ const bootPayload = {
           <span title="作者"><Fragment set:html={ic('person', 16)} />{note.data.author}</span>
           <time datetime={note.data.date} title="发布日期"><Fragment set:html={ic('calendar', 16)} />{note.data.updated && '首发 '}{note.data.date}</time>
           {note.data.updated && <time datetime={note.data.updated}>修订 {note.data.updated}</time>}
-          {note.data.difficulty && <span class="diff-badge" title="难度等级">{difficultyLabel(note.data.difficulty)}</span>}
+          {note.data.difficulty && <span title="难度等级">{difficultyLabel(note.data.difficulty)}</span>}
           {note.data.env && <span class="note-env">{note.data.env}</span>}
           <span title="预计阅读时间"><Fragment set:html={ic('clock', 16)} />约 {note.data.minutes} 分钟</span>
         </div>
@@ -188,14 +188,6 @@ const bootPayload = {
           <button data-do="copy" title="复制文章链接" aria-label="复制文章链接" set:html={ic('link', 20)} />
         </div>
       </div>
-
-      {note.data.tags.length > 0 && (
-        <div class="note-tags" aria-label="文章标签">
-          {note.data.tags.map(tag => (
-            <a class="tag-pill" href={withBase(tagHref(tag))}>{tag}</a>
-          ))}
-        </div>
-      )}
 
       <div id="preferences" popover="auto" role="dialog" aria-label="阅读偏好">
         <div class="pref-head">
@@ -250,6 +242,14 @@ const bootPayload = {
       </div>
 
       <Fragment set:html={articleHtml} />
+
+      {note.data.tags.length > 0 && (
+        <div class="note-tags" aria-label="文章标签">
+          {note.data.tags.map(tag => (
+            <a class="tag-pill" href={withBase(tagHref(tag))}>{tag}</a>
+          ))}
+        </div>
+      )}
 
       {showKnowledge && (
         <section class="knowledge-links" aria-label="知识关联">
