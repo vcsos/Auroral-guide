@@ -411,6 +411,9 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
   const nginx = fs.readFileSync(path.resolve('docs/deploy/nginx-aauroral.conf'), 'utf8');
   assert.match(nginx, /server_name aauroral\.cn;/);
   assert.match(nginx, /error_page 404 \/404\.html;/);
+  assert.match(nginx, /location \^~ \/assets\/fonts\/subsets\//, 'font subsets must use ^~ prefix so they outrank ^~ /assets/');
+  assert.match(nginx, /limit_req_zone\s+\$binary_remote_addr\s+zone=aurora_page/);
+  assert.match(nginx, /limit_req_status\s+429;/);
   assert.match(nginx, /immutable/);
 
   const deployPs1 = fs.readFileSync(path.resolve('scripts/deploy-server.ps1'), 'utf8');
