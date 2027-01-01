@@ -13,23 +13,43 @@ import { mapV4Href } from '../../../src/utils/paths.ts';
 import { imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
 import {
+  changelogSchema,
   cheatsheetSchema,
   devlogSchema,
   entryId,
+  glossarySchema,
+  opensourceSchema,
+  pageSchema,
+  pickSchema,
   projectSchema,
+  sortChangelog,
   sortCheatsheets,
   sortDevlogs,
+  sortGlossary,
+  sortOpensource,
+  sortPages,
+  sortPicks,
   sortProjects,
 } from '../../../src/utils/content-schemas.ts';
 import { imageDir, readImage } from '../../../src/utils/read-image.ts';
 import {
+  CHANGELOG_DIR,
   CHEATSHEETS_DIR,
   DEVLOGS_DIR,
+  GLOSSARY_DIR,
   NOTES,
+  OPENSOURCE_DIR,
+  PAGES_DIR,
+  PICKS_DIR,
   PROJECTS_DIR,
+  changelogFiles,
   cheatsheetFiles,
   devlogFiles,
+  glossaryFiles,
   noteFiles,
+  opensourceFiles,
+  pageFiles,
+  pickFiles,
   projectFiles,
 } from '../collection.mjs';
 import {
@@ -321,8 +341,9 @@ function discoverStaticPageRoutes(root, site, entries = [], extra = {}) {
   for (const entry of entries) {
     for (const tag of entry.data?.tags || []) routes.add(`/tags/${tag}`);
   }
-  for (const item of site.PICKS_DATA || []) {
-    if (item.guide) routes.add(`/picks/${item.id}`);
+  for (const item of extra.picks?.present ? extra.picks.published : site.PICKS_DATA || []) {
+    const hasGuide = extra.picks?.present ? Boolean(item.data.guide || item.data.hasGuide) : Boolean(item.guide);
+    if (hasGuide) routes.add(`/picks/${item.id}`);
   }
   return routes;
 }
@@ -1077,11 +1098,21 @@ export async function auditSource(root = process.cwd()) {
   const { entries, allById, noteIndex } = collectNotes(root, issues);
   const devlogsRaw = collectCollectionEntries(root, DEVLOGS_DIR, devlogFiles(root), devlogSchema, '开发短记', issues);
   const projectsRaw = collectCollectionEntries(root, PROJECTS_DIR, projectFiles(root), projectSchema, '实战项目', issues);
-  const cheatsheetsRaw = collectCollectionEntries(root, CHEATSHEETS_DIR, cheatsheetFiles(root), cheatsheetSchema, '速查表', issues);
+  const cheatsheetsRaw = collectCollectionEntries(root, CHEATSHEETS_DIR, cheatsheetFiles(root), cheatsheetSchema, '速查手册', issues);
+  const glossaryRaw = collectCollectionEntries(root, GLOSSARY_DIR, glossaryFiles(root), glossarySchema, '技术词典', issues);
+  const changelogRaw = collectCollectionEntries(root, CHANGELOG_DIR, changelogFiles(root), changelogSchema, '更新记录', issues);
+  const picksRaw = collectCollectionEntries(root, PICKS_DIR, pickFiles(root), pickSchema, '精选推荐', issues);
+  const opensourceRaw = collectCollectionEntries(root, OPENSOURCE_DIR, opensourceFiles(root), opensourceSchema, '开源项目', issues);
+  const pagesRaw = collectCollectionEntries(root, PAGES_DIR, pageFiles(root), pageSchema, '站点单页', issues);
   const extraCollections = {
     devlogs: { ...devlogsRaw, published: sortDevlogs(devlogsRaw.published) },
     projects: { ...projectsRaw, published: sortProjects(projectsRaw.published) },
     cheatsheets: { ...cheatsheetsRaw, published: sortCheatsheets(cheatsheetsRaw.published) },
+    glossary: { ...glossaryRaw, published: sortGlossary(glossaryRaw.published) },
+    changelog: { ...changelogRaw, published: sortChangelog(changelogRaw.published) },
+    picks: { ...picksRaw, published: sortPicks(picksRaw.published) },
+    opensource: { ...opensourceRaw, published: sortOpensource(opensourceRaw.published) },
+    pages: { ...pagesRaw, published: sortPages(pagesRaw.published) },
   };
   const { site, hasSiteFile, siteText } = await loadSiteModule(root);
   const publicInv = inventoryOf(path.resolve(root, 'public'));
@@ -1121,8 +1152,44 @@ export async function auditSource(root = process.cwd()) {
   for (const item of extraCollections.cheatsheets.published) {
     for (const relId of item.data.related || []) {
       if (!allById.has(relId)) {
-        issues.push(createIssue(location(item.file, item.clean, 0), relId, `速查表关联的笔记 ID 不存在：${relId}`));
+        issues.push(createIssue(location(item.file, item.clean, 0), relId, `速查手册关联的笔记 ID 不存在：${relId}`));
       }
+    }
+  }
+  for (const item of extraCollections.glossary.published) {
+    if (item.data.noteHref) {
+      validators.checkLink(item.data.noteHref, '/glossary/', location(item.file, item.clean, 0), { allowDraft: true });
+    }
+  }
+  for (const item of extraCollections.changelog.published) {
+    if (item.data.link) {
+      validators.checkLink(item.data.link, '/changelog/', location(item.file, item.clean, 0), { allowDraft: true });
+    }
+  }
+  for (const item of extraCollections.picks.published) {
+    if (item.data.shareHref) {
+      validators.checkLink(item.data.shareHref, '/picks/', location(item.file, item.clean, 0), { allowDraft: true });
+    }
+    for (const relId of item.data.guide?.related || []) {
+      if (!allById.has(relId)) {
+        issues.push(createIssue(location(item.file, item.clean, 0), relId, `精选指南关联的笔记 ID 不存在：${relId}`));
+      }
+    }
+  }
+  for (const item of extraCollections.opensource.published) {
+    if (item.data.noteId && !allById.has(item.data.noteId)) {
+      issues.push(createIssue(location(item.file, item.clean, 0), item.data.noteId, `开源项目关联的笔记 ID 不存在：${item.data.noteId}`));
+    }
+  }
+  for (const item of extraCollections.pages.published) {
+    for (const t of item.data.toolbox || []) {
+      validators.checkLink(t.link, '/about/', location(item.file, item.clean, 0), { allowDraft: true });
+    }
+    for (const f of item.data.focus || []) {
+      if (f.link) validators.checkLink(f.link, '/now/', location(item.file, item.clean, 0), { allowDraft: true });
+    }
+    for (const g of item.data.items || []) {
+      if (g.link) validators.checkLink(g.link, '/goals/', location(item.file, item.clean, 0), { allowDraft: true });
     }
   }
   if (hasSiteFile) {

@@ -1,22 +1,52 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
-import { getDevlogIndex, getNoteIndex, getProjectIndex, previewDrafts } from '../../utils/catalog';
+import {
+  getDevlogIndex,
+  getNoteIndex,
+  getOpensourceIndex,
+  getPickIndex,
+  getProjectIndex,
+  previewDrafts,
+} from '../../utils/catalog';
 import { chaptersOf } from '../../utils/chapters';
 import { buildKnowledgeGraph, emptyKnowledge, type NoteKnowledge } from '../../utils/knowledge-graph';
-import { PICKS_DATA, SERIES, SOURCE_NOTES, TRACKS } from '../../data/site';
+import { SERIES, TRACKS } from '../../data/site';
 
 export async function getStaticPaths() {
-  const [{ notes: allNotes, featured: featuredNotes, drafts }, { items: devlogItems }, { items: projectItems }] = await Promise.all([
+  const [
+    { notes: allNotes, featured: featuredNotes, drafts },
+    { items: devlogItems },
+    { items: projectItems },
+    { items: pickItems },
+    { items: repoItems },
+  ] = await Promise.all([
     getNoteIndex(),
     getDevlogIndex(),
     getProjectIndex(),
+    getPickIndex(),
+    getOpensourceIndex(),
   ]);
   const knowledgeMap = buildKnowledgeGraph(allNotes, {
     TRACKS,
     SERIES,
-    SOURCE_NOTES,
-    PICKS_DATA,
+    SOURCE_NOTES: repoItems.map(r => [r.data.repo, r.data.name, r.data.description, r.data.noteId] as [string, string, string, string]),
+    PICKS_DATA: pickItems.map(p => ({
+      id: p.id,
+      name: p.data.name,
+      subtitle: p.data.subtitle,
+      category: p.data.category,
+      year: p.data.year,
+      url: p.data.url,
+      summary: p.data.summary,
+      shareHref: p.data.shareHref,
+      guide: p.data.guide
+        ? {
+            ...p.data.guide,
+            project: p.data.guide.project as 'interview' | 'auth' | undefined,
+          }
+        : undefined,
+    })),
     PROJECTS: projectItems.map(p => ({ id: p.id as 'interview' | 'auth', ...p.data })),
     DEVLOGS: devlogItems.map(d => ({
       date: d.data.date,

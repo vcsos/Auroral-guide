@@ -1,0 +1,15 @@
+---
+import { getNoteIndex } from '../utils/catalog';
+import { withBase } from '../utils/paths';
+
+const { byId } = await getNoteIndex();
+const raw = await Astro.slots.render('default');
+const html = raw
+  .replace(/(<img\b[^>]*?\ssrc=")(\/assets\/[^"]+)"/g, (_, prefix, src) => prefix + withBase(src) + '"')
+  .replace(/(<a\b[^>]*?)\shref="(\/(?!\/)[^"]*)"/g, (_, prefix, href) => {
+    const id = /^\/notes\/([^/#?]+)/.exec(href)?.[1];
+    if (id && id !== 'category' && !byId.has(id)) return prefix;
+    return prefix + ' href="' + withBase(href) + '"';
+  });
+---
+<Fragment set:html={html} />

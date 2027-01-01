@@ -3,12 +3,22 @@ import path from 'node:path';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { collectionSchema, createNoteIndex, noteId } from '../../src/utils/note-index.ts';
 import {
+  changelogSchema,
   cheatsheetSchema,
   devlogSchema,
   entryId,
+  glossarySchema,
+  opensourceSchema,
+  pageSchema,
+  pickSchema,
   projectSchema,
+  sortChangelog,
   sortCheatsheets,
   sortDevlogs,
+  sortGlossary,
+  sortOpensource,
+  sortPages,
+  sortPicks,
   sortProjects,
 } from '../../src/utils/content-schemas.ts';
 
@@ -16,6 +26,11 @@ export const NOTES = 'src/content/notes';
 export const DEVLOGS_DIR = 'src/content/devlogs';
 export const PROJECTS_DIR = 'src/content/projects';
 export const CHEATSHEETS_DIR = 'src/content/cheatsheets';
+export const GLOSSARY_DIR = 'src/content/glossary';
+export const CHANGELOG_DIR = 'src/content/changelog';
+export const PICKS_DIR = 'src/content/picks';
+export const OPENSOURCE_DIR = 'src/content/opensource';
+export const PAGES_DIR = 'src/content/pages';
 
 function markdownFilesUnder(root, relDir) {
   const dir = path.resolve(root, relDir);
@@ -65,26 +80,26 @@ function readGenericCollection(root, relDir, schema, sortFn) {
   return { items, drafts, all, byId };
 }
 
-export function devlogFiles(root = process.cwd()) {
-  return markdownFilesUnder(root, DEVLOGS_DIR);
-}
+export function devlogFiles(root = process.cwd()) { return markdownFilesUnder(root, DEVLOGS_DIR); }
+export function readDevlogIndex(root = process.cwd()) { return readGenericCollection(root, DEVLOGS_DIR, devlogSchema, sortDevlogs); }
 
-export function readDevlogIndex(root = process.cwd()) {
-  return readGenericCollection(root, DEVLOGS_DIR, devlogSchema, sortDevlogs);
-}
+export function projectFiles(root = process.cwd()) { return markdownFilesUnder(root, PROJECTS_DIR); }
+export function readProjectIndex(root = process.cwd()) { return readGenericCollection(root, PROJECTS_DIR, projectSchema, sortProjects); }
 
-export function projectFiles(root = process.cwd()) {
-  return markdownFilesUnder(root, PROJECTS_DIR);
-}
+export function cheatsheetFiles(root = process.cwd()) { return markdownFilesUnder(root, CHEATSHEETS_DIR); }
+export function readCheatsheetIndex(root = process.cwd()) { return readGenericCollection(root, CHEATSHEETS_DIR, cheatsheetSchema, sortCheatsheets); }
 
-export function readProjectIndex(root = process.cwd()) {
-  return readGenericCollection(root, PROJECTS_DIR, projectSchema, sortProjects);
-}
+export function glossaryFiles(root = process.cwd()) { return markdownFilesUnder(root, GLOSSARY_DIR); }
+export function readGlossaryIndex(root = process.cwd()) { return readGenericCollection(root, GLOSSARY_DIR, glossarySchema, sortGlossary); }
 
-export function cheatsheetFiles(root = process.cwd()) {
-  return markdownFilesUnder(root, CHEATSHEETS_DIR);
-}
+export function changelogFiles(root = process.cwd()) { return markdownFilesUnder(root, CHANGELOG_DIR); }
+export function readChangelogIndex(root = process.cwd()) { return readGenericCollection(root, CHANGELOG_DIR, changelogSchema, sortChangelog); }
 
-export function readCheatsheetIndex(root = process.cwd()) {
-  return readGenericCollection(root, CHEATSHEETS_DIR, cheatsheetSchema, sortCheatsheets);
-}
+export function pickFiles(root = process.cwd()) { return markdownFilesUnder(root, PICKS_DIR); }
+export function readPickIndex(root = process.cwd()) { return readGenericCollection(root, PICKS_DIR, pickSchema, sortPicks); }
+
+export function opensourceFiles(root = process.cwd()) { return markdownFilesUnder(root, OPENSOURCE_DIR); }
+export function readOpensourceIndex(root = process.cwd()) { return readGenericCollection(root, OPENSOURCE_DIR, opensourceSchema, sortOpensource); }
+
+export function pageFiles(root = process.cwd()) { return markdownFilesUnder(root, PAGES_DIR); }
+export function readPageIndex(root = process.cwd()) { return readGenericCollection(root, PAGES_DIR, pageSchema, sortPages); }

@@ -4,9 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  readChangelogIndex,
   readCheatsheetIndex,
   readDevlogIndex,
+  readGlossaryIndex,
   readNoteIndex,
+  readOpensourceIndex,
+  readPageIndex,
+  readPickIndex,
   readProjectIndex,
 } from '../scripts/lib/collection.mjs';
 import { importNote } from '../scripts/lib/import-note.mjs';
@@ -252,4 +257,53 @@ test('reader layout preserves wide reading column, CSS cascade order and distinc
   const wrapMax = token('--wrap-max');
   assert.ok(readingMax > wrapMax, 'reading container max must exceed standard .wrap max');
   assert.ok(comfort < standard && standard < centerMax, 'Aa comfort < standard < full width gradient must hold');
+});
+
+test('all five migrated Markdown collections load cleanly and support Obsidian import', async () => {
+  const glossary = readGlossaryIndex(process.cwd());
+  const changelog = readChangelogIndex(process.cwd());
+  const picks = readPickIndex(process.cwd());
+  const opensource = readOpensourceIndex(process.cwd());
+  const pages = readPageIndex(process.cwd());
+
+  assert.ok(glossary.items.length >= 18);
+  assert.ok(changelog.items.length >= 5);
+  assert.ok(picks.items.length >= 8);
+  assert.ok(opensource.items.length >= 4);
+  assert.ok(pages.byId.has('about') && pages.byId.has('now') && pages.byId.has('goals'));
+
+  await withTempDir(async root => {
+    const vaultDir = path.join(root, 'vault');
+    fs.mkdirSync(vaultDir, { recursive: true });
+    fs.mkdirSync(path.join(root, 'src/content/notes'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+
+    const gFile = path.join(vaultDir, 'rerank.md');
+    fs.writeFileSync(
+      gFile,
+      '---\nterm: Rerank\nfullName: 精排重排序\nintuition: 先粗召回前 50 条，再用交叉编码器挑出最准的 5 条。\n---\n\n用交叉编码器对向量召回的候选片段重新打分排序。\n',
+      'utf8',
+    );
+    const gRes = await importNote(gFile, { vault: vaultDir, type: 'glossary', id: 'rerank', dir: 'ai', draft: false }, root);
+    assert.equal(gRes.file, 'src/content/glossary/rerank.md');
+    assert.equal(readGlossaryIndex(root).items.length, 1);
+
+    const cFile = path.join(vaultDir, 'v4-6.md');
+    fs.writeFileSync(cFile, '# 全部内容集合迁移\n\n- 迁移技术词典、更新记录、精选推荐、开源项目与关于单页。\n', 'utf8');
+    const cRes = await importNote(cFile, { vault: vaultDir, type: 'changelog', id: 'v4-6', version: 'v4.6', draft: false }, root);
+    assert.equal(cRes.file, 'src/content/changelog/v4-6.md');
+    assert.equal(readChangelogIndex(root).items[0].data.version, 'v4.6');
+
+    const pFile = path.join(vaultDir, 'biome.md');
+    fs.writeFileSync(pFile, '---\nurl: https://biomejs.dev/\ncategory: 效率开发\n---\n# Biome\n\n极速前端格式化与 Lint 工具。\n', 'utf8');
+    const pRes = await importNote(pFile, { vault: vaultDir, type: 'pick', id: 'biome', draft: false }, root);
+    assert.equal(pRes.file, 'src/content/picks/biome.md');
+    assert.equal(readPickIndex(root).items[0].data.name, 'Biome');
+
+    const oFile = path.join(vaultDir, 'demo-repo.md');
+    fs.writeFileSync(oFile, '# Demo 仓库\n\n示例开源仓库简介。\n', 'utf8');
+    const oRes = await importNote(oFile, { vault: vaultDir, type: 'opensource', id: 'demo-repo', draft: false }, root);
+    assert.equal(oRes.file, 'src/content/opensource/demo-repo.md');
+    assert.equal(readOpensourceIndex(root).items[0].data.repo, 'demo-repo');
+  });
 });

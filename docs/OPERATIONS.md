@@ -341,7 +341,7 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 
 ### 26 类页面
 
-下表中的大写变量都在 [src/data/site.ts](../src/data/site.ts)，词典与更新记录在 [src/data/glossary.ts](../src/data/glossary.ts) 与 [src/data/changelog.ts](../src/data/changelog.ts)，内容集合分布在 `src/content/{notes,devlogs,projects,cheatsheets}/`。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
+下表中的站点全局配置在 [src/data/site.ts](../src/data/site.ts)，全部内容集合分布在 `src/content/{notes,devlogs,projects,cheatsheets,glossary,changelog,picks,opensource,pages}/`（共 9 个独立 Markdown 内容集合，均可直接在 Obsidian 编写后一键导入）。文件名中的方括号表示动态路由参数，只改对应模板即可影响同类页面。
 
 | 页面与地址 | 页面源码 | 内容和操作入口 |
 | --- | --- | --- |
@@ -357,19 +357,19 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮、知识关联与文末「提交纠错 / 联系作者」改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
 | 速查手册 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查手册，按分类与标签组织。 |
 | 速查手册详情 `/cheatsheets/<id>` | [速查手册模板](../src/pages/cheatsheets/%5Bid%5D.astro) | 渲染速查手册正文与关联技术笔记，支持全文搜索直达。 |
-| 技术词典 `/glossary` | [glossary.astro](../src/pages/glossary.astro) · [glossary.ts](../src/data/glossary.ts) | 高频技术术语与工程直觉速查，支持按领域筛选、实时过滤与全文搜索直达 `/glossary#<id>`。 |
+| 技术词典 `/glossary` | [glossary.astro](../src/pages/glossary.astro) | 读取 `src/content/glossary/*.md`，支持按领域筛选、实时过滤与全文搜索直达 `/glossary#<id>`。 |
 | 项目手记 `/projects` | [projects/index.astro](../src/pages/projects/index.astro) | 读取 `src/content/projects/*.md` 调整项目卡片，首页和项目页共用 [ProjectList.astro](../src/components/ProjectList.astro)。 |
 | 项目详情 `/projects/<id>` | [项目模板](../src/pages/projects/%5Bid%5D.astro) | 读取 `src/content/projects/<id>.md`。`demo` 为 `interview` 或 `auth` 时展示内置交互演示，其余新项目直接渲染 Markdown 正文。 |
-| 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | `SOURCE_NOTES` 每项依次为仓库名、显示名、介绍、关联笔记 ID。 |
+| 开源项目 `/opensource` | [opensource.astro](../src/pages/opensource.astro) | 读取 `src/content/opensource/*.md`，每篇维护仓库名、显示名、简介与关联笔记 ID。 |
 | 开发短记 `/devlog` | [devlog.astro](../src/pages/devlog.astro) | 读取 `src/content/devlogs/*.md`，按日期倒序展示，`tag` 自动生成筛选项，保留稳定 `#log-...` 锚点。 |
 | 短记详情 `/devlog/<id>` | [短记模板](../src/pages/devlog/%5Bid%5D.astro) | 展示单条 TIL 每日技术记录的完整 Markdown 正文与关联笔记。 |
 | 交互实验 `/labs` | [labs.astro](../src/pages/labs.astro) · [labs.ts](../src/scripts/labs.ts) | 内置 RAG 文档切分重叠模拟器、Redis 延迟双删并发时序推演器与 SSE 流式延迟对比器。 |
-| 精选推荐 `/picks` | [picks/index.astro](../src/pages/picks/index.astro) | `PICKS_DATA` 改文本、年份、官网和分享链接。图标与窗口预览在 [pick-art.ts](../src/data/pick-art.ts)。 |
-| 使用分享 `/picks/<id>` | [指南模板](../src/pages/picks/%5Bid%5D.astro) | 只有带 `guide` 的条目生成页面。`lead`、`steps`、`tips` 改正文，`related`、`project`、`repo` 改关联。 |
-| 关于 `/about` | [about.astro](../src/pages/about.astro) | 书信、签名和引言在页面。`TOOLBOX` 管工具栈，`PROFILE` 管邮箱、GitHub 与微信二维码。 |
-| 目前工作 `/now` | [now.astro](../src/pages/now.astro) | `NOW_DATA.updated`、`status`、`focus`、`reading`。 |
-| 年度目标 `/goals` | [goals.astro](../src/pages/goals.astro) | `GOALS_DATA.year`、`updated`、`motto`、`items`。状态可用「进行中」「计划中」「已完成」。原序号取自数组位置。 |
-| 更新记录 `/changelog` | [changelog.astro](../src/pages/changelog.astro) · [changelog.ts](../src/data/changelog.ts) | 记录 Aurora 站点版本迭代、架构升级与功能里程碑。 |
+| 精选推荐 `/picks` | [picks/index.astro](../src/pages/picks/index.astro) | 读取 `src/content/picks/*.md`，按分类与年份筛选。图标与窗口预览在 [pick-art.ts](../src/data/pick-art.ts)。 |
+| 使用分享 `/picks/<id>` | [指南模板](../src/pages/picks/%5Bid%5D.astro) | 带 `guide` 或 `hasGuide: true` 的 Markdown 条目自动生成指南页，支持结构化步骤或直接渲染 Markdown 正文。 |
+| 关于 `/about` | [about.astro](../src/pages/about.astro) | 读取 `src/content/pages/about.md`（正文即个人自述书信，frontmatter 维护引言与工具栈）；`PROFILE` 管邮箱、GitHub 与微信二维码。 |
+| 目前工作 `/now` | [now.astro](../src/pages/now.astro) | 读取 `src/content/pages/now.md` 的 `updated`、`status`、`focus`、`reading`。 |
+| 年度目标 `/goals` | [goals.astro](../src/pages/goals.astro) | 读取 `src/content/pages/goals.md` 的 `year`、`updated`、`motto`、`items`（状态支持「进行中」「计划中」「已完成」）。 |
+| 更新记录 `/changelog` | [changelog.astro](../src/pages/changelog.astro) | 读取 `src/content/changelog/*.md`，按版本号与日期倒序展示，支持 `highlights` 或 Markdown 列表正文。 |
 | 缺失页 `/404.html` | [404.astro](../src/pages/404.astro) | 修改提示和返回链接，部署时由静态服务器配置未命中页面。 |
 
 ## 6 常见改法
@@ -390,16 +390,31 @@ featuredIntro: "从三条提交记录开始，按文件路径定位一次修改�
 
 刷新首页，对照「精选」和空搜索框里的推荐结果。它们共用 [同一份排序规则](../src/utils/note-index.ts)，无需另改 ID 列表。首页最新仍按日期倒序取五篇。
 
-### 加一篇短记、速查表或调整路线
+### 加一篇短记、速查手册、词典、更新记录、推荐、开源或改单页
 
-开发短记（TIL）、实战项目与速查表均已迁移为独立 Markdown 内容集合，位于 `src/content/devlogs/`、`src/content/projects/`、`src/content/cheatsheets/`。可直接复制 [短记模板](./templates/aurora-devlog.md) 或 [速查表模板](./templates/aurora-cheatsheet.md) 在 Obsidian 编写，再通过导入命令一键写入：
+全站 9 类内容（`notes`、`devlogs`、`projects`、`cheatsheets`、`glossary`、`changelog`、`picks`、`opensource`、`pages`）均已迁移为独立 Markdown 内容集合，均可直接复制 [模板目录](./templates/) 中对应的模板在 Obsidian 编写，再通过导入命令一键写入：
 
 ```powershell
 # 导入一条开发短记（TIL）
 npm run import:obsidian -- "E:\Aurora-writing\til\redis-cache.md" --type devlog --tag "Java 与缓存" --related "redis-core" --publish
 
-# 导入一张速查表
+# 导入一张速查手册
 npm run import:obsidian -- "E:\Aurora-writing\cheatsheets\docker.md" --type cheatsheet --dir tools --tags "Docker,运维" --publish
+
+# 导入一个技术词典词条
+npm run import:obsidian -- "E:\Aurora-writing\glossary\rerank.md" --type glossary --dir ai --publish
+
+# 导入一条站点更新记录
+npm run import:obsidian -- "E:\Aurora-writing\changelog\v4-6.md" --type changelog --version "v4.6" --publish
+
+# 导入一项精选工具推荐（正文自动成为 /picks/<id> 指南）
+npm run import:obsidian -- "E:\Aurora-writing\picks\biome.md" --type pick --publish
+
+# 导入一个开源仓库卡片
+npm run import:obsidian -- "E:\Aurora-writing\opensource\demo.md" --type opensource --related "git" --publish
+
+# 更新「目前工作」「年度目标」「关于」单页（id 为 about / now / goals）
+npm run import:obsidian -- "E:\Aurora-writing\pages\now.md" --type page --id now --update --publish
 
 # 导入专题笔记并指定专题顺序、标签和难度
 npm run import:obsidian -- "E:\Aurora-writing\notes\rag-chunk.md" --type note --dir ai --series rag-and-agent --series-order 3 --tags "RAG,切分" --difficulty intermediate --draft

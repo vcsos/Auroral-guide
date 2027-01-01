@@ -2,19 +2,29 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
+import { getPageIndex } from '../utils/catalog';
 import { NOW_DATA, GOALS_DATA } from '../data/site';
+
+const { byId: pageById } = await getPageIndex();
+const nowEntry = pageById.get('now');
+const goalsEntry = pageById.get('goals');
+const updated = nowEntry?.data.updated || NOW_DATA.updated;
+const status = nowEntry?.data.status || NOW_DATA.status;
+const focus = nowEntry?.data.focus || NOW_DATA.focus;
+const reading = nowEntry?.data.reading || NOW_DATA.reading;
+const goalsYear = goalsEntry?.data.year || GOALS_DATA.year;
 ---
-<BaseLayout current="about" title="目前工作 · 关于 · Aurora" description={NOW_DATA.status}>
+<BaseLayout current="about" title="目前工作 · 关于 · Aurora" description={status}>
   <div class="narrow page bio letter now-page">
     <SectionHead current="now" />
-    <p class="now-stamp">更新于 {NOW_DATA.updated} · {NOW_DATA.status}</p>
+    <p class="now-stamp">更新于 {updated} · {status}</p>
     <section class="about-block">
       <h2>正在聚焦</h2>
       <div class="now-list">
-        {NOW_DATA.focus.map(item => (
+        {focus.map(item => (
           <div class="now-item">
             <div><h3>{item.title}</h3><p>{item.detail}</p></div>
-            {item.link && <TextLink href={item.link}>{item.label}</TextLink>}
+            {item.link && <TextLink href={item.link}>{item.label || '查看'}</TextLink>}
           </div>
         ))}
       </div>
@@ -22,11 +32,11 @@ import { NOW_DATA, GOALS_DATA } from '../data/site';
     <section class="about-block">
       <h2>近期阅读与研究</h2>
       <div class="now-reading">
-        {NOW_DATA.reading.map(item => <div><b>{item.title}</b><p>{item.note}</p></div>)}
+        {reading.map(item => <div><b>{item.title}</b><p>{item.note}</p></div>)}
       </div>
     </section>
     <div class="picks">
-      <TextLink href="/goals">查看 {GOALS_DATA.year} 年度目标</TextLink>
+      <TextLink href="/goals">查看 {goalsYear} 年度目标</TextLink>
       <TextLink href="/devlog">翻看开发短记</TextLink>
     </div>
   </div>

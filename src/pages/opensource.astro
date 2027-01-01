@@ -1,25 +1,28 @@
 ---
-import { getNoteIndex } from '../utils/catalog';
+import { getNoteIndex, getOpensourceIndex } from '../utils/catalog';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import RepositoryLink from '../components/RepositoryLink.astro';
 import TextLink from '../components/TextLink.astro';
-import { SOURCE_NOTES, PROFILE } from '../data/site';
+import { PROFILE } from '../data/site';
 
-const { byId } = await getNoteIndex();
+const [{ byId }, { items: repos }] = await Promise.all([getNoteIndex(), getOpensourceIndex()]);
 ---
 <BaseLayout current="projects" title="开源项目 · 实战项目 · Aurora">
   <div class="narrow page source-index">
     <SectionHead current="opensource" />
-    {SOURCE_NOTES.map(([repo, name, description, id]) => (
-      <section class="source-entry">
-        <div><h2>{name}</h2><RepositoryLink repo={repo} /></div>
-        <div>
-          <p>{description}</p>
-          {byId.has(id) && <TextLink href={`/notes/${id}`}>{byId.get(id)!.data.shortTitle}</TextLink>}
-        </div>
-      </section>
-    ))}
+    {repos.map(entry => {
+      const { repo, name, description, noteId } = entry.data;
+      return (
+        <section class="source-entry">
+          <div><h2>{name}</h2><RepositoryLink repo={repo} /></div>
+          <div>
+            <p>{description}</p>
+            {noteId && byId.has(noteId) && <TextLink href={`/notes/${noteId}`}>{byId.get(noteId)!.data.shortTitle}</TextLink>}
+          </div>
+        </section>
+      );
+    })}
     <TextLink href={PROFILE.github + '?tab=repositories'} icon="arrow">全部公开仓库</TextLink>
   </div>
 </BaseLayout>

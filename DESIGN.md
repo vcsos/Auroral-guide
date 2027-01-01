@@ -261,7 +261,7 @@ tokens:
 
 # Aurora · 生存与认知｜前端设计规范
 
-**版本边界**　本文是 Aurora Astro 静态站点当前的单一视觉与交互规范依据。页面事实以现有 Astro 路由、四大 Markdown 内容集合（`src/content/{notes,devlogs,projects,cheatsheets}/`）及结构化数据（`site.ts`、`glossary.ts`、`changelog.ts`）为界。以后调整数值先改上方 YAML tokens，组件只引用对应 CSS 变量；新增交互规范必须同步写入本文。
+**版本边界**　本文是 Aurora Astro 静态站点当前的单一视觉与交互规范依据。页面事实以现有 Astro 路由、九大 Markdown 内容集合（`src/content/{notes,devlogs,projects,cheatsheets,glossary,changelog,picks,opensource,pages}/`）及全局配置（`site.ts`）为界。以后调整数值先改上方 YAML tokens，组件只引用对应 CSS 变量；新增交互规范必须同步写入本文。
 
 **设计取向**　把这里当成一份能检索的个人工程笔记。首页第一眼看到「生存与认知」、Aurora 写什么、在哪里搜。列表靠题目和具体问题吸引点击。读到正文后，章节标题、代码和原图占主导。个人辨识度来自现有字标、亲历的工程取舍和关于页落款。
 

@@ -2,16 +2,17 @@ import { parseArgs } from 'node:util';
 import { importNote } from './lib/import-note.mjs';
 
 const help = `用法：npm run import:obsidian -- "E:\\Aurora-writing\\notes\\git-history.md" [选项]
-  --type <类型>        note（默认）、devlog、cheatsheet、project
+  --type <类型>        note（默认）、devlog、cheatsheet、project、glossary、changelog、pick、opensource、page
   --vault <文件夹>     指定 Obsidian 库根目录
   --id <id>            指定内容 ID，例如 git-history
-  --dir <分类>         java、ai、database、tools（用于 note / cheatsheet）
+  --dir <分类>         java、ai、database、tools（用于 note / cheatsheet / glossary）
   --tags <标签>        逗号分隔标签，例如 "Redis,缓存一致性"
   --series <专题id>    归属专题 ID（用于 note）
   --series-order <n>   专题内顺序编号（正整数，用于 note）
   --difficulty <级别>  beginner、intermediate、advanced（用于 note）
   --tag <主题>         短记主题分类（用于 devlog，如 "Java 与缓存"）
-  --related <笔记id>   逗号分隔关联笔记 ID（用于 devlog / cheatsheet）
+  --version <版本号>   更新记录版本号（用于 changelog，如 "v4.6"）
+  --related <笔记id>   逗号分隔关联笔记 ID（用于 devlog / cheatsheet / opensource）
   --dry-run            只预览，不写文件
   --update             更新同一篇已导入的副本
   --draft | --publish  作为草稿或直接发布（无状态时默认草稿）
@@ -26,7 +27,7 @@ try {
     allowPositionals: true,
     options: {
       type: string, vault: string, id: string, dir: string, width: string, quality: string,
-      tags: string, series: string, 'series-order': string, difficulty: string, tag: string, related: string, source: string,
+      tags: string, series: string, 'series-order': string, difficulty: string, tag: string, related: string, source: string, version: string,
       'dry-run': flag, draft: flag, publish: flag, update: flag, lossless: flag, help: flag,
     },
   });
@@ -47,7 +48,7 @@ try {
       draft: values.draft ? true : values.publish ? false : undefined,
     });
     console.log(dryRun ? '预览（未写入）' : '导入结果', `[${result.type}]`, result.data.draft ? '[草稿]' : '[公开]', result.file);
-    console.log('标题：' + result.data.title, result.data.dir ? '分类：' + result.data.dir : '');
+    console.log('标题：' + (result.data.title || result.data.term || result.data.name || result.id), result.data.dir || result.data.category ? '分类：' + (result.data.dir || result.data.category) : '');
     for (const item of result.report) {
       console.log(item.reused ? '复用' : '转换', item.file, '→', item.url,
         item.output ? `(${item.bytes} → ${item.output} bytes)` : '');

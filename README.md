@@ -6,7 +6,7 @@ Aurora 是一个用 Astro 构建的中文技术博客。它把 Java 后端、AI 
 
 ## 站点里有什么
 
-当前版本采用四大独立 Markdown 内容集合（`src/content/{notes,devlogs,projects,cheatsheets}/`），包含 22 篇技术笔记、7 篇开发短记（TIL）、2 篇项目手记、2 张命令速查表、4 条学习路线、4 个专题系列、48 个知识点标签、4 组开源仓库、8 项工具推荐以及个人学习中心 `/study`。
+当前版本采用 9 大独立 Markdown 内容集合（`src/content/{notes,devlogs,projects,cheatsheets,glossary,changelog,picks,opensource,pages}/`），日常维护文章、短记、速查手册、词典、项目、开源、推荐、更新记录以及关于/目前工作/年度目标，均可在 Obsidian 直接编写 Markdown 后一键导入。
 
 | 入口 | 读者可以做什么 |
 | --- | --- |
@@ -62,7 +62,7 @@ npm run dev
 
 | 位置 | 用途 |
 | --- | --- |
-| [src/content](./src/content/) · [字段定义](./src/content.config.ts) | 四大 Markdown 内容集合（`notes`、`devlogs`、`projects`、`cheatsheets`）及其类型约束 |
+| [src/content](./src/content/) · [字段定义](./src/content.config.ts) | 九大 Markdown 内容集合（`notes`、`devlogs`、`projects`、`cheatsheets`、`glossary`、`changelog`、`picks`、`opensource`、`pages`）及其 Zod 校验约束 |
 | [src/data/site.ts](./src/data/site.ts) · [pick-art.ts](./src/data/pick-art.ts) | 分类、学习路线、项目、短记、推荐、个人资料与工具预览图 |
 | [src/pages](./src/pages/) · [src/layouts](./src/layouts/) · [src/components](./src/components/) | 路由页面、全站与阅读布局、共用组件 |
 | [src/styles](./src/styles/) · [DESIGN.md](./DESIGN.md) | 三层原生 CSS、主题、断点和设计规范 |

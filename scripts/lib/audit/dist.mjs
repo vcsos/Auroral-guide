@@ -161,11 +161,27 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, extraColl
   if (fs.existsSync(path.resolve(outDir, 'glossary/index.html'))) requiredPages.push('glossary/index.html');
   if (fs.existsSync(path.resolve(outDir, 'labs/index.html'))) requiredPages.push('labs/index.html');
   if (fs.existsSync(path.resolve(outDir, 'changelog/index.html'))) requiredPages.push('changelog/index.html');
-  for (const item of site.PICKS_DATA || []) {
-    const page = `picks/${item.id}/index.html`;
-    if (item.guide) requiredPages.push(page);
-    else if (distInv.exact.has(page)) {
-      issues.push(createIssue(`${outRel}/${page}:1:1`, page, `未配置 guide 的推荐条目不应生成独立页面`));
+  if (extraCollections?.picks?.present) {
+    for (const item of extraCollections.picks.published) {
+      const page = `picks/${item.id}/index.html`;
+      if (item.data.guide || item.data.hasGuide) requiredPages.push(page);
+      else if (distInv.exact.has(page)) {
+        issues.push(createIssue(`${outRel}/${page}:1:1`, page, `未启用指南的推荐条目不应生成独立页面`));
+      }
+    }
+    for (const draft of extraCollections.picks.drafts) {
+      const page = `picks/${draft.id}/index.html`;
+      if (distInv.exact.has(page)) {
+        issues.push(createIssue(`${outRel}/${page}:1:1`, draft.id, `草稿精选推荐 ${draft.file} 被意外输出到了构建目录`));
+      }
+    }
+  } else {
+    for (const item of site.PICKS_DATA || []) {
+      const page = `picks/${item.id}/index.html`;
+      if (item.guide) requiredPages.push(page);
+      else if (distInv.exact.has(page)) {
+        issues.push(createIssue(`${outRel}/${page}:1:1`, page, `未配置 guide 的推荐条目不应生成独立页面`));
+      }
     }
   }
   for (const note of noteIndex.notes) requiredPages.push(`notes/${note.id}/index.html`);
@@ -739,10 +755,18 @@ export function auditDist({
     const effectiveProjects = extra?.projects?.present
       ? extra.projects.published.map(p => ({ ...p.data, id: p.id }))
       : sourceResult.site.PROJECTS || [];
+    const effectivePicks = extra?.picks?.present
+      ? extra.picks.published.map(p => ({ ...p.data, id: p.id }))
+      : sourceResult.site.PICKS_DATA || [];
+    const effectiveRepos = extra?.opensource?.present
+      ? extra.opensource.published.map(r => [r.data.repo, r.data.name, r.data.description, r.data.noteId])
+      : sourceResult.site.SOURCE_NOTES || [];
     const graphSite = {
       ...sourceResult.site,
       DEVLOGS: effectiveDevlogs,
       PROJECTS: effectiveProjects,
+      PICKS_DATA: effectivePicks,
+      SOURCE_NOTES: effectiveRepos,
     };
     const knowledgeGraph = buildKnowledgeGraph(sourceResult.noteIndex.notes, graphSite);
     const devlogPage = pagesByRoute.get('/devlog');

@@ -6,16 +6,36 @@ import { stringify } from 'yaml';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 import { chapterDetails, headingMarker, parseMarkdown } from '../../src/utils/chapters.ts';
-import { cheatsheetSchema, devlogSchema, entryId, projectSchema } from '../../src/utils/content-schemas.ts';
+import {
+  changelogSchema,
+  cheatsheetSchema,
+  devlogSchema,
+  entryId,
+  glossarySchema,
+  opensourceSchema,
+  pageSchema,
+  pickSchema,
+  projectSchema,
+} from '../../src/utils/content-schemas.ts';
 import { noteId, noteSchema } from '../../src/utils/note-index.ts';
 import {
+  CHANGELOG_DIR,
   CHEATSHEETS_DIR,
   DEVLOGS_DIR,
+  GLOSSARY_DIR,
   NOTES,
+  OPENSOURCE_DIR,
+  PAGES_DIR,
+  PICKS_DIR,
   PROJECTS_DIR,
+  readChangelogIndex,
   readCheatsheetIndex,
   readDevlogIndex,
+  readGlossaryIndex,
   readNoteIndex,
+  readOpensourceIndex,
+  readPageIndex,
+  readPickIndex,
   readProjectIndex,
 } from './collection.mjs';
 import { openVault } from './vault.mjs';
@@ -161,12 +181,19 @@ const TARGET_TYPES = {
   devlog: { dir: DEVLOGS_DIR, schema: devlogSchema, idCheck: entryId, read: readDevlogIndex },
   cheatsheet: { dir: CHEATSHEETS_DIR, schema: cheatsheetSchema, idCheck: entryId, read: readCheatsheetIndex },
   project: { dir: PROJECTS_DIR, schema: projectSchema, idCheck: entryId, read: readProjectIndex },
+  glossary: { dir: GLOSSARY_DIR, schema: glossarySchema, idCheck: entryId, read: readGlossaryIndex },
+  changelog: { dir: CHANGELOG_DIR, schema: changelogSchema, idCheck: entryId, read: readChangelogIndex },
+  pick: { dir: PICKS_DIR, schema: pickSchema, idCheck: entryId, read: readPickIndex },
+  opensource: { dir: OPENSOURCE_DIR, schema: opensourceSchema, idCheck: entryId, read: readOpensourceIndex },
+  page: { dir: PAGES_DIR, schema: pageSchema, idCheck: entryId, read: readPageIndex },
 };
 
 export async function importNote(input, options = {}, root = process.cwd()) {
   const type = options.type ?? 'note';
   const kind = TARGET_TYPES[type];
-  if (!kind) throw new Error('不支持的导入类型：' + type + '（可选 note | devlog | cheatsheet | project）');
+  if (!kind) {
+    throw new Error('不支持的导入类型：' + type + '（可选 ' + Object.keys(TARGET_TYPES).join(' | ') + '）');
+  }
 
   const vault = openVault(input, options.vault);
   const { frontmatter: fm, content } = readSource(vault.file);
@@ -240,7 +267,7 @@ export async function importNote(input, options = {}, root = process.cwd()) {
       related,
       draft: defaultDraft,
     });
-  } else {
+  } else if (type === 'project') {
     data = projectSchema.parse({
       ...fm,
       title,
@@ -251,6 +278,54 @@ export async function importNote(input, options = {}, root = process.cwd()) {
       detail: fm.detail || summary,
       footStack: fm.footStack || fm.stack || 'Java',
       posts: splitList(fm.posts) ?? related,
+      draft: defaultDraft,
+    });
+  } else if (type === 'glossary') {
+    data = glossarySchema.parse({
+      ...fm,
+      term: fm.term || title,
+      category: options.dir ?? fm.category ?? 'tools',
+      summary: fm.summary || summary,
+      intuition: fm.intuition || summary,
+      draft: defaultDraft,
+    });
+  } else if (type === 'changelog') {
+    data = changelogSchema.parse({
+      ...fm,
+      version: options.version ?? fm.version ?? id,
+      date: defaultDate,
+      title,
+      summary: fm.summary || summary,
+      highlights: Array.isArray(fm.highlights) ? fm.highlights : [],
+      draft: defaultDraft,
+    });
+  } else if (type === 'pick') {
+    const hasGuide = fm.hasGuide ?? Boolean(fm.guide || converted.trim().length > summary.length + 20);
+    data = pickSchema.parse({
+      ...fm,
+      name: fm.name || title,
+      subtitle: fm.subtitle || summary,
+      category: fm.category || '效率开发',
+      year: Number(fm.year ?? new Date().getFullYear()),
+      url: fm.url,
+      summary: fm.summary || summary,
+      shareHref: fm.shareHref ?? (hasGuide ? `/picks/${id}` : ''),
+      hasGuide,
+      draft: defaultDraft,
+    });
+  } else if (type === 'opensource') {
+    data = opensourceSchema.parse({
+      ...fm,
+      repo: fm.repo || id,
+      name: fm.name || title,
+      description: fm.description || summary,
+      noteId: fm.noteId ?? related[0] ?? '',
+      draft: defaultDraft,
+    });
+  } else {
+    data = pageSchema.parse({
+      ...fm,
+      title: fm.title || title,
       draft: defaultDraft,
     });
   }

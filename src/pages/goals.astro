@@ -3,10 +3,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
 import EmptyFilter from '../components/EmptyFilter.astro';
+import { getPageIndex } from '../utils/catalog';
 import { GOALS_DATA } from '../data/site';
 import { ic } from '../utils/icons';
 
-const { year, updated, motto, items } = GOALS_DATA;
+const { byId: pageById } = await getPageIndex();
+const goalsEntry = pageById.get('goals');
+const year = goalsEntry?.data.year || GOALS_DATA.year;
+const updated = goalsEntry?.data.updated || GOALS_DATA.updated;
+const motto = goalsEntry?.data.motto || GOALS_DATA.motto;
+const items = goalsEntry?.data.items || GOALS_DATA.items;
+
 const filters = ['全部', '进行中', '计划中'];
 if (items.some(item => item.status === '已完成')) filters.push('已完成');
 ---
@@ -37,7 +44,7 @@ if (items.some(item => item.status === '已完成')) filters.push('已完成');
             </div>
             <h2>{item.title}</h2>
             <p>{item.detail}</p>
-            {item.link && <TextLink href={item.link}>{item.label}</TextLink>}
+            {item.link && <TextLink href={item.link}>{item.label || '查看'}</TextLink>}
           </div>
         </li>
       ))}

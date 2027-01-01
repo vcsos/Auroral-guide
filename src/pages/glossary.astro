@@ -1,14 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NotebookHead from '../components/NotebookHead.astro';
-import { GLOSSARY_TERMS } from '../data/glossary';
 import { SHELVES, shelfById } from '../data/site';
-import { getNoteIndex } from '../utils/catalog';
+import { getGlossaryIndex, getNoteIndex } from '../utils/catalog';
 import { withBase } from '../utils/paths';
 import { ic } from '../utils/icons';
 
-const { canLink } = await getNoteIndex();
-const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s.id));
+const [{ items: terms }, { canLink }] = await Promise.all([getGlossaryIndex(), getNoteIndex()]);
+const categories = SHELVES.filter(s => terms.some(t => t.data.category === s.id));
 ---
 <BaseLayout
   current="library"
@@ -24,10 +23,10 @@ const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s
     <div class="glossary-controls">
       <div class="filter glossary-filter" role="group" aria-label="按技术领域筛选">
         <button type="button" class="picked" data-glossary-cat="" aria-pressed="true">
-          全部 <small>{GLOSSARY_TERMS.length}</small>
+          全部 <small>{terms.length}</small>
         </button>
         {categories.map(cat => {
-          const n = GLOSSARY_TERMS.filter(t => t.category === cat.id).length;
+          const n = terms.filter(t => t.data.category === cat.id).length;
           return (
             <button type="button" data-glossary-cat={cat.id} aria-pressed="false">
               {cat.title} <small>{n}</small>
@@ -42,7 +41,8 @@ const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s
     </div>
 
     <div class="glossary-list" id="glossary-list">
-      {GLOSSARY_TERMS.map(item => {
+      {terms.map(entry => {
+        const item = entry.data;
         const shelf = shelfById(item.category);
         const href = item.noteHref && (item.noteHref.startsWith('/notes/') ? canLink(item.noteHref) : true)
           ? withBase(item.noteHref)
@@ -50,7 +50,7 @@ const categories = SHELVES.filter(s => GLOSSARY_TERMS.some(t => t.category === s
         return (
           <article
             class="glossary-item"
-            id={item.id}
+            id={entry.id}
             data-cat={item.category}
             data-haystack={`${item.term} ${item.fullName || ''} ${item.summary} ${item.intuition} ${shelf?.title || ''}`.toLowerCase()}
           >

@@ -1,31 +1,39 @@
 ---
+import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BaseHtml from '../../components/BaseHtml.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import RepositoryLink from '../../components/RepositoryLink.astro';
 import TextLink from '../../components/TextLink.astro';
-import { PICKS_DATA, SOURCE_NOTES, type PickItem, type PickGuide } from '../../data/site';
-import { getProjectIndex } from '../../utils/catalog';
+import { getOpensourceIndex, getPickIndex, getProjectIndex } from '../../utils/catalog';
 import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
 import { withBase } from '../../utils/paths';
 import { ic, objectArt } from '../../utils/icons';
 
-export function getStaticPaths() {
-  return PICKS_DATA.flatMap(item => item.guide
-    ? [{ params: { id: item.id }, props: { item, guide: item.guide } }]
-    : []);
+export async function getStaticPaths() {
+  const { items } = await getPickIndex();
+  return items
+    .filter(entry => Boolean(entry.data.guide || entry.data.hasGuide))
+    .map(entry => ({ params: { id: entry.id }, props: { entry } }));
 }
 
-interface Props { item: PickItem; guide: PickGuide }
-const { item, guide } = Astro.props;
-const { byId: projectById } = await getProjectIndex();
-const project = guide.project ? projectById.get(guide.project) : undefined;
-const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
+interface Props {
+  entry: CollectionEntry<'picks'>;
+}
+
+const { entry } = Astro.props;
+const item = entry.data;
+const guide = item.guide;
+const { Content } = await render(entry);
+const [{ byId: projectById }, { items: repos }] = await Promise.all([getProjectIndex(), getOpensourceIndex()]);
+const project = guide?.project ? projectById.get(guide.project) : undefined;
+const repo = guide?.repo ? repos.find(r => r.data.repo === guide.repo) : undefined;
 ---
 <BaseLayout current="picks" title={`${item.name} · 使用分享 · Aurora`} description={item.summary}>
   <div class="narrow page case-page pick-detail">
     <a class="back" href={withBase('/picks')}><Fragment set:html={ic('back', 17)} />精选推荐</a>
     <div class="pick-detail-head">
-      <div class="pick-icon" set:html={pickIconSvg(item.id)} />
+      <div class="pick-icon" set:html={pickIconSvg(entry.id)} />
       <div>
         <div class="pick-detail-tags"><span>{item.category}</span><time>{item.year}</time></div>
         <h1>{item.name}</h1>
@@ -35,15 +43,21 @@ const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
         直达官网<Fragment set:html={ic('arrow', 16)} />
       </a>
     </div>
-    <div class="pick-detail-shot" set:html={pickPreviewSvg(item.id)} />
-    <section class="case-story">
-      <p>{guide.lead}</p>
-      <h2>使用分享与核心步骤</h2>
-      <div class="pick-steps">
-        {guide.steps.map(step => <div class="pick-step"><h3>{step.title}</h3><p>{step.body}</p></div>)}
-      </div>
-      <div class="pick-tip"><b>实践提示</b><p>{guide.tips}</p></div>
-    </section>
+    <div class="pick-detail-shot" set:html={pickPreviewSvg(entry.id)} />
+    {guide ? (
+      <section class="case-story">
+        <p>{guide.lead}</p>
+        <h2>使用分享与核心步骤</h2>
+        <div class="pick-steps">
+          {guide.steps.map(step => <div class="pick-step"><h3>{step.title}</h3><p>{step.body}</p></div>)}
+        </div>
+        <div class="pick-tip"><b>实践提示</b><p>{guide.tips}</p></div>
+      </section>
+    ) : (
+      <section class="case-story til-body">
+        <BaseHtml><Content /></BaseHtml>
+      </section>
+    )}
     {project && (
       <a class="related pick-rel" href={withBase(`/projects/${project.id}`)}>
         <Fragment set:html={objectArt(project.id)} />
@@ -51,8 +65,8 @@ const repo = SOURCE_NOTES.find(([id]) => id === guide.repo);
         <Fragment set:html={ic('right')} />
       </a>
     )}
-    {repo && <div class="pick-repo"><small>配套开源仓库</small><RepositoryLink repo={repo[0]} /></div>}
-    {guide.related?.length ? <RelatedNotes title="相关技术笔记" ids={guide.related} /> : null}
+    {repo && <div class="pick-repo"><small>配套开源仓库</small><RepositoryLink repo={repo.data.repo} /></div>}
+    {guide?.related?.length ? <RelatedNotes title="相关技术笔记" ids={guide.related} /> : null}
     <TextLink href="/picks" icon="back">返回精选推荐</TextLink>
   </div>
 </BaseLayout>

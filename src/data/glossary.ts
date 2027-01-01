@@ -49,8 +49,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     category: 'ai',
     summary: '标准化大模型与外部工具、数据源之间通信格式的开放协议。',
     intuition: '类似 AI 世界的 USB-C 接口，让工具服务写一次即可接入不同客户端。',
-    noteHref: '/notes/mcp',
-    noteLabel: '阅读 MCP 协议笔记',
+    noteHref: '/notes/agent-skills',
+    noteLabel: '阅读 Agent Skills 与 MCP',
   },
   {
     id: 'spec-coding',

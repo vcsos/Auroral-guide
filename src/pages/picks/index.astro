@@ -1,16 +1,15 @@
 ---
-import { getNoteIndex } from '../../utils/catalog';
+import { getNoteIndex, getPickIndex } from '../../utils/catalog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import EmptyFilter from '../../components/EmptyFilter.astro';
-import { PICKS_DATA } from '../../data/site';
 import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
 import { withBase } from '../../utils/paths';
 import { ic } from '../../utils/icons';
 
-const { canLink } = await getNoteIndex();
-const categories = ['全部', ...new Set(PICKS_DATA.map(item => item.category))];
-const years = [...new Set(PICKS_DATA.map(item => item.year))].sort((a, b) => b - a);
+const [{ canLink }, { items: picks }] = await Promise.all([getNoteIndex(), getPickIndex()]);
+const categories = ['全部', ...new Set(picks.map(item => item.data.category))];
+const years = [...new Set(picks.map(item => item.data.year))].sort((a, b) => b - a);
 const info = '日常主力 AI 编程工具与效率开发组件。点击名称直达官网，点击「使用分享」查看上手教程与实践记录。';
 ---
 <BaseLayout current="picks" title="精选推荐 · Aurora" description={info}>
@@ -20,7 +19,7 @@ const info = '日常主力 AI 编程工具与效率开发组件。点击名称�
       <div class="filter pick-filter" role="group" aria-label="推荐分类">
         {categories.map(category => (
           <button class:list={{ picked: category === '全部' }} data-do="pick-cat" data-value={category} aria-pressed={category === '全部'}>
-            {category} <small>{PICKS_DATA.filter(item => category === '全部' || item.category === category).length}</small>
+            {category} <small>{picks.filter(item => category === '全部' || item.data.category === category).length}</small>
           </button>
         ))}
       </div>
@@ -30,31 +29,36 @@ const info = '日常主力 AI 编程工具与效率开发组件。点击名称�
       </div>
     </div>
     {years.map(year => {
-      const items = PICKS_DATA.filter(item => item.year === year);
+      const items = picks.filter(item => item.data.year === year);
       return (
         <section class="pick-year-group" data-year={year}>
           <div class="pick-year-head"><h2>{year}</h2><small>{items.length} 项推荐</small></div>
           <div class="pick-grid">
-            {items.map(item => (
-              <article class="pick-card" data-category={item.category}>
-                <div class="pick-shot" set:html={pickPreviewSvg(item.id)} />
-                <div class="pick-body">
-                  <div class="pick-top">
-                    <div class="pick-icon" set:html={pickIconSvg(item.id)} />
-                    <div class="pick-meta">
-                      <a class="pick-name" href={item.url} target="_blank" rel="noopener noreferrer">
-                        {item.name}<Fragment set:html={ic('arrow', 15)} />
-                      </a>
-                      <small>{item.subtitle}</small>
+            {items.map(entry => {
+              const item = entry.data;
+              const shareHref = item.shareHref || ((item.guide || item.hasGuide) ? `/picks/${entry.id}` : '');
+              const validShare = shareHref && (shareHref.startsWith('/notes/') ? canLink(shareHref) : true);
+              return (
+                <article class="pick-card" data-category={item.category}>
+                  <div class="pick-shot" set:html={pickPreviewSvg(entry.id)} />
+                  <div class="pick-body">
+                    <div class="pick-top">
+                      <div class="pick-icon" set:html={pickIconSvg(entry.id)} />
+                      <div class="pick-meta">
+                        <a class="pick-name" href={item.url} target="_blank" rel="noopener noreferrer">
+                          {item.name}<Fragment set:html={ic('arrow', 15)} />
+                        </a>
+                        <small>{item.subtitle}</small>
+                      </div>
+                      {validShare && (
+                        <a class="pick-share" href={withBase(shareHref)}>使用分享<Fragment set:html={ic('arrow', 14)} /></a>
+                      )}
                     </div>
-                    {item.shareHref && canLink(item.shareHref) && (
-                      <a class="pick-share" href={withBase(item.shareHref)}>使用分享<Fragment set:html={ic('arrow', 14)} /></a>
-                    )}
+                    <p class="pick-desc">{item.summary}</p>
                   </div>
-                  <p class="pick-desc">{item.summary}</p>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
       );
@@ -88,20 +92,19 @@ const info = '日常主力 AI 编程工具与效率开发组件。点击名称�
         if (!card.hidden) count++;
       }
       group.hidden = count === 0;
-      group.querySelector('.pick-year-head small')!.textContent = `${count} 项推荐`;
       visible += count;
     }
-    for (const button of categories.buttons) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-do="pick-cat"]')) {
       button.querySelector('small')!.textContent = String(counts.get(button.dataset.value!) ?? 0);
     }
-    empty.hidden = visible !== 0;
+    empty.hidden = visible > 0;
     if (message) announce(`${message} ${visible} 项推荐`);
   }
 
   empty.querySelector('button')!.addEventListener('click', () => {
-    years.reset();
     categories.reset();
-    filter('已重置筛选，当前显示');
+    years.reset();
+    filter('已重置，当前显示');
   });
   filter();
 </script>

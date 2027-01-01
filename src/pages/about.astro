@@ -1,37 +1,42 @@
 ---
-import { getNoteIndex } from '../utils/catalog';
+import { render } from 'astro:content';
+import { getPageIndex } from '../utils/catalog';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BaseHtml from '../components/BaseHtml.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
 import { PROFILE, TOOLBOX } from '../data/site';
 import { withBase } from '../utils/paths';
 import { ic, objectArt, GITHUB_MARK } from '../utils/icons';
 
-const { canLink } = await getNoteIndex();
+const { byId: pageById } = await getPageIndex();
+const aboutEntry = pageById.get('about');
+const rendered = aboutEntry ? await render(aboutEntry) : null;
+const Content = rendered?.Content;
+const quote = aboutEntry?.data.quote || '祝生命一万次暴雨，一万次蝴蝶陨落，一万次山青崛起。';
+const contactNote =
+  aboutEntry?.data.contactNote || '欢迎交流 Java 后端、RAG 与 AI 应用工程化实践，也欢迎针对文章错漏或开源项目直接沟通。';
+const toolbox = aboutEntry?.data.toolbox || TOOLBOX;
 ---
-<BaseLayout current="about" title="关于 Aurora · Aurora">
+<BaseLayout current="about" title={`${aboutEntry?.data.title || '关于 Aurora'} · Aurora`} description={aboutEntry?.data.description}>
   <div class="narrow page bio letter">
     <SectionHead current="about" />
     <div class="letter-body">
-      <p>你好，我是 Aurora，做 Java 后端开发，也写一些智能体和检索方面的笔记。</p>
-      <p>这里留着一篇<a href={canLink('/notes/network-analysis') ? withBase('/notes/network-analysis') : undefined}>计算机网络课程设计</a>。当时要用 SNMP 分析网络流量，我用 Java 做界面，也把用 Claude Code 辅助完成这次作业的过程写了下来。</p>
-      <p>做<a href={withBase('/projects/interview')}>知链睿答</a>时，向量接口一次最多收 10 条输入。一份面试资料拆开，很容易超过这个数。我得先决定一段留多长，再把切好的片段分批送进去。</p>
-      <p>这件事我分两处写。想看长文在哪里断开、怎么保留上下文，可以翻<a href={canLink('/notes/rag-basics#document-splitting') ? withBase('/notes/rag-basics#document-splitting') : undefined}>文档切分</a>。想知道上传资料后为什么不用一直等，就读<a href={withBase('/projects/interview')}>任务提交的异步改造</a>。</p>
-      <p>还有些笔记是为面试整理的。如果你也在复习 Java，可以先看看<a href={canLink('/notes/java-collection-questions-01') ? withBase('/notes/java-collection-questions-01') : undefined}>集合</a>和<a href={canLink('/notes/java-concurrent-questions-01') ? withBase('/notes/java-concurrent-questions-01') : undefined}>线程池</a>。</p>
+      {Content && <BaseHtml><Content /></BaseHtml>}
       <div class="signature">Aurora <Fragment set:html={objectArt('java')} /></div>
     </div>
-    <blockquote>祝生命一万次暴雨，一万次蝴蝶陨落，一万次山青崛起。</blockquote>
+    <blockquote>{quote}</blockquote>
     <section class="about-block">
       <h2>常用工具与技术栈</h2>
       <dl class="tool-list">
-        {TOOLBOX.map(tool => (
+        {toolbox.map(tool => (
           <div><dt>{tool.group}</dt><dd><span>{tool.items}</span><TextLink href={tool.link}>{tool.label}</TextLink></dd></div>
         ))}
       </dl>
     </section>
     <section class="about-block" id="contact">
       <div class="head"><h2>联系与名片</h2><TextLink href="/now">看看我目前在做什么</TextLink></div>
-      <p class="contact-note">欢迎交流 Java 后端、RAG 与 AI 应用工程化实践，也欢迎针对文章错漏或开源项目直接沟通。</p>
+      <p class="contact-note">{contactNote}</p>
       <div class="contact-cards">
         <a class="contact-item" href={PROFILE.github} target="_blank" rel="noopener noreferrer">
           <Fragment set:html={GITHUB_MARK} /><div><b>GitHub</b><small>{PROFILE.brandTag}</small></div><Fragment set:html={ic('arrow', 16)} />
