@@ -81,10 +81,10 @@
   --reader-width: 100%;
   --copy-size: var(--reader-size);
   --copy-leading: var(--reader-leading);
-  --reader-comfort: 660px;
-  --reader-standard: 810px;
+  --reader-comfort: 720px;
+  --reader-standard: 920px;
   --reader-full: 100%;
-  --immersive-max: 830px;
+  --immersive-max: 960px;
   --reader-size-min: 14px;
   --reader-size-max: 24px;
   --reader-size-step: 1px;
@@ -118,12 +118,12 @@
   --case-max: 850px;
   --letter-max: 760px;
   --prose-max: 42em;
-  --reading-max: 1560px;
-  --reading-fluid: 93%;
-  --reading-left: clamp(212px, 14vw, 248px);
-  --reading-right: clamp(190px, 13vw, 224px);
-  --reading-gap: 3.5%;
-  --reading-center-max: 979px;
+  --reading-max: 1720px;
+  --reading-fluid: 96%;
+  --reading-left: clamp(196px, 12.5vw, 224px);
+  --reading-right: clamp(180px, 11.5vw, 208px);
+  --reading-gap: 2.5%;
+  --reading-center-max: 1180px;
   --home-columns: minmax(0, 5fr) minmax(0, 3fr);
   --home-gap: 48px;
   --search-max: 480px;
@@ -166,10 +166,10 @@
 }
 @media (max-width: 1200px) {
   :root {
-    --reading-fluid: 94%;
-    --reading-left: 194px;
-    --reading-right: 170px;
-    --reading-gap: 2.5%;
+    --reading-fluid: 96%;
+    --reading-left: 184px;
+    --reading-right: 164px;
+    --reading-gap: 2%;
     --home-gap: 32px;
   }
 }
