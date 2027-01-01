@@ -3,6 +3,7 @@
 ## 唯一视觉与交互依据
 - 所有颜色、字阶（rem）、间距、断点、圆角、阴影与组件行为必须严格遵循本仓库 `DESIGN.md` 与参考原型 `E:\Aurora-guide\design-v4`。
 - 禁止重新发明视觉风格、配色、字体搭配或页面结构；目标是 1:1 还原 `design-v4` 并升级为可长期维护的 Astro 静态工程。
+- **特色插图铁律**：新增分类、项目或模块主题图标（`public/assets/icons/<id>.svg`）必须严格遵循 `DESIGN.md` 中的「特色钢笔版画插图规范（Object Art）」（`128×128` 透明画布、`#152134 / #fff / #EDF3F8 / #235DA3` 四色、`35°` 斜排线 `<pattern id="h">`、`stroke-width="3.1"` 圆头线稿与 `stroke="#fff"` 护边），确保深色反色滤镜下观感一致。
 
 ## 技术栈红线
 1. **样式**：直接沿用 `src/styles/style.css`、`src/styles/pages.css`、`src/styles/reader.css` 三层原生 CSS，禁止引入 Tailwind CSS、Sass 或任何第三方 UI 组件库。`reader.css` 仅在文章阅读布局 `PostLayout.astro` 中引入。

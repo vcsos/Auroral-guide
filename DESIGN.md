@@ -294,6 +294,42 @@ tokens:
 - 知识点标签（`.tag-chip`、`.tag-pill` 与标签详情标题）统一直接展示标签名称，**不加 `#` 前缀**。
 - 控件圆角 `--radius-control`，代码行内底 `--radius-code`，整块代码、表格外框和媒体 `--radius-block`，浮层 `--radius-panel`。只对颜色、边线、透明度使用 `--transition`，减少动态效果时用 `--reduced`。禁止滚动触发逐卡入场、悬浮抬升和内容位移动画。
 
+### 特色钢笔版画插图规范（Object Art）
+
+首页分类插图（`java`、`ai`、`database`、`tools`）、实战项目插图（`interview`、`auth`）及关于页落款插图统一采用 **Aurora 钢笔版画排线插图风格（Editorial Technical Ink & Hatching SVG）**。**后续凡新增分类、实战项目、专题或模块主题插图，均须严格按本规范生成与验收，不得混入扁平彩块、3D 拟物或第三方套图。**
+
+1. **标准画布与 SVG 骨架（必选复用）**
+   ```xml
+   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"
+        fill="none" stroke="#152134" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+     <defs>
+       <pattern id="h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+         <rect width="5" height="5" fill="#EDF3F8" stroke="none"/>
+         <path d="M0 0V5" stroke-width="2.3"/>
+       </pattern>
+     </defs>
+     <!-- 图形主体落在 [10, 118] 安全区内，画布保持透明无底框 -->
+   </svg>
+   ```
+2. **四色严格色板（禁止引入第五种颜色或渐变）**
+
+   | 角色 | 色值 | 对应变量 | 使用范围 |
+   | --- | --- | --- | --- |
+   | 主墨色轮廓与暗部实心 | `#152134` | `--ink` | 全部主/次描边、小面积实心暗部（如杯内液面、锁孔、核心节点） |
+   | 纸白亮面与隔离护边 | `#FFFFFF` (`#fff`) | `--paper` | 物体受光主面填充（遮挡下层线条制造前后景），以及穿插处白护边 |
+   | 排线底色 | `#EDF3F8` | `--pale` | 仅用于 `<pattern id="h">` 阴影排线底色，不单独做大块色底 |
+   | 点睛主蓝 | `#235DA3` | `--blue` | 全图仅点缀 1–3 处焦点（轨道星点、状态灯、关键连接点或轨迹线），面积占比 ≤ 10% |
+
+3. **斜排线阴影与三档线宽**
+   - **标志性排线阴影（`fill="url(#h)"`）**：使用 `35°` 旋转的 `5×5` 细斜线图案（`stroke-width="2.3"`），仅铺在物体**左下暗面**、**投影底座**或**立体侧壁阴影区**，赋予线稿版画与机械制图质感。
+   - **主轮廓线**：`stroke-width="3.1"`，统一 `stroke-linecap="round"`、`stroke-linejoin="round"`。
+   - **内部次级细节与工程装饰**：`stroke-width="1.3"`–`2.0`（用于经纬线、标尺刻度、微星芒、内部纹理线）。
+   - **前后景穿插隔离边（Halo Cutout）**：两条路径前后穿插时（如轨道绕星球、环绕盾牌），先画 `stroke="#fff"`（宽 `6`–`7`）的白护边再叠画主墨线；所有 `#235DA3` 点睛圆点统一加 `stroke="#fff" stroke-width="1.4"` 提亮边界。
+4. **造型语言与深色模式兼容**
+   - **造型气质**：结合轻微动态倾角（如 `-11°`、`-26°`、`±38°`）与克制的工程符号（标尺、脉冲波形、节点连线、十字星芒、轨道），画布透明无卡片外框，主体占 `128×128` 约 75%–85%。
+   - **文件存放与引用**：统一存为精简手写/矢量 SVG 于 `public/assets/icons/<id>.svg`，通过 `objectArt(id)` 渲染并挂载 `.object` 类；显示尺寸遵循 `--category-art`（64px）、`--project-art`（88px）、`--signature-art`（64px）。
+   - **深色模式自动适配**：站点深色模式及深色阅读纸张对 `.object` 统一执行 `filter: invert(1) hue-rotate(180deg)` 自动反转墨白并保蓝相——因此严禁使用杂色、透明度阴影或位图嵌入，生成后必须在浅色与深色模式下分别验收。
+
 ### 字阶与节奏
 
 | 用途 | 字号 / 行高 | 字重与字体 |

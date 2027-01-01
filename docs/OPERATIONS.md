@@ -337,7 +337,7 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管全部文章、学习路线、技术专题、速查手册与技术词典，后者管项目手记/开源/短记/交互实验及关于/目前工作/年度目标/更新记录。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
-| 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。 |
+| 功能图标、分类图和项目图 | [icons.ts](../src/utils/icons.ts) · [图标目录](../public/assets/icons/) | `ic()` 画功能图标，`objectArt(id)` 读取同名 SVG。新增主题插图必须遵循 [DESIGN.md 的钢笔版画插图规范](../DESIGN.md#特色钢笔版画插图规范object-art)（`128×128` 四色排线 SVG）。 |
 
 ### 26 类页面
 
