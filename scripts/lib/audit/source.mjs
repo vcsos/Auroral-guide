@@ -431,6 +431,13 @@ function createSourceValidators({ root, site, allById, publicInv, managedInv, st
       issues.push(createIssue(where, rawUrl, `静态资源不存在：public/${rel}`));
       return;
     }
+    const pagesRoot = path.resolve(root, 'src/pages');
+    if (
+      fs.existsSync(path.resolve(pagesRoot, `${rel}.ts`)) ||
+      fs.existsSync(path.resolve(pagesRoot, `${rel}.js`))
+    ) {
+      return;
+    }
     if (!publicInv.exact.has(rel)) {
       const wrongCase = publicInv.lower.get(rel.toLowerCase());
       const reason = wrongCase

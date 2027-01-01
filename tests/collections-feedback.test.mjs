@@ -371,3 +371,62 @@ test('all-collection CLI helpers list all published files and toggle draft state
     assert.equal(readDevlogIndex(root).drafts.length, 1);
   });
 });
+
+test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sitemap', () => {
+  const gitignore = fs.readFileSync(path.resolve('.gitignore'), 'utf8');
+  assert.match(gitignore, /^\.env\.\*$/m, '.gitignore must ignore .env.* files (including .env.deploy)');
+  assert.match(gitignore, /^!\.env\.deploy\.example$/m, '.gitignore should allow safe .env.deploy.example template');
+  assert.match(gitignore, /^\*\.pem$/m, '.gitignore must ignore TLS/SSH *.pem keys');
+  assert.match(gitignore, /^\*\.key$/m, '.gitignore must ignore TLS/SSH *.key files');
+
+  const envExample = fs.readFileSync(path.resolve('.env.deploy.example'), 'utf8');
+  assert.match(envExample, /DEPLOY_HOST=your-server-ip-or-host/, '.env.deploy.example must only contain placeholder host');
+  assert.match(envExample, /DEPLOY_DIR=\/var\/www\/aauroral\.cn/);
+
+  const astroConfig = fs.readFileSync(path.resolve('astro.config.mjs'), 'utf8');
+  assert.match(astroConfig, /site:\s*'https:\/\/aauroral\.cn'/, 'astro.config.mjs must configure production site URL');
+
+  const baseLayout = fs.readFileSync(path.resolve('src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(baseLayout, /rel="canonical"/, 'BaseLayout must emit canonical link');
+  assert.match(baseLayout, /application\/rss\+xml/, 'BaseLayout must advertise RSS feed');
+  assert.match(baseLayout, /property="og:title"/, 'BaseLayout must emit Open Graph tags');
+  assert.match(baseLayout, /application\/ld\+json/, 'BaseLayout must support JSON-LD structured data');
+
+  const postLayout = fs.readFileSync(path.resolve('src/layouts/PostLayout.astro'), 'utf8');
+  assert.match(postLayout, /'@type': 'Article'/, 'PostLayout must emit Article JSON-LD');
+  assert.match(postLayout, /'@type': 'BreadcrumbList'/, 'PostLayout must emit BreadcrumbList JSON-LD');
+
+  for (const rel of [
+    'src/pages/robots.txt.ts',
+    'src/pages/sitemap.xml.ts',
+    'src/pages/rss.xml.ts',
+    'docs/deploy/nginx-aauroral.conf',
+    'docs/deploy/Caddyfile',
+    'scripts/deploy-server.ps1',
+    '.github/workflows/ci.yml',
+  ]) {
+    assert.ok(fs.existsSync(path.resolve(rel)), `${rel} must exist`);
+  }
+
+  const nginx = fs.readFileSync(path.resolve('docs/deploy/nginx-aauroral.conf'), 'utf8');
+  assert.match(nginx, /server_name aauroral\.cn;/);
+  assert.match(nginx, /error_page 404 \/404\.html;/);
+  assert.match(nginx, /immutable/);
+
+  const deployPs1 = fs.readFileSync(path.resolve('scripts/deploy-server.ps1'), 'utf8');
+  assert.match(deployPs1, /git ls-files --error-unmatch/, 'deploy script must guard against tracked .env.deploy');
+  assert.doesNotMatch(deployPs1, /\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'deploy script must not hardcode IP addresses');
+
+  const distRobots = path.resolve('dist/robots.txt');
+  const distSitemap = path.resolve('dist/sitemap.xml');
+  const distRss = path.resolve('dist/rss.xml');
+  if (fs.existsSync(distRobots) && fs.existsSync(distSitemap) && fs.existsSync(distRss)) {
+    assert.match(fs.readFileSync(distRobots, 'utf8'), /Sitemap:\s*https:\/\/aauroral\.cn\/sitemap\.xml/);
+    const sitemapXml = fs.readFileSync(distSitemap, 'utf8');
+    assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/<\/loc>/);
+    assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/notes\/java-concurrency\/<\/loc>/);
+    const rssXml = fs.readFileSync(distRss, 'utf8');
+    assert.match(rssXml, /<rss version="2\.0"/);
+    assert.match(rssXml, /https:\/\/aauroral\.cn\/rss\.xml/);
+  }
+});

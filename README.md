@@ -130,15 +130,15 @@ npm run fonts:check
 
 将源字库（Noto Sans SC / Noto Serif SC 可变字库与 `SourceHanSansSC.woff2`，文件名见 `public/assets/fonts/subsets/manifest.json` 的 `source` 字段）置于本地 `tools/font-sources/`（该目录不纳入 Git）。日常增改文章后只需执行 `npm run fonts` 增量补字。
 
-### 线上静态部署
+### 线上静态部署（正式域名 `https://aauroral.cn`）
 
-本站点为纯静态产物（输出目录 `dist/`），推荐以下部署方式：
+本站点为纯静态产物（输出目录 `dist/`），构建时自动生成全站 Canonical / Open Graph / JSON-LD 及 `/robots.txt`、`/sitemap.xml`、`/rss.xml`：
 
-| 平台 / 方式 | 构建命令 | 输出目录 | 说明 |
+| 平台 / 方式 | 构建 / 发布命令 | 输出目录 | 说明 |
 | --- | --- | --- | --- |
-| **Cloudflare Pages / Vercel / Netlify** | `npm run build` | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
-| **自建云服务器（Nginx / Caddy）** | 本地 `npm run build` 后上传 `dist/` | `dist` | 建议开启 Gzip/Brotli、`/_astro/*` 与 `/assets/fonts/subsets/*` 长缓存、`error_page 404 /404.html`，并在 [src/data/footer-filing.html](./src/data/footer-filing.html) 填入 ICP/公安备案号 |
-| **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 可用 `npm run audit -- --dist --base /aurora` 复查全部链接与资源前缀 |
+| **国内云服务器（Nginx / Caddy，推荐）** | 复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 配置](./docs/deploy/nginx-aauroral.conf) 与 [Caddyfile](./docs/deploy/Caddyfile)；自动原子切换并保留 `.prev` 回滚目录；`.env.deploy`、证书私钥已被 `.gitignore` 严格隔离不进 Git；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
+| **Cloudflare Pages / Vercel / Netlify** | `npm run build:only`（或本地构建上传 `dist/`） | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
+| **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 可用 `npm run audit -- --dist --base /aurora` 复查全部链接、SEO 端点与资源前缀 |
 
 ---
 
@@ -236,9 +236,11 @@ E:\AIAuroral-guide/
 ├── public/
 │   ├── assets/               # 本地字体分片、128×128 钢笔版画 SVG 图标、文章配图、二维码
 │   └── search-index.json     # 构建期生成的全文检索索引
-├── scripts/                  # 导入器、字体构建、搜索索引、笔记状态与发布前自动审计工具
-├── tests/                    # Node 原生自动化回归测试套件（43 项测试）
-├── docs/                     # 操作手册（OPERATIONS.md）与 Obsidian 写作模板目录
+├── scripts/                  # 导入器、字体构建、搜索索引、笔记状态、发布前审计与安全部署脚本
+├── tests/                    # Node 原生自动化回归测试套件（47 项测试）
+├── docs/                     # 操作手册（OPERATIONS.md）、云服务器部署配置（deploy/）与写作模板
+├── .github/workflows/ci.yml  # GitHub Actions 持续集成（类型检查 / 审计 / 构建 / 测试）
+├── .env.deploy.example       # 云服务器部署参数模板（本地真实 .env.deploy 已忽略不入库）
 ├── DESIGN.md                 # 唯一前端设计规范与钢笔版画插图规范
 └── CLAUDE.md                 # 工程红线与维护约定
 ```
@@ -258,7 +260,7 @@ E:\AIAuroral-guide/
 | `npm run preview` | 本地预览 `dist/` 静态构建产物 |
 | `npm run check` | 运行 `astro sync && astro check` 全量类型检查 |
 | `npm run audit` | 只读审计源文件、站内链接、托管图片、搜索索引及已构建的 `dist/` |
-| `npm test` | 运行全部 43 项自动化单元测试与集成回归测试 |
+| `npm test` | 运行全部 47 项自动化单元测试与集成回归测试 |
 | `npm run fonts` | 扫描 `src/` 增量补齐本地中文字体 WOFF2 分片（锁定旧分片哈希） |
 | `npm run fonts:check` | 只读核验全站字符覆盖与字体分片完整性 |
 | `npm run fonts:rebalance` | 按全站最新字频重整全部分片（大版本维护时使用） |

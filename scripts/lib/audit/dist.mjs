@@ -105,7 +105,7 @@ function routeInfoOfHtml(relInDist) {
   return { routes: [withHtml, withoutHtml], pageDir: withHtml };
 }
 
-function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, extraCollections, outDir, issues }) {
+function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, extraCollections, outDir, issues }) {
   const requiredPages = [
     'index.html',
     '404.html',
@@ -119,6 +119,14 @@ function verifyExpectedOutputFiles({ outRel, distInv, noteIndex, site, extraColl
     'now/index.html',
     'goals/index.html',
   ];
+  for (const endpoint of ['robots.txt', 'sitemap.xml', 'rss.xml']) {
+    if (
+      fs.existsSync(path.resolve(root, 'src/pages', `${endpoint}.ts`)) ||
+      fs.existsSync(path.resolve(root, 'src/pages', `${endpoint}.js`))
+    ) {
+      requiredPages.push(endpoint);
+    }
+  }
   if (fs.existsSync(path.resolve(outDir, 'study/index.html')) || (site.SERIES && site.SERIES.length > 0)) {
     requiredPages.push('study/index.html', 'series/index.html', 'tags/index.html');
     for (const group of buildSeriesGroups(noteIndex.notes, site.SERIES)) {
@@ -674,6 +682,7 @@ export function auditDist({
 
   if (sourceResult && checkCompleteness) {
     verifyExpectedOutputFiles({
+      root: absRoot,
       outRel: outLabel,
       distInv,
       noteIndex: sourceResult.noteIndex,

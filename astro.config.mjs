@@ -3,6 +3,7 @@ import { auroraShikiTransformer, rehypeAuroraArticle } from './src/plugins/rehyp
 import { publication } from './scripts/lib/publication.mjs';
 
 export default defineConfig({
+  site: 'https://aauroral.cn',
   output: 'static',
   integrations: [publication()],
   compressHTML: false,

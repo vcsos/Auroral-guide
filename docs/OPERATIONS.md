@@ -498,6 +498,47 @@ npm run preview
 - `preview` 服务启动后，打开终端显示的地址。修改源码后需要重新构建才能在预览服务里看到新版。开发时用 `npm run dev`。
 - [ ] 在首页、分类、搜索和目标文章之间往返，检查标题、摘要、目录与锚点。若改了关联数据，再点开对应的项目、路线或推荐。
 - [ ] 至少检查 1440 px 与 390 px，切换浅色、深色和阅读暖白。测试中文搜索、一次 Esc 关闭弹窗、配图放大、复制代码。
+
+## 8 国内云服务器上线部署（`aauroral.cn`）
+
+正式域名已在 [astro.config.mjs](../astro.config.mjs) 中配置为 `https://aauroral.cn`，构建时会自动生成：
+
+- 全站 Canonical、Open Graph、Twitter Card 与技术笔记 `Article` + `BreadcrumbList` JSON-LD；
+- 静态 SEO 与订阅端点：`/robots.txt`、`/sitemap.xml`、`/rss.xml`（自动排除草稿并兼容子路径）。
+
+### 敏感信息隔离红线（不会提交到 Git）
+
+- [.gitignore](../.gitignore) 已显式忽略 `.env.*`（仅放行不含真实参数的 [.env.deploy.example](../.env.deploy.example)）、`*.pem`、`*.key`、`*.crt`、`*.pfx`、`*.p12`、`*.tar.gz`。
+- 服务器公网 IP、SSH 端口/私钥路径、TLS 证书私钥仅存放在**本机 `.env.deploy`** 或**云服务器 `/etc/nginx/ssl/`** 中，绝对不写入源码、Nginx 模板或部署脚本。
+- [deploy-server.ps1](../scripts/deploy-server.ps1) 在每次执行前都会自动校验 `.env.deploy` 未被 Git 跟踪；若被误加入暂存区会立刻中止发布。
+
+### 首次上线步骤
+
+1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html)，运行 `npm run fonts` 补齐可能新增的汉字（如省份简称）。
+2. **DNS 解析**：在域名解析控制台添加 `@` 与 `www` 两条 `A` 记录指向云服务器公网 IP。
+3. **Web 服务器与 HTTPS 证书（二选一）**：
+   - **Nginx（推荐，与后续 Java/Spring 后端同机共存最灵活）**：将 [docs/deploy/nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 复制到服务器 `/etc/nginx/conf.d/aauroral.conf`，放好证书 `/etc/nginx/ssl/aauroral.cn.pem` 与 `.key` 后执行 `nginx -t && systemctl reload nginx`。
+   - **Caddy（全自动申请与续签 HTTPS 证书）**：将 [docs/deploy/Caddyfile](./deploy/Caddyfile) 复制到 `/etc/caddy/Caddyfile` 后执行 `systemctl reload caddy`。
+4. **本机填写一次部署参数（仅存本地，不入库）**：
+
+```powershell
+Copy-Item .env.deploy.example .env.deploy
+notepad .env.deploy
+```
+
+按提示填入 `DEPLOY_HOST`（服务器 IP）、`DEPLOY_PORT`、`DEPLOY_USER`、`DEPLOY_DIR=/var/www/aauroral.cn` 与可选 `DEPLOY_KEY`（SSH 私钥路径）。
+
+5. **一键安全发布与回滚**：
+
+```powershell
+# 先做配置与构建演练（不上传）
+powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun
+
+# 正式构建、审计并原子发布到云服务器
+powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1
+```
+
+脚本会自动打包 `dist/`，在远端解压至 `/var/www/aauroral.cn.next` 后原子切换，并将上一版本保留在 `/var/www/aauroral.cn.prev` 供秒级回滚。GitHub 仓库推送时也会由 [.github/workflows/ci.yml](../.github/workflows/ci.yml) 自动执行类型检查、源码审计、构建、单元测试与产物审计。
 - [ ] 检查浏览器控制台及网络请求，确认无报错、无资源 404、页面无整体横向滚动。
 - [ ] 涉及发布、导入或自动检查脚本时运行 `npm test`。发布新文章时确认构建结果里的搜索条目和配图一致。
 - [ ] 在另一个终端运行 `git status --short` 和 `git diff --stat`。确认包含新文章、成品图、改动的索引及必要的字体文件，排除原稿、原图和个人配置。
