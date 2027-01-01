@@ -22,7 +22,7 @@
 
 ---
 
-⚡ **极致轻量与零外链**：110 页完整静态产物仅 12.25 MB；首页首屏字体压至 97.9 KB，CLS ≤ 0.00006，全程不依赖外部 CDN 与数据库。
+⚡ **极致轻量与零外链**：110 个压缩静态 HTML 页面、零前端框架运行时、`@fontsource` 自托管全字库分片（宋体按需懒加载不阻塞首屏），全程不依赖外部 CDN 与数据库。
 
 🎨 **东方纸感与钢笔版画美学**：三层原生 CSS，提供浅色 / 暖白 / 深色纸张与统一 128×128 四色排线 SVG 主题插图。
 
@@ -228,12 +228,12 @@ E:\AIAuroral-guide/
 │   ├── utils/                # 目录、章节、知识图谱、学习数据、纠错草稿、实验模拟等纯函数
 │   └── note-images/          # Obsidian 导入的 SHA-256 托管 WebP 图片库
 ├── public/
-│   ├── assets/               # 本地字体分片、128×128 钢笔版画 SVG 图标、文章配图、二维码
+│   ├── assets/               # JetBrains Mono 等宽字体、128×128 钢笔版画 SVG 图标、文章配图、二维码
 │   └── search-index.json     # 构建期生成的全文检索索引
-├── scripts/                  # 导入器、字体构建、搜索索引、笔记状态、发布前审计与安全部署脚本
-├── tests/                    # Node 原生自动化回归测试套件（57 项测试）
+├── scripts/                  # 导入器、搜索索引、笔记状态、敏感文件门禁、增量打包、发布前审计与安全部署脚本
+├── tests/                    # Node 原生自动化回归测试套件（57 项测试）与部署脚本 Shell 测试
 ├── docs/                     # 操作手册（OPERATIONS.md）、云服务器部署配置（deploy/）与写作模板
-├── .github/workflows/ci.yml  # GitHub Actions 持续集成（类型检查 / 审计 / 构建 / 测试）
+├── .github/workflows/ci.yml  # GitHub Actions 持续集成（类型检查 / 敏感文件检查 / 审计 / 构建 / 测试）
 ├── .env.deploy.example       # 云服务器部署参数模板（本地真实 .env.deploy 已忽略不入库）
 ├── DESIGN.md                 # 唯一前端设计规范与钢笔版画插图规范
 └── CLAUDE.md                 # 工程红线与维护约定
@@ -256,8 +256,11 @@ E:\AIAuroral-guide/
 | `npm run audit` | 只读审计源文件、站内链接、托管图片、搜索索引及已构建的 `dist/` |
 | `npm test` | 运行全部 57 项自动化单元测试与集成回归测试 |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
+| `node scripts/check-secrets.mjs` | 检查仓库与暂存区是否存在被误提交的密钥、证书、`.env.deploy` 或交接文件 |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |
 | `npm run notes -- <list\|drafts\|publish\|draft> [id] [--type <类型\|all>]` | 查看全部或指定集合的公开/草稿清单，或一键切换任意集合的发布/草稿状态 |
+| `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun` | 本地全量演练（敏感检查 → 类型检查 → 构建 → 57 项测试 → 审计 → 打包，不连接服务器） |
+| `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | 经专用 `aurora-deploy` 账户执行 SHA-256 增量打包、校验与原子发布（`-Full` 强制全量） |
 
 ---
 

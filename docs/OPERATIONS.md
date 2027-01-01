@@ -11,7 +11,7 @@
 | 换首页文案、改作者资料、加短记或调布局 | [5 逐页找到修改位置](#5-逐页找到修改位置) · [6 常见改法](#6-常见改法) |
 | 调整章节顺序、保留旧链接 | [固定章节链接](#固定章节链接) |
 | 换设备、迁移收藏或找回进度 | [学习数据备份与恢复](#学习数据备份与恢复) |
-| 预览、发布或查错 | [7 发布前检查](#7-发布前检查) · [8 常见问题](#8-常见问题) |
+| 预览、发布、云服务器上线或查错 | [7 发布前检查](#7-发布前检查) · [8 国内云服务器上线部署](#8-国内云服务器上线部署aauroralcn) · [9 常见问题](#9-常见问题) |
 
 > **第一次使用**　把写作库里的 Markdown 拖到 [Windows 导入入口](../scripts/import-obsidian.cmd)，或直接看 [一键导入](#一键导入)。正式发布前可在本机 [预览草稿](#草稿与发布)。请只导入准备进入项目的笔记，草稿状态不会限制别人查看 Git 仓库里的源文件。
 
@@ -488,7 +488,7 @@ npm run preview
 
 - `npm run build` 会在生成搜索索引前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本并打包自托管字体分片后再核对 `dist/` 页面、图片、站内路径、阅读器章节锚点与搜索索引。
 - 自动检查报错统一按 `相对路径:行:列 [出错目标] 原因` 输出（在 `site.ts` 或 JSON 中还会附带字段路径，如 `TRACKS[0].ids[1]`），可直接跳到对应源文件或构建 HTML 排错，失败时返回非零退出码。
-- 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或生成器，保留字体生成区的统一路径。切回根路径时重新执行 `npm run build`。
+- 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或组件。切回根路径时重新执行 `npm run build`。
 - 搜索验收可输入 `redis缓存穿透`、`java线程池` 和 `springboot`。标题、章节标题、摘要和正文依次参与排序，词频用于同级排序。另开同一站点的标签页，切换主题、收藏、已读或 Aa 后，确认另一页同步更新。进度同步只刷新记录，不会强制另一页滚动。
 - 不触发构建时，可单独运行以下只读检查命令：
 
@@ -528,12 +528,26 @@ npm run preview
 - **防盗链、防陌生域名绑定与限流**：文章配图 `/assets/articles/` 启用 Referer 防盗链；端口 80/443 配置 `default_server` 拒绝直接扫 IP 或恶意域名绑定；单 IP 分层速率与并发限制返回 `429`，并由 `fail2ban` 的 `[nginx-limit-req]` 规则自动封禁反复刷流量的 IP。
 - **浏览器与主机安全**：HTML 页面附带完整 `Content-Security-Policy`（全站零第三方域名外链脚本/样式）、`HSTS`、`Permissions-Policy` 与 `COOP`；内嵌 JSON 数据块统一经 `safeJsonHtml()` 转义防 `</script>` 闭合；已跑过阶段 1 的旧服务器可执行 `sudo bash /root/init-nginx-acme.sh --harden-host` 一键补装 `fail2ban`、Ubuntu 自动安全补丁与内核网络防护。
 
+### 双 SSH 身份与目录隔离
+
+云服务器维护与日常博客发布采用两套完全分离的 SSH 身份：
+
+| 用途 | SSH 账户 | 本机私钥示例 | 服务器权限范围 |
+| --- | --- | --- | --- |
+| 系统管理、Nginx、证书与安全加固 | `root` | `C:\Users\<用户名>\.ssh\_auroral-guide.pem` | 仅在初始化（`--prepare`）、主机加固（`--harden-host`）与开启 HTTPS（`--enable-https`）时使用 |
+| 博客日常发布、版本切换与回滚 | `aurora-deploy` | `C:\Users\<用户名>\.ssh\aurora-deploy` | 普通非特权用户（无 `sudo`），仅对 `/var/www/.aurora-publish/` 拥有写权限 |
+
 ### 预览与首次发布
 
-1. 把 [初始化脚本](./deploy/init-nginx-acme.sh) 和 [Nginx 模板](./deploy/nginx-aauroral.conf) 上传到同一目录。备案前不要配置 DNS。旧版阶段一也需要重跑新版 `sudo bash init-nginx-acme.sh --prepare`。此步骤包含主机加固，已有 HTTPS 时会拒绝降级。`--harden-host` 只更新主机安全设置。
-2. 默认预览仅限本机，可用 SSH 隧道验收。如需临时公网 IP 预览，初始化时加 `--preview-ip <自己的出口IPv4>`。不带此参数重跑即可收回授权。ACME 校验仅开放独立验证目录。
-3. 初始化会创建普通用户 `aurora-deploy` 和独立发布目录。管理员为该用户单独配置 SSH 公钥，不授予 sudo 权限。通过可信渠道核对 SSH 主机指纹并记录到本机 known_hosts。首次迁移前保留原站备份。
-4. 首次使用时将 `.env.deploy.example` 复制为 `.env.deploy`。旧配置保留原地址和端口，改用 `DEPLOY_USER=aurora-deploy`、`DEPLOY_DIR=/var/www/aauroral.cn` 和专用密钥 `DEPLOY_KEY`。支持 SSH 代理。不要提交本机配置、实际地址或密钥。
+1. 把 [初始化脚本](./deploy/init-nginx-acme.sh) 和 [Nginx 模板](./deploy/nginx-aauroral.conf) 上传到服务器同一目录（如 `/root/aurora-setup/`），并在 Linux 上清理可能的 Windows 换行符（`sed -i 's/\r$//'`）。备案前不要配置 DNS。旧版阶段一也需要重跑新版 `sudo bash init-nginx-acme.sh --prepare`。此步骤包含主机加固，已有 HTTPS 时会拒绝降级。`--harden-host` 只更新主机安全设置。
+2. 默认预览仅限服务器本机回环访问（外网直接访问公网 IP 会返回 `403`）。备案前推荐使用 **SSH 加密隧道**在本机浏览器安全预览（无需在安全组额外开端口）：
+   ```powershell
+   ssh -i "$HOME\.ssh\aurora-deploy" -p 22 -N -L 127.0.0.1:8080:127.0.0.1:80 -o ExitOnForwardFailure=yes aurora-deploy@<ECS公网IP>
+   # 保持终端运行，本机浏览器访问 http://127.0.0.1:8080，按 Ctrl+C 结束预览
+   ```
+   如需临时公网 IP 预览，初始化时加 `--preview-ip <自己的家庭宽带出口IPv4>`；不带此参数重跑即可收回授权。ACME 校验仅开放独立验证目录。
+3. 初始化会创建普通用户 `aurora-deploy` 和 `/var/www/.aurora-publish/` 发布目录，并建立 `/var/www/aauroral.cn/current -> /var/www/.aurora-publish/current`。管理员为 `aurora-deploy` 单独安装 Ed25519 公钥（`/home/aurora-deploy/.ssh/authorized_keys`，权限 `600`），不授予 `sudo` 权限；核对服务器 SSH 主机指纹并记录到本机 `known_hosts`；首次迁移前保留旧站备份。
+4. 本机将 `.env.deploy.example` 复制为 `.env.deploy`，填入 `DEPLOY_HOST`（ECS 公网 IP）、`DEPLOY_PORT=22`、`DEPLOY_USER=aurora-deploy`、`DEPLOY_DIR=/var/www/aauroral.cn` 和绝对路径 `DEPLOY_KEY=C:\Users\<用户名>\.ssh\aurora-deploy`（脚本使用 `BatchMode=yes`，若私钥设置了口令请先启用 Windows `ssh-agent` 服务并执行 `ssh-add` 解锁）。不要提交本机配置、实际地址或密钥。
 
 ```powershell
 # 本地检查与打包，不连接服务器
@@ -576,7 +590,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
 
 例如，站点地址以 `/aurora/` 开头时，在 `astro.config.mjs` 的 `defineConfig({ ... })` 内、`output` 同级添加 `base: '/aurora'`，然后重新构建。若站点直接使用域名根路径，保持当前配置即可。参见 [Astro 的 base 配置](https://docs.astro.build/en/reference/configuration-reference/#base)。
 
-## 8 常见问题
+## 9 常见问题
 
 | 现象 | 先检查 |
 | --- | --- |
@@ -588,6 +602,9 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
 | 报错提示链接超出部署路径 | 子路径部署（如 `base: '/aurora'`）时，检查报错 HTML 对应的 `.astro` 模板是否漏掉了 `withBase()`，笔记配图是否使用了 `/assets/...` 站内路径。 |
 | 报错提示搜索索引已过期或不一致 | 运行 `npm run search:index` 刷新 `public/search-index.json`；若同时存在旧的 `dist/`，运行 `npm run build` 同步更新静态产物。 |
 | 报错提示知识关联缺少、重复或草稿泄漏 | 确认跨篇链接写在正文而非代码围栏内，目标文章已公开，检查 [site.ts](../src/data/site.ts) 关联字段是否有拼写或重复项，然后重新运行 `npm run build`。 |
+| 发布脚本提示 `请先配置专用账户 aurora-deploy` | 检查本机 `.env.deploy`，将 `DEPLOY_USER` 改为 `aurora-deploy` 并填写专用私钥绝对路径 `DEPLOY_KEY`（不要用 `root` 或 `.pub` 公钥）。 |
+| 普通 SSH 可登录，但 `deploy-server.ps1` 报认证失败 | 部署脚本启用了 `BatchMode=yes`（禁用交互口令）。若部署私钥设置了口令，请以管理员身份启用 Windows `ssh-agent` 服务并在当前窗口执行 `ssh-add` 加载私钥。 |
+| 备案前访问公网 IP 返回 `403` | 默认预览配置仅放行服务器回环 `127.0.0.1`，请使用第 8 节的 SSH 隧道命令在 `http://127.0.0.1:8080` 预览，或显式带 `--preview-ip` 重跑 `--prepare`。 |
 | 搜索找不到文章 | 先用 `npm run notes -- list` 确认它是公开状态。刷新页面重新载入索引，静态站需重新构建。 |
 | 首页精选和搜索推荐不同 | 检查文章的 `featuredOrder`，重新构建，并确认浏览器没有缓存旧版 `search-index.json`。 |
 | 同名附件冲突 | 在原稿里补全相对路径，例如 `![截图](../assets/inbox/log.png)`，再用 `--dry-run` 复查。 |
