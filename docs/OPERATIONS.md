@@ -478,6 +478,11 @@ npm run notes -- draft docker --type cheatsheet
 Set-Location -LiteralPath 'E:\AIAuroral-guide'
 npm run check
 npm run build
+npm test
+npm run audit -- --dist
+npm run build -- --base /aurora --outDir .astro/subcheck
+npm run audit -- --dist .astro/subcheck --base /aurora
+# 复查结束后清理本次生成的 .astro/subcheck
 npm run preview
 ```
 
@@ -504,6 +509,12 @@ npm run preview
 
 - 全站 Canonical、Open Graph、Twitter Card 与技术笔记 `Article` + `BreadcrumbList` JSON-LD；
 - 静态 SEO 与订阅端点：`/robots.txt`、`/sitemap.xml`、`/rss.xml`（自动排除草稿并兼容子路径）。
+
+### 搜索收录、分享与字体检查
+
+- 学习中心 `/study/` 不进站点地图，页面输出 `noindex, nofollow`。普通搜索引擎须能访问该页才能读到这条声明，不要再给通用爬虫组添加该路径的 `Disallow`。[Google 的 noindex 说明](https://developers.google.com/search/docs/crawling-indexing/block-indexing) 解释了两条规则的关系。搜索索引 JSON 与被单独禁止的爬虫仍受 `robots.txt` 限制。子路径托管时，爬虫只会读取域名根目录的 `robots.txt`，需把子路径规则合入域名级配置。
+- [分享图端点](../src/pages/og/%5B...slug%5D.png.ts) 只输出 `/og/default.png` 和已发布笔记的 `/og/notes/<id>.png`。标题、分类和首发日期来自笔记，插图复用 `public/assets/icons/<dir>.svg`。调整文字排版请修改 [分享图生成器](../src/utils/og-card.ts)。构建时用 fontkitten 读取本地 Noto Sans SC 字形，再用 Sharp 输出 1200×630 PNG，无需向系统安装字体。长标题优先保留英文词组，最多显示三行。预览时打开 `/og/notes/git.png` 检查排版，核对笔记的 Open Graph、Twitter 和 Article 图片地址。平台可能缓存旧图，发布后按需刷新平台缓存。
+- HTML 压缩由 Astro 处理。阅读器通过 Vite 的 `?url` 获取独立宋体 CSS 地址，默认无衬线和仅打开 Aa 都不请求该文件。用浏览器网络面板禁用缓存，首次改选宋体后应出现一份样式表和所需字库分片。刷新后确认 `a2-reader` 偏好与深色主题仍然生效。同步部署新版 Nginx 或 Caddy 的 CSP 哈希，否则旧策略会阻止阅读器初始化。
 
 ### 敏感信息隔离红线（不会提交到 Git）
 
@@ -532,6 +543,19 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1
 ```
 
 上传后分别校验脚本与压缩包的 SHA-256。[切换脚本](./deploy/publish-release.sh) 通过文件锁串行执行，原子替换 `/var/www/.aurora-publish/current`。Nginx 和 Caddy 从 `/var/www/aauroral.cn/current` 读取静态文件。回环请求校验首页和搜索索引，失败自动回退。成功后保留上个版本 `/var/www/.aurora-publish/.prev`。已有旧版 `/var/www/aauroral.cn.prev` 备份不会被覆盖。`-SkipBuild` 复用已有产物，仍运行测试和产物审计。
+
+### 增量发布与离线演练
+
+默认发布会用 SSH 读取当前版本的 SHA-256 清单。[打包脚本](../scripts/package-release.mjs) 比较路径和内容，打包完整清单及变更文件。字体、图片和 HTML 均可复用。首次发布没有基线时自动全量发送。输出的字节数只统计站点压缩包，不包括 SSH、清单查询与脚本传输。
+
+```powershell
+# 将上次根路径 dist 的副本放在 .astro/previous 后，对比本次构建，不访问服务器
+powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -BaselineDir .astro/previous
+# 如需强制全量发布，在正式命令中使用 -Full。下面只演练全量打包
+powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
+```
+
+远端在锁内创建空版本目录，仅补入清单列出的复用文件。已删除页面、退回草稿的笔记及其专属封面不会从旧版本带回。切换前核对文件数和每个文件的 SHA-256。若远端基线在上传期间变化或文件损坏，校验失败会保留原站。确认原因后重试，必要时使用 `-Full`。本机和远端脚本必须配套使用，勿用旧脚本解压新包。磁盘仍需容纳新旧版本和临时文件。
 
 ### 备案通过后
 

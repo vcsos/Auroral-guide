@@ -8,7 +8,7 @@ export default defineConfig({
   site: 'https://aauroral.cn',
   output: 'static',
   integrations: [publication()],
-  compressHTML: false,
+  compressHTML: true,
   vite: { build: { assetsInlineLimit: 0 } },
   build: {
     inlineStylesheets: 'never',

@@ -47,7 +47,6 @@ export const GET: APIRoute = async ({ site }) => {
     { path: '/now' },
     { path: '/goals' },
     { path: '/changelog' },
-    { path: '/study' },
   ];
 
   for (const s of SHELVES) entries.push({ path: `/notes/category/${s.id}` });

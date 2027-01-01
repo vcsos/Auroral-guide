@@ -448,7 +448,8 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
     assert.match(robotsTxt, /Sitemap:\s*https:\/\/aauroral\.cn\/sitemap\.xml/);
     assert.match(robotsTxt, /User-agent:\s*GPTBot\s*\r?\nDisallow:\s*\//);
     assert.match(robotsTxt, /User-agent:\s*Bytespider\s*\r?\nDisallow:\s*\//);
-    assert.match(robotsTxt, /Disallow:\s*\/study\//);
+    assert.doesNotMatch(robotsTxt, /Disallow:\s*\/study\//);
+    assert.match(robotsTxt, /Disallow:\s*\/search-index\.json/);
     const sitemapXml = fs.readFileSync(distSitemap, 'utf8');
     assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/<\/loc>/);
     assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/notes\/java-concurrency\/<\/loc>/);

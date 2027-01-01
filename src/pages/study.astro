@@ -33,6 +33,7 @@ const studyBoot = {
 ---
 
 <BaseLayout title="我的学习 · Aurora" description="集中管理个人阅读足迹、继续阅读、收藏文章与章节、划线批注、学习路线进度、待复习清单及本地 JSON 备份。" current="library">
+  <meta slot="head" name="robots" content="noindex, nofollow" />
   <div class="narrow page study-page">
     <div class="page-head">
       <a href={withBase('/')} class="back"><Fragment set:html={ic('back', 17)} />首页</a>

@@ -1,3 +1,4 @@
+import { auditDiscovery } from './discovery.mjs';
 import { hasSecrets, sensitivePath, trustedScripts, unsafeMarkup } from '../security.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -697,6 +698,9 @@ export function auditDist({
   }
 
   if (sourceResult && checkCompleteness) {
+    if (fs.existsSync(path.join(absRoot, 'src/pages/og/[...slug].png.ts'))) {
+      auditDiscovery(absOut, outLabel, effectiveBase, pages, distInv.exact, sourceResult.noteIndex.notes, issues);
+    }
     verifyExpectedOutputFiles({
       root: absRoot,
       outRel: outLabel,

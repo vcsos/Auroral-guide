@@ -22,7 +22,7 @@ const BLOCKED_BOTS = [
 export const GET: APIRoute = ({ site }) => {
   const origin = site ?? new URL('https://aauroral.cn');
   const sitemapUrl = new URL(withBase('/sitemap.xml'), origin).href;
-  const studyPath = withBase('/study/');
+  // Allow ordinary crawlers to read the study page's noindex directive.
   const searchJsonPath = withBase('/search-index.json');
 
   const botRules = BLOCKED_BOTS.map(bot => `User-agent: ${bot}\nDisallow: /`).join('\n\n');
@@ -32,7 +32,6 @@ export const GET: APIRoute = ({ site }) => {
     `${botRules}\n\n` +
     `User-agent: *\n` +
     `Allow: /\n` +
-    `Disallow: ${studyPath}\n` +
     `Disallow: ${searchJsonPath}\n\n` +
     `Sitemap: ${sitemapUrl}\n`;
 

@@ -20,6 +20,7 @@ cleanup() {
   local rc=$?
   trap - EXIT
   rm -f -- "$archive" "$HOME/aurora-$1.sh" ".link-$next"
+  if [[ -n $stage ]]; then rm -rf -- "$stage"; fi
   if ! $committed; then
     if $switched; then
       if [[ -n $old ]]; then point_to "$old" current; else rm -f current; fi
@@ -33,6 +34,7 @@ cleanup() {
 exec 9>.lock
 flock -w 30 9
 created=''
+stage=''
 trap 'cleanup "$1"' EXIT
 trap 'exit 1' HUP INT TERM
 if [[ -L current ]]; then
@@ -43,12 +45,34 @@ else
 fi
 [[ -f $archive && ! -L $archive ]]
 printf '%s  %s\n' "$2" "$archive" | sha256sum --check --status
-mkdir -- "$next"
+# Assemble a new tree. Reuse only listed files, never copy the previous site wholesale.
+[[ ! -e $next && ! -L $next ]]
+stage=$(mktemp -d "$store/.stage-XXXXXXXX")
+tar -xzf "$archive" -C "$stage" --no-same-owner --no-same-permissions
+[[ -z $(find "$stage" ! -type d ! -type f -print -quit) ]]
+[[ -f "$stage/manifest.sha256" && -d "$stage/payload" ]]
+count=0
+reuse=()
+while IFS= read -r record; do
+  [[ $record =~ ^[a-f0-9]{64}[[:space:]]{2}\./.+$ ]]
+  file=${record:68}
+  [[ $file != /* && $file != .* && $file != */.* && $file != *//* ]]
+  if [[ ! -f "$stage/payload/$file" ]]; then reuse+=("$file"); fi
+  ((count+=1))
+done < "$stage/manifest.sha256"
+if (( ${#reuse[@]} )); then
+  [[ -n $old && -z $(find "$old" ! -type d ! -type f -print -quit) ]]
+  (cd "$old" && printf '%s\0' "${reuse[@]}" | xargs -0 cp --parents --reflink=auto -t "$stage/payload" --)
+fi
+(
+  cd "$stage/payload"
+  [[ $(find . -type f -printf . | wc -c) == "$count" ]]
+  sha256sum --check --strict --status ../manifest.sha256
+  [[ -s index.html && -s search-index.json ]]
+)
+chmod -R u=rwX,go=rX "$stage/payload"
+mv -T -- "$stage/payload" "$next"
 created=yes
-tar -xzf "$archive" -C "$next" --no-same-owner --no-same-permissions
-[[ -z $(find "$next" ! -type d ! -type f -print -quit) ]]
-[[ -s "$next/index.html" && -s "$next/search-index.json" ]]
-chmod -R u=rwX,go=rX "$next"
 switched=true
 point_to "$next" current
 # Only loopback. Follow the canonical redirect after HTTPS activation.

@@ -16,7 +16,8 @@
   # 或在 Windows PowerShell 5.1 中：
   powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1
 
-  # 仅演练（校验配置与构建，不上传）：
+  # 默认从远端读取当前版本的清单并增量发布，-Full 强制全量。
+  # 仅演练（不连接，默认打全量包，附加 -BaselineDir .astro/previous 可模拟增量）：
   powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun
 
   # 跳过重新构建，直接发布当前 dist/：
@@ -27,7 +28,9 @@
 param(
     [string]$EnvFile = '.env.deploy',
     [switch]$SkipBuild,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$Full,
+    [string]$BaselineDir
 )
 
 Set-StrictMode -Version Latest
@@ -136,12 +139,28 @@ if ((Invoke-Native 'npm' @('run', 'audit', '--', '--dist', '--base', '/')) -ne 0
 
 $id = [Guid]::NewGuid().ToString('N')
 $archive = Join-Path $Root ".astro/aurora-$id.tar.gz"
+$inventory = "$archive.inventory"
 $publisher = Join-Path $Root 'docs/deploy/publish-release.sh'
 $target = "$deployUser@$deployHost"
 $options = @('-o', 'StrictHostKeyChecking=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
 if ($deployKey) { $options += @('-o', 'IdentitiesOnly=yes', '-i', $deployKey) }
 try {
-  if ((Invoke-Native 'tar' @('-czf', $archive, '-C', $distPath, '.')) -ne 0) { Fail '打包失败。' }
+  $mode = 'full'
+  $source = '-'
+  if ($BaselineDir) {
+    if (-not $DryRun -or $Full) { Fail '-BaselineDir 仅限增量演练。' }
+    $mode = 'baseline'
+    $source = (Resolve-Path -LiteralPath $BaselineDir).Path
+  } elseif (-not $DryRun -and -not $Full) {
+    # Reuse only matching paths and hashes from the last complete publication.
+    $query = 'set -e; cd /var/www/.aurora-publish; if test -d current; then cd current; find . -type f -exec sha256sum {} +; fi'
+    $remoteHashes = @(& ssh @options -p $deployPort $target $query)
+    if ($LASTEXITCODE -ne 0) { Fail '读取远端文件清单失败，未上传。' }
+    [IO.File]::WriteAllLines($inventory, [string[]]$remoteHashes, $utf8NoBom)
+    $mode = 'remote'
+    $source = $inventory
+  }
+  if ((Invoke-Native 'node' @('scripts/package-release.mjs', $archive, $mode, $source)) -ne 0) { Fail '打包失败。' }
   $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
   $scriptHash = (Get-FileHash -LiteralPath $publisher -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($DryRun) {
@@ -155,5 +174,6 @@ try {
   if ((Invoke-Native 'ssh' ($options + @('-p', $deployPort, $target, $remoteCmd))) -ne 0) { Fail '远端校验或切换失败，请检查当前版本。' }
   Write-Host '发布成功，已验证首页和搜索索引。' -ForegroundColor Green
 } finally {
+  if (Test-Path -LiteralPath $inventory) { Remove-Item -LiteralPath $inventory -Force }
   if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
 }

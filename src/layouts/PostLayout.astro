@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
-import '@fontsource-variable/noto-serif-sc';
+import serifCss from '@fontsource-variable/noto-serif-sc/index.css?url';
 import '../styles/reader.css';
 import NoteRow from '../components/NoteRow.astro';
 import RepositoryLink from '../components/RepositoryLink.astro';
@@ -80,11 +80,13 @@ const bootPayload = {
 const siteBase = Astro.site ?? new URL('https://aauroral.cn');
 const articleUrl = new URL(withBase(`/notes/${note.id}/`), siteBase).href;
 const categoryUrl = new URL(withBase(`/notes/category/${note.data.dir}/`), siteBase).href;
+const imageUrl = new URL(withBase('/og/notes/' + note.id + '.png'), siteBase).href;
 const articleJsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: note.data.title,
+    image: imageUrl,
     description: note.data.intro,
     datePublished: note.data.date,
     dateModified: note.data.updated || note.data.date,
@@ -110,6 +112,8 @@ const articleJsonLd = [
   description={note.data.intro}
   current="library"
   ogType="article"
+  imageUrl={imageUrl}
+  imageAlt={note.data.title}
   publishedTime={note.data.date}
   modifiedTime={note.data.updated || note.data.date}
   jsonLd={articleJsonLd}
@@ -131,7 +135,7 @@ const articleJsonLd = [
       </div>
     </aside>
 
-    <article>
+    <article data-serif-css={serifCss}>
       <!-- Apply the same validated values before any article content and on later Aa changes. -->
       <script is:inline>
         (() => {
@@ -158,6 +162,15 @@ const articleJsonLd = [
           function paint(p) {
             if (p.paper === null) delete main.dataset.paper;
             else main.dataset.paper = String(p.paper);
+            if (p.face === 1 && !document.getElementById('reader-serif-css')) {
+              const link = document.createElement('link');
+              link.id = 'reader-serif-css';
+              link.rel = 'stylesheet';
+              link.href = article.dataset.serifCss;
+              if (document.readyState === 'loading') link.setAttribute('blocking', 'render');
+              link.onerror = () => link.remove();
+              document.head.append(link);
+            }
             const style = article.style;
             style.setProperty('--reader-size', p.size + 'px');
             style.setProperty('--reader-leading', 'var(--leading-' + ['tight', 'normal', 'loose'][p.leading] + ')');

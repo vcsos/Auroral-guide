@@ -94,7 +94,9 @@ Aurora · 生存与认知
 ### 🛠️ 内容工程与长期维护
 - [x] **9 大独立 Markdown 内容集合** — 所有内容型页面均由 Astro Content Layer + Zod Schema 强类型驱动，日常维护无需修改代码
 - [x] **Obsidian 一键导入与图片压缩** — 自动解析 `[[双链]]`、用 Sharp 压缩转 WebP（默认最大宽 1600px / 质量 82 / 去 EXIF）、按 SHA-256 去重并严格隔离草稿图片
-- [x] **全字库自托管中文字体** — 通过 `@fontsource-variable/noto-sans-sc` / `noto-serif-sc` 由 Astro 直接打包为 `/_astro/*.woff2` 按需分片，无需 Python 或手动切字，100% 离线可控
+- [x] **全字库自托管中文字体** — 通过 `@fontsource-variable/noto-sans-sc` / `noto-serif-sc` 由 Astro 直接打包为 `/_astro/*.woff2` 按需分片，无需 Python 或手动切字，100% 离线可控。仅在 Aa 选中宋体或恢复已存宋体偏好时请求宋体 CSS
+- [x] **分享与收录** — 全站默认封面与每篇公开笔记的 1200×630 钢笔版画图自动生成，Open Graph、Twitter 大图卡和 Article 共用图片地址。学习中心使用 `noindex, nofollow` 并从站点地图排除
+- [x] **增量发布** — 压缩 HTML，按路径与 SHA-256 复用未变内容。远端组装完整新版本并逐文件校验，再切换和检查站点
 - [x] **发布前全链路自动审计** — `npm run audit` 自动校验源文件、Zod 字段、重复 ID、托管 WebP 哈希、站内锚点、知识图谱、搜索索引一致性及 CSS 本地资源
 
 ---
@@ -129,6 +131,8 @@ npm run dev
 | **国内云服务器（Nginx / Caddy，推荐）** | 按 [部署手册](./docs/OPERATIONS.md) 准备专用账号，复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 配置](./docs/deploy/nginx-aauroral.conf) 与 [Caddyfile](./docs/deploy/Caddyfile)；自动原子切换并保留 `.prev` 回滚目录；`.env.deploy`、证书私钥已被 `.gitignore` 严格隔离不进 Git；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
 | **Cloudflare Pages / Vercel / Netlify** | `npm run build:only`（或本地构建上传 `dist/`） | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
 | **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 可用 `npm run audit -- --dist --base /aurora` 复查全部链接、SEO 端点与资源前缀 |
+
+构建后可在 `dist/og/default.png` 和 `dist/og/notes/<id>.png` 查看封面。首次发布自动上传全部文件，后续按变更打包。`-DryRun` 不连接服务器，可配合 `-BaselineDir .astro/previous` 对比上次产物。强制全量使用 `-Full`。升级时同步更新 Nginx 或 Caddy 配置中的阅读器 CSP 哈希，详见 [操作手册](./docs/OPERATIONS.md)。
 
 ---
 
@@ -227,7 +231,7 @@ E:\AIAuroral-guide/
 │   ├── assets/               # 本地字体分片、128×128 钢笔版画 SVG 图标、文章配图、二维码
 │   └── search-index.json     # 构建期生成的全文检索索引
 ├── scripts/                  # 导入器、字体构建、搜索索引、笔记状态、发布前审计与安全部署脚本
-├── tests/                    # Node 原生自动化回归测试套件（53 项测试）
+├── tests/                    # Node 原生自动化回归测试套件（57 项测试）
 ├── docs/                     # 操作手册（OPERATIONS.md）、云服务器部署配置（deploy/）与写作模板
 ├── .github/workflows/ci.yml  # GitHub Actions 持续集成（类型检查 / 审计 / 构建 / 测试）
 ├── .env.deploy.example       # 云服务器部署参数模板（本地真实 .env.deploy 已忽略不入库）
@@ -250,7 +254,7 @@ E:\AIAuroral-guide/
 | `npm run preview` | 本地预览 `dist/` 静态构建产物 |
 | `npm run check` | 运行 `astro sync && astro check` 全量类型检查 |
 | `npm run audit` | 只读审计源文件、站内链接、托管图片、搜索索引及已构建的 `dist/` |
-| `npm test` | 运行全部 53 项自动化单元测试与集成回归测试 |
+| `npm test` | 运行全部 57 项自动化单元测试与集成回归测试 |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |
 | `npm run notes -- <list\|drafts\|publish\|draft> [id] [--type <类型\|all>]` | 查看全部或指定集合的公开/草稿清单，或一键切换任意集合的发布/草稿状态 |

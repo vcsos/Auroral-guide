@@ -27,12 +27,29 @@ deploy() {
   echo "version $1" > "$base/files/index.html"
   echo '[]' > "$base/files/search-index.json"
   archive="$base/aurora-$id.tar.gz"
-  tar czf "$archive" -C "$base/files" .
+  mkdir -p "$base/package/payload"
+  (cd "$base/files" && find . -type f -exec sha256sum {} +) > "$base/package/manifest.sha256"
+  cp "$base/files/index.html" "$base/package/payload/"
+  if [[ $1 == 1 ]]; then cp -R "$base/files/." "$base/package/payload/"; fi
+  tar czf "$archive" -C "$base/package" manifest.sha256 payload
+  rm -rf -- "$base/package"
   digest=$(sha256sum "$archive")
   bash "$base/run.sh" "$id" "${digest%% *}"
 }
+mkdir -p "$base/files/_astro" "$base/files/tags/中文 空格"
+echo font > "$base/files/_astro/face.woff2"
+echo tag > "$base/files/tags/中文 空格/index.html"
+echo removed > "$base/files/retired.html"
 deploy 1
+rm "$base/files/retired.html"
 deploy 2
+[[ ! -f $base/store/current/retired.html ]]
+grep -q font "$base/store/current/_astro/face.woff2"
+grep -q tag "$base/store/current/tags/中文 空格/index.html"
+echo corrupt > "$base/store/current/_astro/face.woff2"
+if deploy 4; then exit 1; fi
+grep -q 'version 2' "$base/store/current/index.html"
+echo font > "$base/store/current/_astro/face.woff2"
 touch "$base/offline"
 if deploy 3; then exit 1; fi
 grep -q 'version 2' "$base/store/current/index.html"

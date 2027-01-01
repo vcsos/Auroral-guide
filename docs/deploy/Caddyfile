@@ -11,7 +11,7 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		Cross-Origin-Opener-Policy "same-origin"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-OxaS0amtLbDs3xIIb822uKvS9bIsQRgfoMQZH8tMY70=' 'sha256-3r7o91ensTh4ApSGKqW9GBnAK4QCD6a9JtJByZy55Jk='; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-OxaS0amtLbDs3xIIb822uKvS9bIsQRgfoMQZH8tMY70=' 'sha256-1XFLdE2seyhUgxPb+FIgfHEIsqrkNd41IR1u2uHrWGk='; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 	}
 }
 
