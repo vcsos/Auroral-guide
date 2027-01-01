@@ -15,6 +15,23 @@
 
 > **第一次使用**　把写作库里的 Markdown 拖到 [Windows 导入入口](../scripts/import-obsidian.cmd)，或直接看 [一键导入](#一键导入)。正式发布前可在本机 [预览草稿](#草稿与发布)。请只导入准备进入项目的笔记，草稿状态不会限制别人查看 Git 仓库里的源文件。
 
+## 0 站点界面全景与系统架构
+
+### 核心页面实拍
+
+| 页面与特性 | 实拍预览 |
+| --- | --- |
+| **首页 `/`**<br/>东方纸感底色 + 极光星云 Canvas、全局快捷搜索（`Ctrl+K`）、钢笔版画四类书架、继续阅读与今日复习 | ![Aurora 首页浅色预览](./images/home-light.webp) |
+| **三栏宽屏阅读器 `/notes/<id>`（亮色）**<br/>左栏同类目录、居中宽版正文（支持代码折叠/行号/高亮与 Mermaid 图表）、右栏细线目录树与章节搜索 | ![三栏宽屏阅读器亮色预览](./images/reader-light.webp) |
+| **深色护眼模式与 Aa 阅读偏好**<br/>支持浅色 / 暖白 / 深色纸张、字号/行距/段距/宽距调节，宋体按需懒加载且无白屏闪烁 | ![三栏宽屏阅读器暗色预览](./images/reader-dark.webp) |
+| **个人学习中心 `/study`**<br/>纯浏览器本地存储：365 天阅读足迹热力图、已读/续读/收藏/划线批注/待复习与 JSON 一键备份恢复 | ![个人学习中心预览](./images/study-center.webp) |
+| **跨集合标签知识网 `/tags/<tag>`**<br/>同一知识点标签自动按「技术笔记 / 开发短记（TIL）/ 速查手册」分栏聚合，织成完整知识图谱 | ![跨集合标签聚合页预览](./images/tags-cross.webp) |
+| **钢笔版画卡牌交互实验室 `/labs`**<br/>内置 RAG 文档切分重叠模拟器、Redis 延迟双删并发推演器与同步 vs SSE 首字延迟对比器 | ![交互实验室预览](./images/labs-cards.webp) |
+
+### 全链路内容工程与构建架构
+
+![Aurora 系统全链路架构图](./images/architecture-overview.svg)
+
 ## 1 写第一篇笔记
 
 用 `git-history.md` 举例。直接写项目时，在 [src/content/notes/](../src/content/notes/) 新建这个文件。在 Obsidian 写作时，在写作库的 `notes/` 里完成后用导入器生成项目副本。
@@ -74,7 +91,7 @@ git log -n 3 --oneline -- src/pages/index.astro
 
 ## 2 识别开头的字段
 
-两道 `---` 中间的内容叫 **YAML frontmatter**，在 Obsidian 里叫「属性」。`title` 等是属性名，`#`、`##` 是正文标题标记。当前博客按 `dir` 分类，没有根据 `tags` 或正文里的 `#标签` 生成标签页。
+两道 `---` 中间的内容叫 **YAML frontmatter**，在 Obsidian 里叫「属性」。`title` 等是属性名，`#`、`##` 是正文标题标记。博客同时支持按 `dir` 分类、按 `series`/`seriesOrder` 组织专题，以及按 `tags` 跨集合聚合技术笔记、开发短记与速查手册（自动生成 `/tags/<tag>` 页面）。
 
 ### 必填字段
 
@@ -85,7 +102,7 @@ git log -n 3 --oneline -- src/pages/index.astro
 | `shortTitle` | `"查看提交历史"` | 阅读器左侧、学习路线和部分续读入口里的短名称。 |
 | `dir` | `"tools"` | 只能填 `java`、`ai`、`database`、`tools`，分别对应 Java 后端、AI 应用、数据库与缓存、开发工具。 |
 | `date` | `"2026-12-31"` | 发布日期和最新排序。使用双引号及补零的年月日。未来日期不会自动延迟发布。 |
-| `minutes` | `3` | 预计阅读分钟数，填正整数，手工估算，不带引号或单位。 |
+| `minutes` | `3` | 预计阅读分钟数（正整数，不带引号或单位）。用 `import:obsidian` 导入未填该字段时会自动按「中文字数 + 英文词数 + 代码块行数」估算，亦可用 `--recalc-minutes` 重算；`npm run audit -- --source` 会自动核对正文体量偏差。 |
 | `intro` | `"介绍这篇笔记解决的问题。"` | 页面描述、搜索摘要和分享卡备用文案。只写一行。 |
 
 ### 可选字段
@@ -534,6 +551,8 @@ npm run preview
 - **浏览器与主机安全**：HTML 页面附带完整 `Content-Security-Policy`（全站零第三方域名外链脚本/样式）、`HSTS`、`Permissions-Policy` 与 `COOP`；内嵌 JSON 数据块统一经 `safeJsonHtml()` 转义防 `</script>` 闭合；已跑过阶段 1 的旧服务器可执行 `sudo bash /root/init-nginx-acme.sh --harden-host` 一键补装 `fail2ban`、Ubuntu 自动安全补丁与内核网络防护。
 
 ### 双 SSH 身份与目录隔离
+
+![Aurora 双 SSH 安全部署与 GoAccess 零脚本统计拓扑图](./images/deploy-pipeline.svg)
 
 云服务器维护与日常博客发布采用两套完全分离的 SSH 身份：
 

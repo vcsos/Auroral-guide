@@ -41,6 +41,46 @@
 
 ---
 
+## 🖼️ 界面实拍预览
+
+<p align="center">
+  <img src="./docs/images/home-light.webp" alt="Aurora 首页浅色预览" width="100%" />
+</p>
+<p align="center"><sub>首页 · 东方纸感底色 + 交互式极光星云 + 快捷搜索 + 钢笔版画分类书架 + 今日复习</sub></p>
+
+| 三栏宽屏阅读器（亮色纸张） | 深色护眼模式（暗色纸张） |
+| :---: | :---: |
+| <img src="./docs/images/reader-light.webp" alt="三栏宽屏阅读器浅色界面" /> | <img src="./docs/images/reader-dark.webp" alt="三栏宽屏阅读器暗色界面" /> |
+| 左侧同类目录 + 居中宽版正文 + 右侧细线目录树与章节搜索 | 独立深色变量体系，对比度通过 WCAG AA，无闪烁防白屏切换 |
+
+| 个人学习中心 `/study`（365 天足迹） | 跨集合标签知识网 `/tags/Redis` |
+| :---: | :---: |
+| <img src="./docs/images/study-center.webp" alt="个人学习中心与365天阅读足迹热力图" /> | <img src="./docs/images/tags-cross.webp" alt="跨集合标签聚合页展示笔记、短记与速查手册" /> |
+| 纯本地记录已读、续读、收藏、划线批注、待复习与 JSON 备份恢复 | 同一标签自动分栏聚合「技术笔记 / 开发短记（TIL）/ 速查手册」 |
+
+<p align="center">
+  <img src="./docs/images/labs-cards.webp" alt="钢笔版画卡牌交互实验室" width="88%" />
+</p>
+<p align="center"><sub>交互实验 <code>/labs</code> · 128×128 四色 35° 斜排线钢笔版画插图 + RAG 文档切分 / Redis 延迟双删 / SSE 延迟实时模拟</sub></p>
+
+---
+
+## 🏗️ 系统全链路架构与部署拓扑
+
+### 内容工程与构建质量门禁
+
+<p align="center">
+  <img src="./docs/images/architecture-overview.svg" alt="Aurora 系统全链路架构图" width="100%" />
+</p>
+
+### 国内云服务器双 SSH 安全部署与零脚本统计
+
+<p align="center">
+  <img src="./docs/images/deploy-pipeline.svg" alt="Aurora 双 SSH 安全部署与 GoAccess 零脚本统计拓扑图" width="100%" />
+</p>
+
+---
+
 ## 🗺️ 站点信息架构
 
 ```text

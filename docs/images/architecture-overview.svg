@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" width="1120" height="520" role="img" aria-label="Aurora 系统全链路架构图">
+  <defs>
+    <style>
+      .bg { fill: #FDFDFB; }
+      .panel { fill: #FFFFFF; stroke: #DAE1E6; stroke-width: 1.5; rx: 12; }
+      .panel-accent { fill: #EDF3F8; stroke: #235DA3; stroke-width: 1.5; rx: 12; }
+      .chip { fill: #F5F7F9; stroke: #DAE1E6; stroke-width: 1; rx: 6; }
+      .chip-blue { fill: #EDF3F8; stroke: #9DBCE0; stroke-width: 1; rx: 6; }
+      .title { font: 700 20px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #152134; }
+      .subtitle { font: 400 13px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #58687D; }
+      .h3 { font: 600 15px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #152134; }
+      .h3-blue { font: 600 15px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #235DA3; }
+      .txt { font: 500 12.5px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #344254; }
+      .small { font: 400 11.5px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; fill: #58687D; }
+      .mono { font: 500 11.5px "JetBrains Mono", Consolas, monospace; fill: #235DA3; }
+      .arrow { fill: none; stroke: #235DA3; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .arrow-muted { fill: none; stroke: #728397; stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linecap: round; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#235DA3"/>
+    </marker>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#728397"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1120" height="520" rx="16"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="518.5" rx="15.5" fill="none" stroke="#DAE1E6" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="44" class="title">Aurora · 生存与认知 — 全链路内容工程与发布架构</text>
+  <text x="36" y="66" class="subtitle">Obsidian 本地创作 → 9 大独立 Markdown 集合 → Astro 7 静态构建与全链路审计 → 双 SSH 增量发布 &amp; 零脚本统计</text>
+  <line x1="36" y1="82" x2="1084" y2="82" stroke="#DAE1E6" stroke-width="1"/>
+
+  <!-- Column 1: Authoring -->
+  <rect x="36" y="104" width="224" height="376" class="panel"/>
+  <text x="54" y="132" class="h3">1. 创作与输入层</text>
+  <text x="54" y="150" class="small">Obsidian 写作库（本地私有）</text>
+
+  <rect x="52" y="168" width="192" height="54" class="chip"/>
+  <text x="64" y="190" class="txt">Markdown 原稿 + 写作模板</text>
+  <text x="64" y="208" class="small">支持双链 [[...]] 与 {#anchor}</text>
+
+  <rect x="52" y="234" width="192" height="54" class="chip"/>
+  <text x="64" y="256" class="txt">原始截图 assets/inbox/</text>
+  <text x="64" y="274" class="small">粘贴即用，原图不入公开库</text>
+
+  <rect x="52" y="302" width="192" height="84" class="chip-blue"/>
+  <text x="64" y="324" class="h3-blue">import:obsidian 导入器</text>
+  <text x="64" y="344" class="small">• Sharp 缩放与 WebP 去重</text>
+  <text x="64" y="360" class="small">• 自动估算阅读时长 minutes</text>
+  <text x="64" y="376" class="small">• 跨篇双链转稳定站内路径</text>
+
+  <rect x="52" y="400" width="192" height="62" class="chip"/>
+  <text x="64" y="421" class="txt">状态切换 CLI</text>
+  <text x="64" y="440" class="mono">npm run notes -- publish</text>
+  <text x="64" y="454" class="small">9 类集合统一草稿 / 发布管理</text>
+
+  <!-- Arrow 1->2 -->
+  <path d="M 260 288 L 296 288" class="arrow" marker-end="url(#arr)"/>
+
+  <!-- Column 2: Content & Build -->
+  <rect x="300" y="104" width="268" height="376" class="panel"/>
+  <text x="318" y="132" class="h3">2. 内容集合与数据层</text>
+  <text x="318" y="150" class="small">Astro 7 Content Layer + Zod 4 强校验</text>
+
+  <rect x="316" y="168" width="114" height="32" class="chip"/><text x="326" y="188" class="txt">notes 技术笔记</text>
+  <rect x="438" y="168" width="114" height="32" class="chip"/><text x="448" y="188" class="txt">devlogs 短记</text>
+  <rect x="316" y="208" width="114" height="32" class="chip"/><text x="326" y="228" class="txt">cheatsheets 速查</text>
+  <rect x="438" y="208" width="114" height="32" class="chip"/><text x="448" y="228" class="txt">projects 项目</text>
+  <rect x="316" y="248" width="114" height="32" class="chip"/><text x="326" y="268" class="txt">glossary 词典</text>
+  <rect x="438" y="248" width="114" height="32" class="chip"/><text x="448" y="268" class="txt">picks 精选推荐</text>
+  <rect x="316" y="288" width="114" height="32" class="chip"/><text x="326" y="308" class="txt">opensource 开源</text>
+  <rect x="438" y="288" width="114" height="32" class="chip"/><text x="448" y="308" class="txt">changelog 更新</text>
+  <rect x="316" y="328" width="236" height="32" class="chip"/><text x="326" y="348" class="txt">pages 独立单页（关于 / 目前工作 / 目标）</text>
+
+  <rect x="316" y="374" width="236" height="88" class="chip-blue"/>
+  <text x="328" y="396" class="h3-blue">知识图谱与交叉聚合引擎</text>
+  <text x="328" y="415" class="small">• 反向链接 / 专题系列 / 学习路线关联</text>
+  <text x="328" y="432" class="small">• /tags/&lt;tag&gt; 聚合笔记 + 短记 + 速查</text>
+  <text x="328" y="449" class="small">• src/note-images/ SHA-256 托管图库</text>
+
+  <!-- Arrow 2->3 -->
+  <path d="M 568 288 L 604 288" class="arrow" marker-end="url(#arr)"/>
+
+  <!-- Column 3: Build & Quality Gate -->
+  <rect x="608" y="104" width="228" height="376" class="panel-accent"/>
+  <text x="626" y="132" class="h3-blue">3. 构建与质量门禁</text>
+  <text x="626" y="150" class="small">零运行时 MPA + 自动化守门</text>
+
+  <rect x="624" y="168" width="196" height="60" class="panel"/>
+  <text x="636" y="190" class="txt">源审计 &amp; 静态检查</text>
+  <text x="636" y="208" class="small">Biome 2 · astro check · 秘密拦截</text>
+  <text x="636" y="222" class="small">阅读时长偏差 · 草稿配图隔离</text>
+
+  <rect x="624" y="240" width="196" height="88" class="panel"/>
+  <text x="636" y="262" class="txt">Astro 7 静态资产编译</text>
+  <text x="636" y="280" class="small">• 120 页静态 HTML + 预渲染规则</text>
+  <text x="636" y="296" class="small">• 1200×630 动态 OG PNG 封面</text>
+  <text x="636" y="312" class="small">• 800w 响应式 WebP + 首图高优</text>
+
+  <rect x="624" y="340" width="196" height="58" class="panel"/>
+  <text x="636" y="362" class="txt">SEO 与检索产物</text>
+  <text x="636" y="380" class="small">search-index · RSS · Sitemap</text>
+  <text x="636" y="392" class="small">WebSite / Article / TechArticle LD</text>
+
+  <rect x="624" y="408" width="196" height="54" class="panel"/>
+  <text x="636" y="429" class="txt">产物审计 &amp; 59 项测试</text>
+  <text x="636" y="447" class="small">根路径 + /aurora 子路径双验</text>
+
+  <!-- Arrow 3->4 -->
+  <path d="M 836 288 L 872 288" class="arrow" marker-end="url(#arr)"/>
+
+  <!-- Column 4: Production -->
+  <rect x="876" y="104" width="208" height="376" class="panel"/>
+  <text x="894" y="132" class="h3">4. 生产交付与观测</text>
+  <text x="894" y="150" class="small">aauroral.cn 国内 ECS</text>
+
+  <rect x="892" y="168" width="176" height="72" class="chip-blue"/>
+  <text x="904" y="190" class="h3-blue">双 SSH 增量原子发布</text>
+  <text x="904" y="209" class="small">aurora-deploy 非特权上传</text>
+  <text x="904" y="225" class="small">SHA-256 增量 + .prev 秒回滚</text>
+
+  <rect x="892" y="254" width="176" height="86" class="chip"/>
+  <text x="904" y="276" class="txt">Nginx 纵深安全网关</text>
+  <text x="904" y="294" class="small">• 严苛哈希 CSP（零 unsafe）</text>
+  <text x="904" y="310" class="small">• 恶意爬虫 444 + 配图防盗链</text>
+  <text x="904" y="326" class="small">• 429 分层限流 + fail2ban</text>
+
+  <rect x="892" y="354" width="176" height="108" class="chip"/>
+  <text x="904" y="376" class="txt">零前端脚本观测</text>
+  <text x="904" y="394" class="small">• GoAccess 定时解析日志</text>
+  <text x="904" y="410" class="small">• 0 KB JS / 0 Cookie 跟踪</text>
+  <text x="904" y="426" class="small">• 报表隔离于 /var/lib/goaccess</text>
+  <text x="904" y="444" class="mono">SSH 隧道私密查看</text>
+
+  <!-- Feedback loop line -->
+  <path d="M 980 480 L 980 502 L 148 502 L 148 480" class="arrow-muted" marker-end="url(#arr-m)"/>
+  <text x="560" y="497" text-anchor="middle" class="small">读者反馈（GitHub Issue 纠错）与 GoAccess 热门访问数据反哺内容迭代</text>
+</svg>
