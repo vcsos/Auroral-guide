@@ -59,13 +59,13 @@ def characters(source):
 
 # Scan authored content, including strings used only in interactive states.
 SOURCE_GLOBS = (
-    "content/notes/**/*.md", "data/*.ts", "pages/**/*.astro", "components/**/*.astro",
+    "content/notes/**/*.md", "data/*.ts", "data/*.html", "pages/**/*.astro", "components/**/*.astro",
     "layouts/**/*.astro", "scripts/**/*.ts", "utils/**/*.ts", "plugins/*.mjs", "styles/*.css",
 )
 HOME_FILES = {
     "pages/index.astro", "layouts/BaseLayout.astro", "components/Header.astro",
-    "components/Footer.astro", "components/SearchBar.astro", "components/ProjectList.astro",
-    "components/NoteRow.astro",
+    "components/Footer.astro", "data/footer-filing.html", "components/SearchBar.astro",
+    "components/ProjectList.astro", "components/NoteRow.astro",
 }
 
 
@@ -90,6 +90,8 @@ def inventory(style, layout):
             text = inputs[path] if path in inputs else path.read_text(encoding="utf8")
             if path.suffix == ".css":
                 text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+            elif path.suffix == ".html":
+                text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
             chars = characters(text)
             sources[f"src/{name}"] = chars
             # Critical text is a preload hint only. Coverage always uses the entire file.

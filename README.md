@@ -137,7 +137,7 @@ npm run fonts:check
 | 平台 / 方式 | 构建命令 | 输出目录 | 说明 |
 | --- | --- | --- | --- |
 | **Cloudflare Pages / Vercel / Netlify** | `npm run build` | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
-| **自建云服务器（Nginx / Caddy）** | 本地 `npm run build` 后上传 `dist/` | `dist` | 建议开启 Gzip/Brotli、`/_astro/*` 与 `/assets/fonts/subsets/*` 长缓存，以及 `error_page 404 /404.html` |
+| **自建云服务器（Nginx / Caddy）** | 本地 `npm run build` 后上传 `dist/` | `dist` | 建议开启 Gzip/Brotli、`/_astro/*` 与 `/assets/fonts/subsets/*` 长缓存、`error_page 404 /404.html`，并在 [src/data/footer-filing.html](./src/data/footer-filing.html) 填入 ICP/公安备案号 |
 | **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 可用 `npm run audit -- --dist --base /aurora` 复查全部链接与资源前缀 |
 
 ---
@@ -189,7 +189,7 @@ shortTitle: "RAG 建索引与查片段"
 rawTitle: "RAG 的两条路径：建索引与查片段"
 dir: "ai"                          # java | ai | database | tools
 date: "2026-06-03"
-updated: "2026-12-31"              # 可选，修订日期（首页页脚自动显示最新修订）
+updated: "2026-12-31"              # 可选，修订日期（文章作者栏显示首发与修订双日期）
 env: "Spring AI 1.0 · pgvector"    # 可选，技术环境版本
 minutes: 10
 intro: "一份文档先被拆开，问题却是后来才提出的。顺着这两条路径，看看一段原文怎样出现在回答里。"
@@ -224,7 +224,7 @@ E:\AIAuroral-guide/
 ├── src/
 │   ├── content/              # 9 大独立 Markdown 内容集合（notes / devlogs / projects / ...）
 │   ├── content.config.ts     # Astro Content Layer 集合与 Zod Schema 注册
-│   ├── data/                 # 站点全局配置（site.ts / pick-art.ts / legacy-anchors.json）
+│   ├── data/                 # 站点全局配置（site.ts / pick-art.ts / footer-filing.html / legacy-anchors.json）
 │   ├── layouts/              # BaseLayout.astro（外壳）与 PostLayout.astro（三栏阅读器）
 │   ├── components/           # 导航、文章行、搜索栏、项目演示、BaseHtml 路径适配器等
 │   ├── pages/                # Astro 静态多页路由

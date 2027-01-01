@@ -411,7 +411,10 @@ footer{border-top:var(--border)}
 .foot i{font-style:normal;margin-inline:var(--s1)}
 .foot-actions{display:flex;align-items:center;gap:var(--s4)}
 .foot-actions a{display:inline-flex;align-items:center;min-height:var(--dense-hit);color:var(--blue)}
-.revision{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:var(--dense-hit);text-align:center}
+.foot-filing{flex:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--s1) var(--s4);min-height:var(--dense-hit);text-align:center}
+.foot-filing a{display:inline-flex;align-items:center;gap:var(--s1);color:var(--muted)}
+.foot-filing a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:var(--s1)}
+.foot-filing img{width:14px;height:14px;display:inline-block}
 /* 列表、搜索入口与反馈 */
 .searchbar{display:flex;align-items:center;gap:var(--s3);width:100%;background:var(--paper);min-height:var(--search-height);border:var(--rule) solid var(--control-line);color:var(--muted);padding:var(--s2) var(--s4);text-align:left}
 .searchbar:hover,.searchbar:focus-visible{border-color:var(--blue);background:var(--paper);color:var(--blue)}
@@ -517,7 +520,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
 @media(max-width:800px){
   .bar nav,.utility :is([data-do=night],i,.github){display:none}
   .utility [data-do=menu]{display:inline-grid}
-  .foot .revision{flex-basis:100%;order:1;justify-content:flex-start;text-align:left;min-height:var(--hit)}
+  .foot .foot-filing{flex-basis:100%;order:1;justify-content:flex-start;text-align:left;min-height:var(--hit)}
   .foot button,.foot-actions a,.link,.back,.clear-filter,.repository,.share-reset,.volatile button,.find-head [data-do=erase],.result-head button,.confirm button{min-height:var(--hit)}
   .share-grid{grid-template-columns:1fr;gap:var(--s4)}
   .share-controls fieldset button{min-height:var(--hit)}

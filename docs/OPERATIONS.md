@@ -333,7 +333,7 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | --- | --- | --- |
 | 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
 | 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
-| 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 首页自动选取 `updated` 最新的公开笔记。没有修订日期时保留原有 RAG 提示，撤回对应笔记后隐藏。 |
+| 页脚版权、备案号 HTML、底部按钮 | [Footer.astro](../src/components/Footer.astro) · [footer-filing.html](../src/data/footer-filing.html) | 页脚中部由独立的 `src/data/footer-filing.html` 注入（支持 ICP 备案号、公安联网备案号等自定义 HTML），填写后全站每页底部统一显示；留空或仅注释时自动隐藏。 |
 | 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管全部文章、学习路线、技术专题、速查手册与技术词典，后者管项目手记/开源/短记/交互实验及关于/目前工作/年度目标/更新记录。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
@@ -437,6 +437,7 @@ npm run import:obsidian -- "E:\Aurora-writing\notes\rag-chunk.md" --type note --
 - **项目**　`PROJECTS[].question` 是卡片上的问题，`stack` 是简短技术栈，`footStack` 在手记底部，`posts` 是关联笔记 ID。`intro` 和 `detail` 也用于搜索。要增加第三个项目，还需扩展 ID 类型、详情正文分支、演示组件、相邻链接和插图，否则可能套用 UniAuth 的内容。
 - **推荐**　有现成笔记时把 `shareHref` 写成 `'/notes/git'` 这样的站内路径。有独立指南时参照 `spring-ai`，填写 `guide` 并让 `shareHref` 指向 `'/picks/对应id'`。`year` 用数字，`category` 取 `'AI编程'` 或 `'效率开发'`。新工具在 `ICONS` 和 `PREVIEWS` 中使用相同 ID。
 - **联系**　修改 `PROFILE.email` 后验证复制和手动复制弹窗。微信图片默认是 `public/assets/wechat-qr.webp`，换图后检查 [about.astro](../src/pages/about.astro) 中的宽高与替代文字。改 GitHub 账号还需同步 `github`、`githubHandle`、`brandTag`、桌面导航、移动菜单和搜索结果中的仓库前缀。可全局搜索旧账号 `vcsos`。
+- **页脚备案号**　直接编辑独立文件 [src/data/footer-filing.html](../src/data/footer-filing.html)，取消注释或填入 ICP 备案号与公安联网备案号 `<a>` 标签即可在全站页脚居中显示；保存后若引入新汉字，执行 `npm run fonts`（字体脚本已自动扫描该 HTML）再构建即可。
 
 ### 改颜色、字号、宽度和排版
 

@@ -1,5 +1,5 @@
 ---
-import { getNoteIndex } from '../utils/catalog';
+import footerFilingRaw from '../data/footer-filing.html?raw';
 import { withBase } from '../utils/paths';
 import { ic } from '../utils/icons';
 
@@ -7,23 +7,15 @@ interface Props {
   current?: 'home' | 'library' | 'projects' | 'picks' | 'about' | '';
 }
 
-const { current = '' } = Astro.props;
-const index = current === 'home' ? await getNoteIndex() : null;
-const revision = index?.latestRevision;
+// Keep optional prop for layout compatibility; filing HTML is shown site-wide when configured.
+void Astro.props.current;
+const filingHtml = footerFilingRaw.replace(/<!--[\s\S]*?-->/g, '').trim();
 ---
 
 <footer>
   <div class="wrap foot">
     <span>© 2026 Aurora <i>·</i> 生存与认知</span>
-    {revision ? (
-      <a class="revision" href={withBase(`/notes/${revision.id}`)}>
-        最近修订 · {revision.data.shortTitle} · <time datetime={revision.data.updated}>{revision.data.updated}</time>
-      </a>
-    ) : index?.byId.has('rag-basics') && (
-      <a class="revision" href={withBase('/notes/rag-basics#document-splitting')}>
-        最近修订 · RAG 文档拆分，补充了检查语义缺失的旁注
-      </a>
-    )}
+    {filingHtml && <div class="foot-filing" set:html={filingHtml} />}
     <div class="foot-actions">
       <a href={withBase('/study')}>我的学习</a>
       <a href={withBase('/now')}>目前工作</a>

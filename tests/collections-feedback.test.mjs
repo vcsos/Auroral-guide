@@ -324,3 +324,17 @@ test('lab SVG illustrations strictly follow Aurora technical ink & hatching spec
   assert.doesNotMatch(pagesCss, /scroll-snap-stop:always/, '.lab-card must not block multi-slide jumps with scroll-snap-stop:always');
   assert.match(labsTs, /target\.offsetLeft\s*-\s*first\.offsetLeft/, 'slideLeft must subtract first slide offsetLeft');
 });
+
+test('footer filing slot loads standalone HTML and strips comments cleanly', () => {
+  const htmlFile = path.resolve('src/data/footer-filing.html');
+  assert.ok(fs.existsSync(htmlFile), 'src/data/footer-filing.html must exist');
+  const raw = fs.readFileSync(htmlFile, 'utf8');
+  assert.match(raw, /beian\.miit\.gov\.cn/, 'footer-filing.html should include ICP filing template comments');
+
+  const footerAstro = fs.readFileSync(path.resolve('src/components/Footer.astro'), 'utf8');
+  assert.match(footerAstro, /footer-filing\.html\?raw/, 'Footer.astro must import standalone footer-filing.html');
+  assert.match(footerAstro, /class="foot-filing"/, 'Footer.astro must render .foot-filing slot');
+
+  const fontsPy = fs.readFileSync(path.resolve('scripts/build_fonts.py'), 'utf8');
+  assert.match(fontsPy, /"data\/\*\.html"/, 'build_fonts.py must scan src/data/*.html for filing characters');
+});
