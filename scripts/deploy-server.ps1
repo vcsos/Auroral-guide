@@ -45,7 +45,7 @@ function Invoke-Native([string]$Command, [string[]]$Arguments) {
     $prev = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        & $Command @Arguments
+        & $Command @Arguments | Out-Host
         return $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prev
