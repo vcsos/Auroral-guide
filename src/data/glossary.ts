@@ -1,3 +1,7 @@
+/*
+ * 数据源说明：技术词典正式数据源已迁移至 `src/content/glossary/*.md`（支持 Obsidian 一键导入）。
+ * 本文件仅保留作为旧单元测试与最小化 fixture 的回退参考，日常增改词条请直接编辑 `src/content/glossary/`。
+ */
 import type { ShelfId } from './site';
 
 export interface GlossaryTerm {

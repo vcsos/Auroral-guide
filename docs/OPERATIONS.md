@@ -418,6 +418,11 @@ npm run import:obsidian -- "E:\Aurora-writing\pages\now.md" --type page --id now
 
 # 导入专题笔记并指定专题顺序、标签和难度
 npm run import:obsidian -- "E:\Aurora-writing\notes\rag-chunk.md" --type note --dir ai --series rag-and-agent --series-order 3 --tags "RAG,切分" --difficulty intermediate --draft
+
+# 查看全部 9 类集合的草稿，或一键切换任意集合的发布 / 草稿状态
+npm run notes -- drafts --type all
+npm run notes -- publish redis-cache --type devlog
+npm run notes -- draft docker --type cheatsheet
 ```
 
 短记里通过 `related: ["redis-core"]` 或 `link: "/notes/redis-core"` 关联的文章，会在阅读页底部的「相关开发短记」中自动双向出现。

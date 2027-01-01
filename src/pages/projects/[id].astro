@@ -4,12 +4,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectDemo from '../../components/ProjectDemo.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import TextLink from '../../components/TextLink.astro';
-import { getProjectIndex } from '../../utils/catalog';
+import { getProjectIndex, previewDrafts } from '../../utils/catalog';
 import { ic, objectArt } from '../../utils/icons';
 import { withBase } from '../../utils/paths';
 
 export async function getStaticPaths() {
-  const { items: projects } = await getProjectIndex();
+  const { items, drafts } = await getProjectIndex();
+  const projects = previewDrafts ? [...items, ...drafts] : items;
   return projects.map((project, index) => ({
     params: { id: project.id },
     props: {

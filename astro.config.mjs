@@ -13,7 +13,11 @@ export default defineConfig({
     syntaxHighlight: 'shiki',
     shikiConfig: {
       theme: 'github-light',
-      langs: ['java', 'xml', 'json', 'shell', 'bash', 'typescript', 'yaml', 'markdown', 'latex', 'sql', 'diff'],
+      langs: [
+        'java', 'xml', 'json', 'shell', 'bash', 'typescript', 'javascript', 'yaml',
+        'markdown', 'latex', 'sql', 'diff', 'python', 'dockerfile', 'nginx',
+        'http', 'properties', 'ini', 'toml', 'go', 'css', 'html', 'groovy', 'kotlin',
+      ],
       wrap: false,
       transformers: [auroraShikiTransformer()],
     },

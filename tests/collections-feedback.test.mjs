@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  readAllPublishedFiles,
   readChangelogIndex,
   readCheatsheetIndex,
   readDevlogIndex,
@@ -14,6 +15,7 @@ import {
   readPickIndex,
   readProjectIndex,
 } from '../scripts/lib/collection.mjs';
+import { changeState } from '../scripts/lib/write-note.mjs';
 import { importNote } from '../scripts/lib/import-note.mjs';
 import { searchPayload } from '../scripts/lib/search.mjs';
 import { buildKnowledgeGraph } from '../src/utils/knowledge-graph.ts';
@@ -337,4 +339,35 @@ test('footer filing slot loads standalone HTML and strips comments cleanly', () 
 
   const fontsPy = fs.readFileSync(path.resolve('scripts/build_fonts.py'), 'utf8');
   assert.match(fontsPy, /"data\/\*\.html"/, 'build_fonts.py must scan src/data/*.html for filing characters');
+  assert.match(fontsPy, /"content\/\*\*\/\*\.md"/, 'build_fonts.py must scan all 9 Markdown collections');
+  assert.match(fontsPy, /"files-all"/, 'build_fonts.py must query files-all for published filtering');
+});
+
+test('all-collection CLI helpers list all published files and toggle draft state across collections', async () => {
+  const allPublished = readAllPublishedFiles(process.cwd());
+  assert.ok(allPublished.length >= 60, `expected >= 60 published markdown files across 9 collections, got ${allPublished.length}`);
+  assert.ok(allPublished.some(f => f.startsWith('src/content/devlogs/')));
+  assert.ok(allPublished.some(f => f.startsWith('src/content/glossary/')));
+  assert.ok(allPublished.some(f => f.startsWith('src/content/pages/')));
+
+  await withTempDir(async root => {
+    const vaultDir = path.join(root, 'vault');
+    fs.mkdirSync(vaultDir, { recursive: true });
+    fs.mkdirSync(path.join(root, 'src/content/notes'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+
+    const src = path.join(vaultDir, 'til-draft.md');
+    fs.writeFileSync(src, '# 临时排查草稿\n\n## 问题\n\n记录一条草稿短记。\n', 'utf8');
+    await importNote(src, { vault: vaultDir, type: 'devlog', id: 'til-draft', draft: true }, root);
+    assert.equal(readDevlogIndex(root).items.length, 0);
+    assert.equal(readDevlogIndex(root).drafts.length, 1);
+
+    assert.equal(changeState('til-draft', false, root, 'devlog'), true);
+    assert.equal(readDevlogIndex(root).items.length, 1);
+    assert.equal(readDevlogIndex(root).drafts.length, 0);
+
+    assert.equal(changeState('til-draft', true, root, 'devlog'), true);
+    assert.equal(readDevlogIndex(root).items.length, 0);
+    assert.equal(readDevlogIndex(root).drafts.length, 1);
+  });
 });

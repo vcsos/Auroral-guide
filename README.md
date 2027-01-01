@@ -264,7 +264,7 @@ E:\AIAuroral-guide/
 | `npm run fonts:rebalance` | 按全站最新字频重整全部分片（大版本维护时使用） |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |
-| `npm run notes -- <list\|drafts\|publish\|draft>` | 查看文章清单或切换笔记发布/草稿状态 |
+| `npm run notes -- <list\|drafts\|publish\|draft> [id] [--type <类型\|all>]` | 查看全部或指定集合的公开/草稿清单，或一键切换任意集合的发布/草稿状态 |
 
 ---
 

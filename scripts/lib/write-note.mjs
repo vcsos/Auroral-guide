@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { imageFiles } from '../../src/utils/note-images.ts';
 import { imageDir, readImage } from '../../src/utils/read-image.ts';
-import { parseNote, readNoteIndex } from './collection.mjs';
+import { parseNote, readCollectionEntries } from './collection.mjs';
 import { writeSearchIndex } from './search.mjs';
 
 // Validate the whole operation first. Never write to the source vault or public image tree.
@@ -57,10 +57,10 @@ export function saveNote({ file, text, original, images = new Map(), dryRun = fa
   return changed;
 }
 
-export function changeState(id, draft, root = process.cwd()) {
-  const { notes, drafts } = readNoteIndex(root);
-  const entry = [...notes, ...drafts].find(n => n.id === id);
-  if (!entry) throw new Error('找不到笔记 ID：' + id);
+export function changeState(id, draft, root = process.cwd(), type = 'note') {
+  const { published, drafts, schema, label } = readCollectionEntries(type, root);
+  const entry = [...published, ...drafts].find(n => n.id === id);
+  if (!entry) throw new Error(`找不到${label} ID：` + id);
   if (entry.data.draft === draft) return false;
   const original = fs.readFileSync(path.resolve(root, entry.file), 'utf8');
   const pattern = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/;
@@ -71,6 +71,9 @@ export function changeState(id, draft, root = process.cwd()) {
       : yaml + (start.endsWith('\r\n') ? '\r\n' : '\n') + 'draft: ' + draft;
     return start + updated + end;
   });
-  if (parseNote(entry.file, text).data.draft !== draft) throw new Error('请检查 YAML 中的 draft 字段');
-  return saveNote({ file: entry.file, text, original }, root);
+  const parsedDraft = schema
+    ? schema.parse(parseFrontmatter(text.replace(/^\uFEFF/, '')).frontmatter).draft
+    : parseNote(entry.file, text).data.draft;
+  if (parsedDraft !== draft) throw new Error('请检查 YAML 中的 draft 字段');
+  return saveNote({ file: entry.file, text, original, schema: schema || undefined }, root);
 }

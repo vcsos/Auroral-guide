@@ -3,13 +3,14 @@ import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import TextLink from '../../components/TextLink.astro';
-import { getDevlogIndex } from '../../utils/catalog';
+import { getDevlogIndex, previewDrafts } from '../../utils/catalog';
 import { ic } from '../../utils/icons';
 import { withBase } from '../../utils/paths';
 
 export async function getStaticPaths() {
-  const { items } = await getDevlogIndex();
-  return items.map(entry => ({
+  const { items, drafts } = await getDevlogIndex();
+  const list = previewDrafts ? [...items, ...drafts] : items;
+  return list.map(entry => ({
     params: { id: entry.id },
     props: { entry },
   }));

@@ -5,14 +5,15 @@ import BaseHtml from '../../components/BaseHtml.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
 import RepositoryLink from '../../components/RepositoryLink.astro';
 import TextLink from '../../components/TextLink.astro';
-import { getOpensourceIndex, getPickIndex, getProjectIndex } from '../../utils/catalog';
+import { getOpensourceIndex, getPickIndex, getProjectIndex, previewDrafts } from '../../utils/catalog';
 import { pickIconSvg, pickPreviewSvg } from '../../data/pick-art';
 import { withBase } from '../../utils/paths';
 import { ic, objectArt } from '../../utils/icons';
 
 export async function getStaticPaths() {
-  const { items } = await getPickIndex();
-  return items
+  const { items, drafts } = await getPickIndex();
+  const list = previewDrafts ? [...items, ...drafts] : items;
+  return list
     .filter(entry => Boolean(entry.data.guide || entry.data.hasGuide))
     .map(entry => ({ params: { id: entry.id }, props: { entry } }));
 }

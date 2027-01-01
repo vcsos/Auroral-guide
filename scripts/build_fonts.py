@@ -59,7 +59,7 @@ def characters(source):
 
 # Scan authored content, including strings used only in interactive states.
 SOURCE_GLOBS = (
-    "content/notes/**/*.md", "data/*.ts", "data/*.html", "pages/**/*.astro", "components/**/*.astro",
+    "content/**/*.md", "data/*.ts", "data/*.html", "pages/**/*.astro", "components/**/*.astro",
     "layouts/**/*.astro", "scripts/**/*.ts", "utils/**/*.ts", "plugins/*.mjs", "styles/*.css",
 )
 HOME_FILES = {
@@ -71,13 +71,13 @@ HOME_FILES = {
 
 def inventory(style, layout):
     src = ROOT / "src"
-    # Ask the same YAML parser and publication filter used by the website.
+    # Ask the same YAML parser and publication filter used by the website across all 9 collections.
     result = subprocess.run(
-        [os.environ.get("NODE", "node"), "scripts/notes.mjs", "files"], cwd=ROOT,
+        [os.environ.get("NODE", "node"), "scripts/notes.mjs", "files-all"], cwd=ROOT,
         stdout=subprocess.PIPE, encoding="utf8",
     )
     if result.returncode:
-        raise ValueError("无法读取已发布的笔记清单")
+        raise ValueError("无法读取已发布的内容清单")
     published = set(json.loads(result.stdout))
     inputs = {CSS: style, HTML: layout}
     sources = {}
@@ -102,10 +102,14 @@ def inventory(style, layout):
                     for value in re.findall(r"\b(?:title|hint|type|stack|question):\s*'([^']*)'", block):
                         core.update(characters(value))
             elif path.suffix == ".md":
-                for value in re.findall(r"^featured(?:Title|Intro): *(.*)$", text.split("\n---", 1)[0], re.M):
-                    core.update(characters(value))
+                fm_head = text.split("\n---", 1)[0]
+                for value in re.findall(r"^(?:featured(?:Title|Intro)|title|type|stack|question): *(.*)$", fm_head, re.M):
+                    if name.startswith("content/notes/") and not value:
+                        continue
+                    if name.startswith("content/projects/") or "featured" in fm_head:
+                        core.update(characters(value))
     if not published.issubset(sources):
-        raise ValueError("发布清单与笔记源文件不一致")
+        raise ValueError("发布清单与内容源文件不一致")
     sources["ASCII"] = {chr(cp) for cp in range(32, 127)}
     usage = Counter(c for chars in sources.values() for c in chars)
     return core, sources, usage

@@ -1,3 +1,9 @@
+/**
+ * 站点全局配置（SHELVES、TRACKS、SERIES、PROFILE 为当前唯一配置来源）。
+ * 注意：PROJECTS、SOURCE_NOTES、TOOLBOX、NOW_DATA、DEVLOGS、PICKS_DATA、GOALS_DATA
+ * 均已迁移至 `src/content/{projects,opensource,pages,devlogs,picks}/` 独立 Markdown 集合；
+ * 本文件中对应静态数组仅保留作为最小化单元测试 fixture 的回退数据，日常内容维护请直接编辑对应 Markdown。
+ */
 export type ShelfId = 'java' | 'ai' | 'database' | 'tools';
 
 export interface Shelf {

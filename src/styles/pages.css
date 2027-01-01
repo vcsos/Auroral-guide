@@ -62,6 +62,8 @@
 .filter{margin-block:var(--s4);font-size:var(--fs-meta)}
 .filter :is(a,button){white-space:nowrap;gap:var(--s1)}
 .filter small{color:var(--muted)}
+.filter .filter-more{margin-left:auto;color:var(--muted)}
+.filter .filter-more:hover{color:var(--blue);text-decoration:underline;text-underline-offset:var(--s1)}
 .last-read{background:var(--pale);border-radius:var(--radius-control);margin-block:var(--s4)}
 .last-read a{display:block;padding:var(--s3);font-size:var(--fs-meta);color:var(--blue)}
 .resume-part i{font-style:normal}

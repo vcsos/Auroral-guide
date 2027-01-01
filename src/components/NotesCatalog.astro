@@ -46,6 +46,7 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
           {s.title} <small>{s.count}</small>
         </a>
       ))}
+      <a class="filter-more" href={withBase('/tags')}>全部标签</a>
     </div>
 
     <div class="last-read" id="library-last-read" hidden></div>

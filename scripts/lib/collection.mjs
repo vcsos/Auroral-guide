@@ -103,3 +103,34 @@ export function readOpensourceIndex(root = process.cwd()) { return readGenericCo
 
 export function pageFiles(root = process.cwd()) { return markdownFilesUnder(root, PAGES_DIR); }
 export function readPageIndex(root = process.cwd()) { return readGenericCollection(root, PAGES_DIR, pageSchema, sortPages); }
+
+export const COLLECTION_REGISTRY = {
+  note: { dir: NOTES, label: '技术笔记', schema: null, read: readNoteIndex },
+  devlog: { dir: DEVLOGS_DIR, label: '开发短记', schema: devlogSchema, read: readDevlogIndex },
+  cheatsheet: { dir: CHEATSHEETS_DIR, label: '速查手册', schema: cheatsheetSchema, read: readCheatsheetIndex },
+  project: { dir: PROJECTS_DIR, label: '实战项目', schema: projectSchema, read: readProjectIndex },
+  glossary: { dir: GLOSSARY_DIR, label: '技术词典', schema: glossarySchema, read: readGlossaryIndex },
+  changelog: { dir: CHANGELOG_DIR, label: '更新记录', schema: changelogSchema, read: readChangelogIndex },
+  pick: { dir: PICKS_DIR, label: '精选推荐', schema: pickSchema, read: readPickIndex },
+  opensource: { dir: OPENSOURCE_DIR, label: '开源项目', schema: opensourceSchema, read: readOpensourceIndex },
+  page: { dir: PAGES_DIR, label: '站点单页', schema: pageSchema, read: readPageIndex },
+};
+
+export function readCollectionEntries(type, root = process.cwd()) {
+  const cfg = COLLECTION_REGISTRY[type];
+  if (!cfg) {
+    throw new Error('不支持的内容类型：' + type + '（可选 ' + Object.keys(COLLECTION_REGISTRY).join(' | ') + '）');
+  }
+  const index = cfg.read(root);
+  const published = type === 'note' ? index.notes : index.items;
+  return { ...cfg, type, published, drafts: index.drafts };
+}
+
+export function readAllPublishedFiles(root = process.cwd()) {
+  const files = [];
+  for (const type of Object.keys(COLLECTION_REGISTRY)) {
+    const { published } = readCollectionEntries(type, root);
+    for (const item of published) files.push(item.file);
+  }
+  return files.sort();
+}

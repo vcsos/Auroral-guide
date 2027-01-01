@@ -2,14 +2,15 @@
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RelatedNotes from '../../components/RelatedNotes.astro';
-import { getCheatsheetIndex } from '../../utils/catalog';
+import { getCheatsheetIndex, previewDrafts } from '../../utils/catalog';
 import { shelfById } from '../../data/site';
 import { ic } from '../../utils/icons';
 import { withBase } from '../../utils/paths';
 
 export async function getStaticPaths() {
-  const { items } = await getCheatsheetIndex();
-  return items.map(sheet => ({
+  const { items, drafts } = await getCheatsheetIndex();
+  const list = previewDrafts ? [...items, ...drafts] : items;
+  return list.map(sheet => ({
     params: { id: sheet.id },
     props: { sheet },
   }));

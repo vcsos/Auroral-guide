@@ -1,3 +1,7 @@
+/*
+ * 数据源说明：更新记录正式数据源已迁移至 `src/content/changelog/*.md`（支持 Obsidian 一键导入）。
+ * 本文件仅保留作为旧单元测试参考，日常新增版本记录请直接编辑 `src/content/changelog/`。
+ */
 export interface ChangelogEntry {
   version: string;
   date: string;
