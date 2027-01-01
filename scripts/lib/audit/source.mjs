@@ -14,6 +14,7 @@ import { devlogAnchors } from '../../../src/utils/knowledge-graph.ts';
 import { mapV4Href } from '../../../src/utils/paths.ts';
 import { articleImages, imageName, imagePrefix } from '../../../src/utils/note-images.ts';
 import { collectionSchema, createNoteIndex, noteId } from '../../../src/utils/note-index.ts';
+import { checkReadingMinutes, estimateReadingStats } from '../../../src/utils/reading-time.ts';
 import {
   changelogSchema,
   cheatsheetSchema,
@@ -217,6 +218,18 @@ export function collectNotes(root, issues) {
     if (!validated.data.draft) {
       for (const error of structure.problems) {
         issues.push(createIssue(location(file, clean, bodyOffset + error.offset), error.value, error.message));
+      }
+      const stats = estimateReadingStats(body);
+      const readingCheck = checkReadingMinutes(validated.data.minutes, stats);
+      if (!readingCheck.ok) {
+        const off = frontmatterFieldOffset(clean, parsedFm.rawFrontmatter, 'minutes');
+        issues.push(
+          createIssue(
+            location(file, clean, off) + ' minutes',
+            String(validated.data.minutes),
+            `预计阅读时长 ${validated.data.minutes} 分钟与正文体量偏差过大（约 ${stats.wordCount} 字/词 + ${stats.codeLines} 行代码，建议约 ${stats.minutes} 分钟，合理范围 ${readingCheck.min}–${readingCheck.max} 分钟）`,
+          ),
+        );
       }
     }
     const entry = {

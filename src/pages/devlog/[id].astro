@@ -6,6 +6,7 @@ import TextLink from '../../components/TextLink.astro';
 import { getDevlogIndex, previewDrafts } from '../../utils/catalog';
 import { ic } from '../../utils/icons';
 import { withBase } from '../../utils/paths';
+import { tagHref } from '../../utils/series-tags';
 
 export async function getStaticPaths() {
   const { items, drafts } = await getDevlogIndex();
@@ -71,7 +72,13 @@ const devlogJsonLd = [
     <h1>{title}</h1>
     {tags.length > 0 && (
       <div class="tag-pills">
-        {tags.map(t => <span class="tag-pill">{t}</span>)}
+        {tags.map(t =>
+          entry.data.draft ? (
+            <span class="tag-pill">{t}</span>
+          ) : (
+            <a class="tag-pill" href={withBase(tagHref(t))}>{t}</a>
+          ),
+        )}
       </div>
     )}
     <article class="case-story til-body">

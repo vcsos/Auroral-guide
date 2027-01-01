@@ -102,7 +102,9 @@ Aurora · 生存与认知 (https://aauroral.cn)
 
 ### 🛠️ 工程化、质量门禁与自动化发布
 - [x] **9 大独立 Markdown 集合 + 精简配置** — `src/data/site.ts` 仅保留跨页全局配置（`SHELVES` / `TRACKS` / `SERIES` / `PROFILE`），所有业务内容 100% 归属 `src/content/*`
-- [x] **Biome 2 静态检查 + 58 项自动化测试 + 全链路审计** — `npm run lint`（25 ms 级 lint）、`npm run check`、`npm test`、`npm run audit`、`node scripts/check-secrets.mjs` 全面接入 GitHub Actions CI
+- [x] **跨集合标签知识网与阅读时长自动校验** — `/tags` 与 `/tags/<tag>` 同时聚合技术笔记、开发短记（TIL）与速查手册并按类型分栏；Obsidian 导入器按中文字数 + 英文词数 + 代码块行数自动估算 `minutes`（支持 `--recalc-minutes`），`audit --source` 自动核对正文体量偏差
+- [x] **零前端脚本私密访问统计（GoAccess）** — 提供 [setup-goaccess.sh](./docs/deploy/setup-goaccess.sh) 在云服务器定时解析 Nginx `combined` 访问日志生成私密统计报表，0 KB 前端 JS、0 Cookie、报表隔离于 `/var/lib/goaccess/` 公网不可见
+- [x] **Biome 2 静态检查 + 自动化测试 + 全链路审计** — `npm run lint`（25 ms 级 lint）、`npm run check`、`npm test`、`npm run audit`、`node scripts/check-secrets.mjs` 全面接入 GitHub Actions CI
 - [x] **双 SSH 账户 SHA-256 增量原子发布** — `scripts/deploy-server.ps1` 经非特权 `aurora-deploy` 账户比对远端 SHA-256 清单仅传输变更文件，远端加锁组装校验后原子切换并保留 `.prev` 秒级回滚
 
 ---
@@ -134,7 +136,7 @@ npm run dev
 npm run lint                                                    # Biome 静态代码检查
 npm run check                                                   # Astro 7 + TypeScript 零警告类型检查
 npm run build                                                   # 源审计 + 搜索索引 + Astro 静态构建 + 产物审计
-npm test                                                        # 全部 58 项自动化单元测试与集成回归测试
+npm test                                                        # 全部自动化单元测试与集成回归测试
 npm run audit -- --dist                                         # 根路径产物复查
 npm run build -- --base /aurora --outDir .astro/subcheck        # 子路径构建复查
 npm run audit -- --dist .astro/subcheck --base /aurora          # 子路径产物复查（随后清理 .astro/subcheck）
@@ -146,7 +148,7 @@ npm run audit -- --dist .astro/subcheck --base /aurora          # 子路径产�
 
 | 平台 / 方式 | 构建 / 发布命令 | 输出目录 | 说明 |
 | --- | --- | --- | --- |
-| **国内云服务器（Nginx + acme.sh，推荐）** | 按 [操作手册第 8 节](./docs/OPERATIONS.md#8-国内云服务器上线部署aauroralcn) 准备 `aurora-deploy` 专用账户，复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 安全配置](./docs/deploy/nginx-aauroral.conf)、[Caddyfile](./docs/deploy/Caddyfile)、[两阶段初始化脚本](./docs/deploy/init-nginx-acme.sh) 与 [远端原子切换脚本](./docs/deploy/publish-release.sh)；自动 SHA-256 增量发布并保留 `.prev` 回滚；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
+| **国内云服务器（Nginx + acme.sh，推荐）** | 按 [操作手册第 8 节](./docs/OPERATIONS.md#8-国内云服务器上线部署aauroralcn) 准备 `aurora-deploy` 专用账户，复制 `.env.deploy.example` 为 `.env.deploy` 后运行 `powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1` | `dist` | 提供 [Nginx 安全配置](./docs/deploy/nginx-aauroral.conf)、[Caddyfile](./docs/deploy/Caddyfile)、[两阶段初始化脚本](./docs/deploy/init-nginx-acme.sh)、[远端原子切换脚本](./docs/deploy/publish-release.sh) 与 [GoAccess 零脚本统计脚本](./docs/deploy/setup-goaccess.sh)；自动 SHA-256 增量发布并保留 `.prev` 回滚；备案号填在 [src/data/footer-filing.html](./src/data/footer-filing.html) |
 | **Cloudflare Pages / Vercel / Netlify** | `npm run build` | `dist` | 零服务器成本、自动 HTTPS 与全球 CDN |
 | **子路径部署（如 `/aurora`）** | `npm run build -- --base /aurora` | `dist` | 自动重写站内链接、`srcset`、Speculation Rules 与 SEO 端点前缀 |
 
@@ -233,7 +235,7 @@ E:\AIAuroral-guide/
 | `npm run build:only` | 快速 Astro 编译（仍执行产物审计） |
 | `npm run preview` | 本地预览 `dist/` 静态构建产物 |
 | `npm run audit` | 只读审计源文件、站内链接、托管/响应式图片、SEO/发现性策略、搜索索引及 `dist/` 产物 |
-| `npm test` | 运行全部 58 项自动化单元测试与集成回归测试 |
+| `npm test` | 运行全部自动化单元测试与集成回归测试 |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
 | `node scripts/check-secrets.mjs` | 检查仓库与暂存区是否存在被误提交的密钥、证书、`.env.deploy` 或交接文件 |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |

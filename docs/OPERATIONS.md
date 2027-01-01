@@ -198,6 +198,7 @@ npm run import:obsidian -- "E:\Aurora-writing\notes\git-history.md" --draft
 | `--dir tools` | 指定分类，优先于原稿。两边都未填写时使用 `tools`。 |
 | `--draft` / `--publish` | 强制指定项目副本状态，二选一。首次无参数时尊重原稿的 `draft`，原稿未指定则默认为草稿。 |
 | `--update` | 用同一来源更新已有项目副本。省略状态选项时保留项目当前的发布状态。 |
+| `--recalc-minutes` | 忽略原文手填的 `minutes`，按正文中文字符数 + 英文词数 + 代码块非空行数重新估算阅读时长。 |
 | `--width 1600` / `--quality 82` | 设置图片最大宽度和有损质量，默认值分别为 1600 和 82。小图不放大。 |
 | `--lossless` | 使用无损 WebP 编码，仍受最大宽度控制。需要完整像素时同时指定足够大的 `--width`。 |
 
@@ -351,8 +352,8 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | 学习路线 `/paths` | [paths.astro](../src/pages/paths.astro) | `TRACKS` 的 `goal`、`desc` 改文案，`ids` 改主线，`optional` 改选读。 |
 | 专题系列 `/series` | [series/index.astro](../src/pages/series/index.astro) | `SERIES` 定义专题名称与简介，由笔记 `series` 和 `seriesOrder` 自动聚合。 |
 | 专题详情 `/series/<id>` | [专题模板](../src/pages/series/%5Bid%5D.astro) | 按 `seriesOrder` 顺序展示专题文章、难度与本机已读进度。 |
-| 标签索引 `/tags` | [tags/index.astro](../src/pages/tags/index.astro) | 自动汇总全部公开笔记的 `tags` 并按篇数排序。 |
-| 标签文章 `/tags/<tag>` | [标签模板](../src/pages/tags/%5Btag%5D.astro) | 展示包含该知识点标签的全部公开文章。 |
+| 标签索引 `/tags` | [tags/index.astro](../src/pages/tags/index.astro) | 自动跨集合汇总全部公开技术笔记、开发短记与速查手册的 `tags` 并按总条目数排序。 |
+| 标签聚合 `/tags/<tag>` | [标签模板](../src/pages/tags/%5Btag%5D.astro) | 按「技术笔记 / 开发短记（TIL）/ 速查手册」分栏展示同一标签下的全部公开内容。 |
 | 我的学习 `/study` | [study.astro](../src/pages/study.astro) · [study.ts](../src/scripts/study.ts) | 集中管理近 365 天阅读足迹、继续阅读、路线完成度、文章与章节收藏、划线批注、待复习及本地 JSON 导入导出。 |
 | 阅读页 `/notes/<id>` | [文章模板](../src/pages/notes/%5Bid%5D.astro) · [PostLayout.astro](../src/layouts/PostLayout.astro) | 正文改对应 Markdown。目录、作者栏、Aa 按钮、知识关联与文末「提交纠错 / 联系作者」改布局。交互看 [reader.ts](../src/scripts/reader.ts)、[reader-study.ts](../src/scripts/reader-study.ts)，金句卡看 [share-card.ts](../src/scripts/share-card.ts)。 |
 | 速查手册 `/cheatsheets` | [cheatsheets/index.astro](../src/pages/cheatsheets/index.astro) | 汇总 `src/content/cheatsheets/*.md` 速查手册，按分类与标签组织。 |
@@ -489,7 +490,7 @@ npm run preview
 ```
 
 - `npm run lint` 由 [biome.json](../biome.json) 驱动，毫秒级检查 `src/`、`scripts/` 与 `tests/` 中的未使用变量/导入及潜在逻辑缺陷。
-- `npm run build` 会在生成搜索索引前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本、生成 OG 封面与 `800w` 响应式 WebP 配图后再核对 `dist/` 页面、图片（含 `srcset`）、站内路径、阅读器章节锚点与搜索索引。
+- `npm run build` 会在生成搜索索引前先检查笔记源文件、阅读时长合理性（按中文字数 + 英文词数 + 代码行数核对 `minutes`）、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本、生成 OG 封面与 `800w` 响应式 WebP 配图后再核对 `dist/` 页面（含跨集合 `/tags/<tag>` 与草稿独占标签隔离）、图片（含 `srcset`）、站内路径、阅读器章节锚点与搜索索引。
 - 自动检查报错统一按 `相对路径:行:列 [出错目标] 原因` 输出（在 `site.ts` 或 JSON 中还会附带字段路径，如 `TRACKS[0].ids[1]`），可直接跳到对应源文件或构建 HTML 排错，失败时返回非零退出码。
 - 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或组件。切回根路径时重新执行 `npm run build`。
 - 搜索验收可输入 `redis缓存穿透`、`java线程池` 和 `springboot`。标题、章节标题、摘要和正文依次参与排序，词频用于同级排序。另开同一站点的标签页，切换主题、收藏、已读或 Aa 后，确认另一页同步更新。进度同步只刷新记录，不会强制另一页滚动。
@@ -580,6 +581,24 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
 1. 填写 [页脚备案信息](../src/data/footer-filing.html) 并重新发布。再为裸域和 www 配置 A 记录，等待 DNS 生效。
 2. 执行 `sudo bash init-nginx-acme.sh --enable-https --email 你的邮箱`。脚本固定 acme.sh 3.1.8 并校验归档和可执行文件。已有版本校验失败时先核对来源及升级差异。配置测试或加载失败时会恢复旧文件。检查证书、域名跳转和定时续签任务。
 3. 使用 [Caddy 备选模板](./deploy/Caddyfile) 时同样需要预先准备发布账户与目录。域名就绪后切换监听服务，避免端口冲突。Nginx 限流和 fail2ban 规则仅适用于 Nginx。
+
+### 零前端脚本私密访问统计（GoAccess）
+
+站点坚持 **0 KB 前端统计脚本、0 Cookie、0 隐私弹窗**，直接在云服务器通过 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 定时解析 Nginx 的 `combined` 访问日志（`/var/log/nginx/aauroral.cn.access.log`），把统计报表与增量数据库保存在 Web 根目录之外的 `/var/lib/goaccess/aauroral/`：
+
+1. 将 [setup-goaccess.sh](./deploy/setup-goaccess.sh) 上传至服务器（与 `init-nginx-acme.sh` 同目录即可），以 `root` 执行一次初始化：
+   ```bash
+   sudo bash setup-goaccess.sh --run-now
+   ```
+2. 脚本会自动安装 `goaccess`，写入 `/etc/goaccess/aauroral.conf`（开启 `anonymize-ip true`、`ignore-crawlers true`、过滤 `403/429/444` 拦截噪音、拆分静态资产与 HTML 文章访问、启用持久化增量库兼容 `logrotate`），并注册 `/etc/cron.d/aurora-goaccess` 每日凌晨 `03:30` 原子刷新 `/var/lib/goaccess/aauroral/report.html`。
+3. **安全查看报表（严禁复制到 `/var/www`）**：
+   ```powershell
+   # 方式 A：拉回本机离线用浏览器打开
+   scp -i "$HOME\.ssh\_auroral-guide.pem" root@<ECS公网IP>:/var/lib/goaccess/aauroral/report.html .\aurora-report.html
+
+   # 方式 B：临时 SSH 端口转发（浏览器打开 http://127.0.0.1:18080/report.html，用完 Ctrl+C 即停）
+   ssh -i "$HOME\.ssh\_auroral-guide.pem" -L 18080:127.0.0.1:18080 root@<ECS公网IP> "python3 -m http.server 18080 --bind 127.0.0.1 --directory /var/lib/goaccess/aauroral"
+   ```
 
 ### 日常安全复查
 

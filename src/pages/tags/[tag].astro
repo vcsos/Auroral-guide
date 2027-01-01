@@ -1,38 +1,119 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { getNoteIndex } from '../../utils/catalog';
+import { getCheatsheetIndex, getDevlogIndex, getNoteIndex } from '../../utils/catalog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NoteRow from '../../components/NoteRow.astro';
+import { shelfById } from '../../data/site';
 import { buildTagGroups } from '../../utils/series-tags';
 import { withBase } from '../../utils/paths';
 import { ic } from '../../utils/icons';
 
 export async function getStaticPaths() {
-  const { notes } = await getNoteIndex();
-  const groups = buildTagGroups(notes);
+  const [{ notes }, { items: devlogs }, { items: cheatsheets }] = await Promise.all([
+    getNoteIndex(),
+    getDevlogIndex(),
+    getCheatsheetIndex(),
+  ]);
+  const groups = buildTagGroups(notes, devlogs, cheatsheets);
   return groups.map(group => ({
     params: { tag: group.tag },
-    props: { tag: group.tag, notes: group.notes },
+    props: {
+      tag: group.tag,
+      notes: group.notes,
+      devlogs: group.devlogs,
+      cheatsheets: group.cheatsheets,
+      total: group.total,
+    },
   }));
 }
 
 interface Props {
   tag: string;
   notes: CollectionEntry<'notes'>[];
+  devlogs: CollectionEntry<'devlogs'>[];
+  cheatsheets: CollectionEntry<'cheatsheets'>[];
+  total: number;
 }
 
-const { tag, notes } = Astro.props;
+const { tag, notes, devlogs, cheatsheets, total } = Astro.props;
+const parts = [
+  notes.length > 0 ? `技术笔记 ${notes.length} 篇` : '',
+  devlogs.length > 0 ? `开发短记 ${devlogs.length} 条` : '',
+  cheatsheets.length > 0 ? `速查手册 ${cheatsheets.length} 份` : '',
+].filter(Boolean);
+const summaryText = `共 ${total} 条相关内容（${parts.join(' · ')}）`;
 ---
 
-<BaseLayout title={`${tag} · 标签 · Aurora`} description={`包含「${tag}」标签的 ${notes.length} 篇技术笔记。`} current="library">
+<BaseLayout title={`${tag} · 标签 · Aurora`} description={`包含「${tag}」标签的${parts.join('、')}。`} current="library">
   <div class="narrow page tag-detail">
     <div class="page-head">
       <a href={withBase('/tags')} class="back"><Fragment set:html={ic('back', 17)} />全部标签</a>
       <h1>{tag}</h1>
-      <p>共 {notes.length} 篇相关笔记</p>
+      <p>{summaryText}</p>
     </div>
-    <div class="rows">
-      {notes.map(note => <NoteRow note={note} />)}
-    </div>
+
+    {notes.length > 0 && (
+      <section class="tag-section" data-tag-group="notes">
+        <div class="tag-section-head">
+          <h2>技术笔记</h2>
+          <small>{notes.length} 篇</small>
+        </div>
+        <div class="rows">
+          {notes.map(note => <NoteRow note={note} />)}
+        </div>
+      </section>
+    )}
+
+    {devlogs.length > 0 && (
+      <section class="tag-section" data-tag-group="devlogs">
+        <div class="tag-section-head">
+          <h2>开发短记（TIL）</h2>
+          <small>{devlogs.length} 条</small>
+        </div>
+        <div class="tag-cross-list">
+          {devlogs.map(entry => (
+            <a class="tag-cross-item" href={withBase(`/devlog/${entry.id}`)}>
+              <div>
+                <div class="tag-cross-meta">
+                  <time datetime={entry.data.date}>{entry.data.date.replaceAll('-', '.')}</time>
+                  <span>{entry.data.tag}</span>
+                  {entry.data.source && <small>{entry.data.source}</small>}
+                </div>
+                <strong>{entry.data.title}</strong>
+                {entry.data.issue && <p>{entry.data.issue}</p>}
+              </div>
+              <Fragment set:html={ic('right', 17)} />
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {cheatsheets.length > 0 && (
+      <section class="tag-section" data-tag-group="cheatsheets">
+        <div class="tag-section-head">
+          <h2>速查手册</h2>
+          <small>{cheatsheets.length} 份</small>
+        </div>
+        <div class="tag-cross-list">
+          {cheatsheets.map(sheet => {
+            const shelf = shelfById(sheet.data.dir)?.title || sheet.data.dir;
+            return (
+              <a class="tag-cross-item" href={withBase(`/cheatsheets/${sheet.id}`)}>
+                <div>
+                  <div class="tag-cross-meta">
+                    <span>{shelf}</span>
+                    <time datetime={sheet.data.date}>{sheet.data.date.replaceAll('-', '.')}</time>
+                  </div>
+                  <strong>{sheet.data.title}</strong>
+                  <p>{sheet.data.intro}</p>
+                </div>
+                <Fragment set:html={ic('right', 17)} />
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
   </div>
 </BaseLayout>

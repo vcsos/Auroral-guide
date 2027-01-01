@@ -15,6 +15,7 @@ const help = `用法：npm run import:obsidian -- "E:\\Aurora-writing\\notes\\gi
   --related <笔记id>   逗号分隔关联笔记 ID（用于 devlog / cheatsheet / opensource）
   --dry-run            只预览，不写文件
   --update             更新同一篇已导入的副本
+  --recalc-minutes     忽略原文手填的 minutes，按中文字数 + 代码行数重新估算
   --draft | --publish  作为草稿或直接发布（无状态时默认草稿）
   --width <像素>       默认最大宽度 1600
   --quality <1-100>    默认 WebP 质量 82
@@ -28,7 +29,7 @@ try {
     options: {
       type: string, vault: string, id: string, dir: string, width: string, quality: string,
       tags: string, series: string, 'series-order': string, difficulty: string, tag: string, related: string, source: string, version: string,
-      'dry-run': flag, draft: flag, publish: flag, update: flag, lossless: flag, help: flag,
+      'dry-run': flag, draft: flag, publish: flag, update: flag, 'recalc-minutes': flag, lossless: flag, help: flag,
     },
   });
   if (values.help) {
@@ -44,6 +45,7 @@ try {
     const result = await importNote(positionals[0], {
       ...values,
       seriesOrder: values['series-order'] !== undefined ? Number(values['series-order']) : undefined,
+      recalcMinutes: values['recalc-minutes'],
       dryRun, width, quality,
       draft: values.draft ? true : values.publish ? false : undefined,
     });
@@ -54,6 +56,11 @@ try {
         item.output ? `(${item.bytes} → ${item.output} bytes)` : '');
     }
     console.log('内容：' + (result.modified ? '更新' : result.changed ? '新增' : '无变化'), '新增图片：' + result.images);
+    if (result.readingStats) {
+      console.log(
+        `阅读估算：${result.data.minutes} 分钟（正文 ${result.readingStats.wordCount} 词/字，代码 ${result.readingStats.codeLines} 行，自动估算 ${result.readingStats.minutes} 分钟）`,
+      );
+    }
     if (dryRun && result.modified) console.log('确认更新已有副本时使用 --update');
     if (result.type === 'note' && result.data.draft) console.log('发布命令：npm run notes -- publish ' + result.id);
   }

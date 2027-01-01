@@ -51,7 +51,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   for (const s of SHELVES) entries.push({ path: `/notes/category/${s.id}` });
   for (const group of buildSeriesGroups(notes, SERIES)) entries.push({ path: `/series/${group.meta.id}` });
-  for (const tg of buildTagGroups(notes)) entries.push({ path: `/tags/${encodeURIComponent(tg.tag)}` });
+  for (const tg of buildTagGroups(notes, devlogs, cheatsheets)) entries.push({ path: `/tags/${encodeURIComponent(tg.tag)}` });
   for (const n of notes) entries.push({ path: `/notes/${n.id}`, lastmod: n.data.updated || n.data.date });
   for (const d of devlogs) entries.push({ path: `/devlog/${d.id}`, lastmod: d.data.date });
   for (const c of cheatsheets) entries.push({ path: `/cheatsheets/${c.id}`, lastmod: c.data.updated || c.data.date });

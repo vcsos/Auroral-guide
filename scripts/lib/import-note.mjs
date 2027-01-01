@@ -19,6 +19,7 @@ import {
   projectSchema,
 } from '../../src/utils/content-schemas.ts';
 import { noteId, noteSchema } from '../../src/utils/note-index.ts';
+import { estimateReadingStats } from '../../src/utils/reading-time.ts';
 import {
   CHANGELOG_DIR,
   CHEATSHEETS_DIR,
@@ -227,15 +228,18 @@ export async function importNote(input, options = {}, root = process.cwd()) {
   const related = splitList(options.related) ?? splitList(fm.related) ?? [];
 
   let data;
+  let readingStats;
   if (type === 'note') {
+    readingStats = estimateReadingStats(converted);
     const series = options.series ?? fm.series;
     const seriesOrder = options.seriesOrder !== undefined ? Number(options.seriesOrder) : fm.seriesOrder;
+    const minutes = options.recalcMinutes ? readingStats.minutes : (fm.minutes ?? readingStats.minutes);
     data = noteSchema.parse({
       ...fm,
       title, rawTitle: fm.rawTitle || title, shortTitle: fm.shortTitle || title,
       dir: options.dir ?? fm.dir ?? 'tools',
       date: defaultDate,
-      minutes: fm.minutes ?? Math.max(1, Math.ceil(body.replace(/\s/g, '').length / 400)),
+      minutes,
       intro: fm.intro || summary,
       tags,
       ...(series ? { series } : {}),
@@ -345,5 +349,5 @@ export async function importNote(input, options = {}, root = process.cwd()) {
     file, original, text: modified || !previous ? text : original, images: plan.images, dryRun: options.dryRun,
     schema: type === 'note' ? undefined : kind.schema,
   }, root);
-  return { type, file, id, data, changed, modified, images: plan.images.size, report: plan.report, text };
+  return { type, file, id, data, changed, modified, images: plan.images.size, report: plan.report, text, readingStats };
 }

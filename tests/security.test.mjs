@@ -97,4 +97,13 @@ test('publisher requires verified hosts, audited packages and atomic rollback', 
   const remote = read('docs/deploy/publish-release.sh');
   assert.match(remote, /flock -w/);
   assert.match(remote, /point_to "\$old" current/);
+  const goaccessRaw = fs.readFileSync('docs/deploy/setup-goaccess.sh', 'utf8');
+  assert.equal(goaccessRaw.includes('\r\n'), false, 'setup-goaccess.sh must use LF line endings');
+  assert.doesNotMatch(goaccessRaw, /curl.*\|\s*sh/);
+  assert.match(goaccessRaw, /\/var\/www\|\/var\/www\/\*/, 'GoAccess setup must refuse /var/www report directory');
+  assert.match(goaccessRaw, /anonymize-ip true/);
+  assert.match(goaccessRaw, /log-format COMBINED/);
+  assert.match(goaccessRaw, /flock -w/);
+  assert.match(goaccessRaw, /mv -fT/);
+  assert.match(read('docs/deploy/nginx-aauroral.conf'), /access_log \/var\/log\/nginx\/aauroral\.cn\.access\.log combined;/);
 });

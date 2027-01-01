@@ -358,6 +358,22 @@
 .tag-chip{display:inline-flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);min-height:var(--dense-hit);border:var(--border);border-radius:var(--radius-control);background:var(--paper);color:var(--ink);font-size:var(--fs-ui)}
 .tag-chip small{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}
 .tag-chip:hover{border-color:var(--blue);background:var(--pale);color:var(--blue)}
+.tag-section+.tag-section{margin-top:var(--s10)}
+.tag-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
+.tag-section-head h2{font-size:var(--fs-h3);color:var(--ink)}
+.tag-section-head small{font-size:var(--fs-small);color:var(--muted);font-variant-numeric:tabular-nums}
+.tag-cross-list{display:grid;border-top:var(--border)}
+.tag-cross-item{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s4);
+  padding-block:var(--s4);border-bottom:var(--border);color:var(--ink)
+}
+.tag-cross-item>div{min-width:0;flex:1}
+.tag-cross-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3);font-size:var(--fs-small);color:var(--muted);margin-bottom:var(--s1)}
+.tag-cross-meta span{color:var(--blue);background:var(--pale);padding:1px var(--s2);border-radius:var(--radius-code);font-weight:var(--medium)}
+.tag-cross-item strong{display:block;font-size:var(--fs-row);font-weight:var(--semibold);line-height:var(--lh-row)}
+.tag-cross-item p{margin-top:var(--s1);font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--muted)}
+.tag-cross-item svg{flex:none;color:var(--muted)}
+.tag-cross-item:hover strong,.tag-cross-item:hover svg{color:var(--blue)}
 /* 个人学习中心与阅读足迹 */
 .study-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4);padding-block:var(--s5);border-block:var(--border)}
 .study-kpi small{display:block;font-size:var(--fs-meta);color:var(--muted)}

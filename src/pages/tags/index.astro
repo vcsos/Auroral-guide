@@ -1,23 +1,29 @@
 ---
-import { getNoteIndex } from '../../utils/catalog';
+import { getCheatsheetIndex, getDevlogIndex, getNoteIndex } from '../../utils/catalog';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NotebookHead from '../../components/NotebookHead.astro';
 import { buildTagGroups } from '../../utils/series-tags';
 import { withBase } from '../../utils/paths';
 
-const { notes } = await getNoteIndex();
-const groups = buildTagGroups(notes);
+const [{ notes }, { items: devlogs }, { items: cheatsheets }] = await Promise.all([
+  getNoteIndex(),
+  getDevlogIndex(),
+  getCheatsheetIndex(),
+]);
+const groups = buildTagGroups(notes, devlogs, cheatsheets);
 ---
 
-<BaseLayout title="标签索引 · 技术笔记 · Aurora" description="按知识点标签浏览全部技术笔记。" current="library">
+<BaseLayout title="标签索引 · 技术笔记 · Aurora" description="按知识点标签交叉浏览技术笔记、开发短记与速查手册。" current="library">
   <div class="narrow page tags-index">
     <NotebookHead current="tags" />
-    <p class="section-intro">共 {groups.length} 个知识点标签，覆盖 {notes.length} 篇公开笔记。</p>
+    <p class="section-intro">
+      共 {groups.length} 个知识点标签，聚合 {notes.length} 篇技术笔记、{devlogs.length} 条开发短记与 {cheatsheets.length} 份速查手册。
+    </p>
     <div class="tag-cloud">
       {groups.map(group => (
         <a class="tag-chip" href={withBase(group.href)}>
           <span>{group.tag}</span>
-          <small>{group.notes.length}</small>
+          <small>{group.total}</small>
         </a>
       ))}
     </div>

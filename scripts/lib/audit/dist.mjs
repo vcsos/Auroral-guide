@@ -135,8 +135,27 @@ function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, ext
     for (const group of buildSeriesGroups(noteIndex.notes, site.SERIES)) {
       requiredPages.push(`series/${group.meta.id}/index.html`);
     }
-    for (const tg of buildTagGroups(noteIndex.notes)) {
+    const publishedDevlogs = extraCollections?.devlogs?.present ? extraCollections.devlogs.published : [];
+    const publishedCheatsheets = extraCollections?.cheatsheets?.present ? extraCollections.cheatsheets.published : [];
+    const publishedTagGroups = buildTagGroups(noteIndex.notes, publishedDevlogs, publishedCheatsheets);
+    const publishedTags = new Set(publishedTagGroups.map(tg => tg.tag));
+    for (const tg of publishedTagGroups) {
       requiredPages.push(`tags/${tg.tag}/index.html`);
+    }
+    const draftTaggedItems = [
+      ...noteIndex.drafts,
+      ...(extraCollections?.devlogs?.present ? extraCollections.devlogs.drafts : []),
+      ...(extraCollections?.cheatsheets?.present ? extraCollections.cheatsheets.drafts : []),
+    ];
+    for (const item of draftTaggedItems) {
+      for (const rawTag of item.data?.tags || []) {
+        const tag = String(rawTag).trim();
+        if (!tag || publishedTags.has(tag)) continue;
+        const leaked = `tags/${tag}/index.html`;
+        if (distInv.exact.has(leaked)) {
+          issues.push(createIssue(`${outRel}/${leaked}:1:1`, tag, `草稿独占标签 ${tag} 被意外输出到了构建目录`));
+        }
+      }
     }
   }
   for (const s of site.SHELVES || []) requiredPages.push(`notes/category/${s.id}/index.html`);

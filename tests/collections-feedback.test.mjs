@@ -36,6 +36,9 @@ import {
   responsiveVariantName,
   responsiveVariantUrl,
 } from '../src/utils/responsive-images.ts';
+import { checkReadingMinutes, estimateReadingMinutes, estimateReadingStats } from '../src/utils/reading-time.ts';
+import { buildTagGroups } from '../src/utils/series-tags.ts';
+import { auditSource } from '../scripts/lib/audit/source.mjs';
 
 async function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-p4-'));
@@ -511,5 +514,106 @@ test('P1 enhancements: speculation rules, responsive srcset, extended JSON-LD, f
     assert.match(sseHtml, /loading="eager"[^>]*fetchpriority="high"/, 'first article image must set eager + fetchpriority=high');
     assert.match(sseHtml, /loading="lazy"/, 'subsequent article images must stay loading=lazy');
     assert.match(sseHtml, /srcset="\/assets\/articles\/responsive\/[0-9a-f]{16}-800w\.webp 800w,/, 'wide article images must emit 800w srcset');
+  }
+});
+
+test('cross-collection tag aggregation, reading-time estimation and source validation work end-to-end', async () => {
+  const { notes } = readNoteIndex(process.cwd());
+  const devlogs = readDevlogIndex(process.cwd());
+  const cheatsheets = readCheatsheetIndex(process.cwd());
+
+  const groups = buildTagGroups(notes, devlogs.items, cheatsheets.items);
+  const redisGroup = groups.find(g => g.tag === 'Redis');
+  assert.ok(redisGroup, 'Redis tag group must exist');
+  assert.ok(redisGroup.notes.length >= 1, 'Redis tag must aggregate notes');
+  assert.ok(redisGroup.devlogs.length >= 1, 'Redis tag must aggregate devlogs');
+  assert.ok(redisGroup.cheatsheets.length >= 1, 'Redis tag must aggregate cheatsheets');
+  assert.equal(
+    redisGroup.total,
+    redisGroup.notes.length + redisGroup.devlogs.length + redisGroup.cheatsheets.length,
+  );
+
+  const cssGroup = groups.find(g => g.tag === 'CSS');
+  assert.ok(cssGroup && cssGroup.devlogs.length >= 1 && cssGroup.notes.length === 0, 'devlog-only tag CSS must be aggregated');
+
+  // Reading time estimation: Chinese chars + English words + fenced code lines
+  const sampleMd = [
+    '## 示例章节',
+    '',
+    '这是一段用于测试中文字数统计的技术说明。'.repeat(20),
+    '',
+    '```java',
+    ...Array.from({ length: 60 }, (_, i) => `int value${i} = ${i};`),
+    '```',
+  ].join('\n');
+  const stats = estimateReadingStats(sampleMd);
+  assert.ok(stats.cjkChars >= 360, 'should count Chinese characters accurately');
+  assert.equal(stats.codeLines, 60, 'should count non-empty fenced code block lines');
+  assert.equal(stats.minutes, estimateReadingMinutes(sampleMd));
+  assert.ok(stats.minutes >= 3, 'prose + 60 code lines should estimate >= 3 minutes');
+  assert.equal(checkReadingMinutes(stats.minutes, stats).ok, true);
+  assert.equal(checkReadingMinutes(99, stats).ok, false);
+
+  await withTempDir(async root => {
+    const vaultDir = path.join(root, 'vault');
+    fs.mkdirSync(vaultDir, { recursive: true });
+    fs.mkdirSync(path.join(root, 'src/content/notes'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'public'), { recursive: true });
+
+    const mdFile = path.join(vaultDir, 'auto-minutes.md');
+    fs.writeFileSync(mdFile, `# 自动估算阅读时长\n\n${sampleMd}\n`, 'utf8');
+    const imported = await importNote(mdFile, { vault: vaultDir, dir: 'java', draft: false }, root);
+    assert.equal(imported.data.minutes, stats.minutes, 'importNote should auto-estimate minutes when omitted');
+    assert.equal(imported.readingStats?.codeLines, 60);
+
+    // Explicit minutes overridden only when recalcMinutes is true
+    const explicitFile = path.join(vaultDir, 'explicit-minutes.md');
+    fs.writeFileSync(explicitFile, `---\ntitle: 手动时长\nminutes: 99\n---\n\n${sampleMd}\n`, 'utf8');
+    const kept = await importNote(explicitFile, { vault: vaultDir, dir: 'java', draft: true }, root);
+    assert.equal(kept.data.minutes, 99);
+    const recalced = await importNote(
+      explicitFile,
+      { vault: vaultDir, dir: 'java', draft: true, update: true, recalcMinutes: true },
+      root,
+    );
+    assert.equal(recalced.data.minutes, stats.minutes);
+
+    // Source audit catches grossly mismatched minutes on published note
+    const badNote = path.join(root, 'src/content/notes/bad-minutes.md');
+    fs.writeFileSync(
+      badNote,
+      [
+        '---',
+        'title: 极短文章',
+        'rawTitle: 极短文章',
+        'shortTitle: 极短文章',
+        'dir: tools',
+        'date: 2027-01-01',
+        'minutes: 60',
+        'intro: 测试过大的阅读时长会被源审计拦截。',
+        'draft: false',
+        '---',
+        '',
+        '## 正文',
+        '',
+        '只有一句话。',
+      ].join('\n'),
+      'utf8',
+    );
+    const sourceAudit = await auditSource(root);
+    assert.ok(
+      sourceAudit.issues.some(i => i.location.includes('bad-minutes.md') && i.reason.includes('预计阅读时长')),
+      'auditSource should flag grossly mismatched reading minutes',
+    );
+  });
+
+  if (fs.existsSync(path.resolve('dist/tags/Redis/index.html'))) {
+    const redisTagHtml = fs.readFileSync(path.resolve('dist/tags/Redis/index.html'), 'utf8');
+    assert.match(redisTagHtml, /data-tag-group="notes"/);
+    assert.match(redisTagHtml, /data-tag-group="devlogs"/);
+    assert.match(redisTagHtml, /data-tag-group="cheatsheets"/);
+    assert.ok(fs.existsSync(path.resolve('dist/tags/CSS/index.html')), 'devlog-only tag page CSS must be built');
+    const sitemapXml = fs.readFileSync(path.resolve('dist/sitemap.xml'), 'utf8');
+    assert.match(sitemapXml, /<loc>https:\/\/aauroral\.cn\/tags\/CSS\/<\/loc>/);
   }
 });

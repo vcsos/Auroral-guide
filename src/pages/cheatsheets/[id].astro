@@ -6,6 +6,7 @@ import { getCheatsheetIndex, previewDrafts } from '../../utils/catalog';
 import { shelfById } from '../../data/site';
 import { ic } from '../../utils/icons';
 import { withBase } from '../../utils/paths';
+import { tagHref } from '../../utils/series-tags';
 
 export async function getStaticPaths() {
   const { items, drafts } = await getCheatsheetIndex();
@@ -70,6 +71,17 @@ const sheetJsonLd = [
     </div>
     <h1>{sheet.data.title}</h1>
     <p class="section-intro">{sheet.data.intro}</p>
+    {sheet.data.tags.length > 0 && (
+      <div class="tag-pills">
+        {sheet.data.tags.map(t =>
+          sheet.data.draft ? (
+            <span class="tag-pill">{t}</span>
+          ) : (
+            <a class="tag-pill" href={withBase(tagHref(t))}>{t}</a>
+          ),
+        )}
+      </div>
+    )}
     <article class="case-story cheatsheet-body">
       <Content />
     </article>
