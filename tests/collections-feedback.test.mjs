@@ -27,10 +27,15 @@ import {
   normalizeRepoSlug,
 } from '../src/utils/feedback.ts';
 import * as liveSite from '../src/data/site.ts';
-import { GLOSSARY_TERMS } from '../src/data/glossary.ts';
-import { CHANGELOG_ENTRIES } from '../src/data/changelog.ts';
 import { simulateRagChunks } from '../src/utils/labs-sim.ts';
 import { safeJsonHtml } from '../src/utils/paths.ts';
+import {
+  RESPONSIVE_WIDTH,
+  extractMarkdownArticleImages,
+  isResponsiveRasterPath,
+  responsiveVariantName,
+  responsiveVariantUrl,
+} from '../src/utils/responsive-images.ts';
 
 async function withTempDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-p4-'));
@@ -211,18 +216,20 @@ test('article feedback helpers build draft, GitHub Issue URL and private-repo fa
 });
 
 test('glossary, changelog and RAG chunk simulator stay valid and indexed', () => {
+  const glossary = readGlossaryIndex(process.cwd()).items;
+  const changelog = readChangelogIndex(process.cwd()).items;
   const ids = new Set();
-  for (const term of GLOSSARY_TERMS) {
+  for (const term of glossary) {
     assert.ok(term.id && !ids.has(term.id), `duplicate or empty glossary id: ${term.id}`);
     ids.add(term.id);
-    assert.ok(term.term.length > 0 && term.summary.length > 0 && term.intuition.length > 0);
+    assert.ok(term.data.term.length > 0 && term.data.summary.length > 0 && term.data.intuition.length > 0);
   }
-  assert.ok(GLOSSARY_TERMS.length >= 15);
+  assert.ok(glossary.length >= 15);
 
-  assert.ok(CHANGELOG_ENTRIES.length >= 4);
-  for (const entry of CHANGELOG_ENTRIES) {
-    assert.match(entry.date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(entry.highlights.length > 0);
+  assert.ok(changelog.length >= 5);
+  for (const entry of changelog) {
+    assert.match(entry.data.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(entry.data.highlights.length > 0);
   }
 
   const chunks = simulateRagChunks('0123456789abcdefghij0123456789abcdefghij', 16, 4);
@@ -233,7 +240,7 @@ test('glossary, changelog and RAG chunk simulator stay valid and indexed', () =>
 
   const noteIndex = readNoteIndex(process.cwd());
   const payload = searchPayload(noteIndex, liveSite, process.cwd());
-  assert.equal(payload.glossary.length, GLOSSARY_TERMS.length);
+  assert.equal(payload.glossary.length, glossary.length);
 });
 
 test('reader layout preserves wide reading column, CSS cascade order and distinct Aa width steps', () => {
@@ -456,5 +463,53 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
     const rssXml = fs.readFileSync(distRss, 'utf8');
     assert.match(rssXml, /<rss version="2\.0"/);
     assert.match(rssXml, /https:\/\/aauroral\.cn\/rss\.xml/);
+  }
+});
+
+test('P1 enhancements: speculation rules, responsive srcset, extended JSON-LD, footer RSS, slim site.ts and Biome', () => {
+  const baseLayout = fs.readFileSync(path.resolve('src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(baseLayout, /type="speculationrules"/, 'BaseLayout must embed native speculation rules');
+
+  const footer = fs.readFileSync(path.resolve('src/components/Footer.astro'), 'utf8');
+  assert.match(footer, /href=\{withBase\('\/rss\.xml'\)\}>RSS<\/a>/, 'Footer must include visible RSS link');
+
+  const homePage = fs.readFileSync(path.resolve('src/pages/index.astro'), 'utf8');
+  assert.match(homePage, /'@type': 'WebSite'/, 'Homepage must emit WebSite JSON-LD');
+  assert.match(homePage, /'@type': 'Person'/, 'Homepage must emit Person JSON-LD');
+
+  const devlogDetail = fs.readFileSync(path.resolve('src/pages/devlog/[id].astro'), 'utf8');
+  assert.match(devlogDetail, /'@type': 'TechArticle'/, 'Devlog detail page must emit TechArticle JSON-LD');
+  const cheatsheetDetail = fs.readFileSync(path.resolve('src/pages/cheatsheets/[id].astro'), 'utf8');
+  assert.match(cheatsheetDetail, /'@type': 'TechArticle'/, 'Cheatsheet detail page must emit TechArticle JSON-LD');
+
+  assert.equal(isResponsiveRasterPath('/assets/articles/AI_Agent/SSE/assets/SSE概念.webp'), true);
+  assert.equal(isResponsiveRasterPath('/assets/mark.svg'), false);
+  assert.equal(isResponsiveRasterPath('/assets/articles/responsive/abc-800w.webp'), false);
+  assert.match(responsiveVariantName('/assets/articles/demo.webp'), new RegExp(`^[0-9a-f]{16}-${RESPONSIVE_WIDTH}w\\.webp$`));
+  assert.ok(responsiveVariantUrl('/assets/articles/demo.webp').startsWith('/assets/articles/responsive/'));
+  assert.deepEqual(
+    extractMarkdownArticleImages('![a](/assets/articles/a.webp)\n\n![b](/assets/mark.svg)'),
+    ['/assets/articles/a.webp'],
+  );
+
+  // Legacy migrated static data arrays are removed from src/data/site.ts and src/data/
+  assert.equal('PROJECTS' in liveSite, false, 'legacy PROJECTS array must be removed from src/data/site.ts');
+  assert.equal('DEVLOGS' in liveSite, false, 'legacy DEVLOGS array must be removed from src/data/site.ts');
+  assert.equal('PICKS_DATA' in liveSite, false, 'legacy PICKS_DATA array must be removed from src/data/site.ts');
+  assert.equal('GOALS_DATA' in liveSite, false, 'legacy GOALS_DATA object must be removed from src/data/site.ts');
+  assert.equal(fs.existsSync(path.resolve('src/data/glossary.ts')), false, 'legacy src/data/glossary.ts must be removed');
+  assert.equal(fs.existsSync(path.resolve('src/data/changelog.ts')), false, 'legacy src/data/changelog.ts must be removed');
+  assert.ok(fs.existsSync(path.resolve('biome.json')), 'biome.json must exist');
+
+  if (fs.existsSync(path.resolve('dist/index.html'))) {
+    const indexHtml = fs.readFileSync(path.resolve('dist/index.html'), 'utf8');
+    assert.match(indexHtml, /<script type="speculationrules">/, 'dist/index.html must include speculation rules');
+    assert.match(indexHtml, /"@type":"WebSite"/, 'dist/index.html must include WebSite JSON-LD');
+    assert.match(indexHtml, /href="\/rss\.xml">RSS<\/a>/, 'dist/index.html must include footer RSS link');
+
+    const sseHtml = fs.readFileSync(path.resolve('dist/notes/sse-websocket/index.html'), 'utf8');
+    assert.match(sseHtml, /loading="eager"[^>]*fetchpriority="high"/, 'first article image must set eager + fetchpriority=high');
+    assert.match(sseHtml, /loading="lazy"/, 'subsequent article images must stay loading=lazy');
+    assert.match(sseHtml, /srcset="\/assets\/articles\/responsive\/[0-9a-f]{16}-800w\.webp 800w,/, 'wide article images must emit 800w srcset');
   }
 });

@@ -23,8 +23,44 @@ interface Props {
 const { sheet } = Astro.props;
 const { Content } = await render(sheet);
 const shelfTitle = shelfById(sheet.data.dir)?.title || sheet.data.dir;
+const siteBase = Astro.site ?? new URL('https://aauroral.cn');
+const pageUrl = new URL(withBase(`/cheatsheets/${sheet.id}/`), siteBase).href;
+const ogImageUrl = new URL(withBase('/og/default.png'), siteBase).href;
+const modified = sheet.data.updated || sheet.data.date;
+const sheetJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: sheet.data.title,
+    description: sheet.data.intro,
+    image: ogImageUrl,
+    datePublished: sheet.data.date,
+    dateModified: modified,
+    author: { '@type': 'Person', name: 'Aurora', url: new URL(withBase('/about/'), siteBase).href },
+    mainEntityOfPage: pageUrl,
+    keywords: sheet.data.tags.join(', '),
+    inLanguage: 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: new URL(withBase('/'), siteBase).href },
+      { '@type': 'ListItem', position: 2, name: '速查手册', item: new URL(withBase('/cheatsheets/'), siteBase).href },
+      { '@type': 'ListItem', position: 3, name: sheet.data.title, item: pageUrl },
+    ],
+  },
+];
 ---
-<BaseLayout title={`${sheet.data.title} · 速查手册 · Aurora`} description={sheet.data.intro} current="library">
+<BaseLayout
+  title={`${sheet.data.title} · 速查手册 · Aurora`}
+  description={sheet.data.intro}
+  current="library"
+  ogType="article"
+  publishedTime={sheet.data.date}
+  modifiedTime={modified}
+  jsonLd={sheetJsonLd}
+>
   <div class="narrow page case-page cheatsheet-detail">
     <a class="back" href={withBase('/cheatsheets')}><Fragment set:html={ic('back', 17)} />速查手册</a>
     <div class="log-meta til-meta">

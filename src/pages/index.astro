@@ -5,7 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchBar from '../components/SearchBar.astro';
 import NoteRow from '../components/NoteRow.astro';
 import ProjectList from '../components/ProjectList.astro';
-import { SHELVES } from '../data/site';
+import { PROFILE, SHELVES } from '../data/site';
 import { safeJsonHtml, withBase } from '../utils/paths';
 import { ic, objectArt } from '../utils/icons';
 
@@ -25,9 +25,30 @@ const notesMeta = allNotes.map(n => {
 const defaultReviewNotes = ['java-concurrency', 'redis-core']
   .map(id => allNotes.find(n => n.id === id))
   .filter((n): n is (typeof allNotes)[number] => Boolean(n));
+
+const siteBase = Astro.site ?? new URL('https://aauroral.cn');
+const homeUrl = new URL(withBase('/'), siteBase).href;
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Aurora · 生存与认知',
+    url: homeUrl,
+    description: '我是 Aurora，写 Java 后端，也在做 AI 面试助手「知链睿答」。',
+    inLanguage: 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: 'Aurora',
+    url: new URL(withBase('/about/'), siteBase).href,
+    sameAs: [PROFILE.github],
+    jobTitle: 'Java & AI 后端工程师',
+  },
+];
 ---
 
-<BaseLayout title="Aurora · 生存与认知" current="home">
+<BaseLayout title="Aurora · 生存与认知" current="home" jsonLd={homeJsonLd}>
   <section class="horizon" id="hero">
     <div class="nebula"><canvas aria-hidden="true"></canvas></div>
     <div class="wrap hero-copy">

@@ -36,6 +36,8 @@ const publishedIds = new Set(allNotesOrder.map(item => item.id));
 // Markdown is cached independently of the build's deployment base.
 const articleHtml = (await Astro.slots.render('default'))
   .replace(/(<img\b[^>]*?\ssrc=")(\/assets\/[^"]+)"/g, (_, prefix, src) => prefix + withBase(src) + '"')
+  .replace(/(<img\b[^>]*?\ssrcset=")([^"]+)"/g, (_, prefix, srcset) =>
+    prefix + srcset.replace(/(^|,\s*)(\/assets\/[^\s,]+)/g, (_m: string, sep: string, url: string) => sep + withBase(url)) + '"')
   .replace(/(<a\b[^>]*?)\shref="(\/(?!\/)[^"]*)"/g, (_, prefix, href) => {
     const id = /^\/notes\/([^/#?]+)/.exec(href)?.[1];
     if (id && id !== 'category' && !publishedIds.has(id)) return prefix;

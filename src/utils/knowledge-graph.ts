@@ -1,11 +1,7 @@
 import { createHash } from 'node:crypto';
 import { visit } from 'unist-util-visit';
 import {
-  DEVLOGS,
-  PICKS_DATA,
-  PROJECTS,
   SERIES,
-  SOURCE_NOTES,
   TRACKS,
   type DevlogItem,
   type PickItem,
@@ -99,15 +95,15 @@ export interface NoteKnowledge<T extends PublishableNote = PublishableNote> {
 
 const DEFAULT_SITE: KnowledgeSiteData = {
   TRACKS,
-  PROJECTS,
-  SOURCE_NOTES,
-  DEVLOGS,
-  PICKS_DATA,
+  PROJECTS: [],
+  SOURCE_NOTES: [],
+  DEVLOGS: [],
+  PICKS_DATA: [],
   SERIES,
 };
 
 /** Generate stable, unique anchor IDs for devlog entries independent of array index. */
-export function devlogAnchors(items: Array<{ date: string; title: string }> = DEVLOGS): string[] {
+export function devlogAnchors(items: Array<{ date: string; title: string }> = []): string[] {
   const seen = new Set<string>();
   return items.map(item => {
     const hash = createHash('sha256')

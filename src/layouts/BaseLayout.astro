@@ -34,6 +34,28 @@ const siteBase = Astro.site ?? new URL('https://aauroral.cn');
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).href;
 const rssUrl = withBase('/rss.xml');
 const jsonLdText = jsonLd ? safeJsonHtml(jsonLd) : '';
+const basePrefix = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const rulePath = (p: string) => `${basePrefix}${p}`;
+const speculationRulesText = safeJsonHtml({
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: rulePath('/*') },
+          { not: { href_matches: rulePath('/rss.xml') } },
+          { not: { href_matches: rulePath('/sitemap.xml') } },
+          { not: { href_matches: rulePath('/robots.txt') } },
+          { not: { href_matches: rulePath('/search-index.json') } },
+          { not: { href_matches: rulePath('/assets/*') } },
+          { not: { href_matches: rulePath('/_astro/*') } },
+          { not: { href_matches: rulePath('/og/*') } },
+          { not: { selector_matches: '[download], [target="_blank"], [data-no-prerender]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+});
 ---
 
 <!doctype html>
@@ -78,6 +100,7 @@ const jsonLdText = jsonLd ? safeJsonHtml(jsonLd) : '';
     <link rel="icon" href={withBase('/assets/mark.svg')} />
     <title>{title}</title>
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
+    <script type="speculationrules" set:html={speculationRulesText} />
     <slot name="head" />
   </head>
   <body data-base={import.meta.env.BASE_URL}>

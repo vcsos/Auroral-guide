@@ -1,26 +1,40 @@
 import path from 'node:path';
 import { chapterDetails, headingMarker } from '../utils/chapters.ts';
 import sharp from 'sharp';
+import {
+  RESPONSIVE_MIN_WIDTH,
+  RESPONSIVE_SIZES,
+  RESPONSIVE_WIDTH,
+  isResponsiveRasterPath,
+  resolveLocalImageFile,
+  responsiveVariantUrl,
+} from '../utils/responsive-images.ts';
 import { markCallout, plate, snippet, textOf } from './reader-blocks.mjs';
 
-async function prepareImage(node) {
+async function prepareImage(node, isFirst) {
   const props = node.properties;
   const src = String(props.src);
   props.className = ['illustration'];
-  props.loading = 'lazy';
+  props.loading = isFirst ? 'eager' : 'lazy';
   props.decoding = 'async';
+  if (isFirst) props.fetchpriority = 'high';
   let url = src.split(/[?#]/)[0];
   try { url = decodeURIComponent(url); } catch { return; }
   props['data-title'] = String(props.title || path.basename(url, path.extname(url)));
   delete props.title;
-  if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\') || url.split('/').includes('..')) return;
-  const file = /^\/assets\/articles\/obsidian\/[0-9a-f]{64}\.webp$/.test(url)
-    ? path.resolve('src/note-images', path.basename(url))
-    : path.resolve('public', '.' + url);
+  const file = resolveLocalImageFile(url);
+  if (!file) return;
   try {
     const meta = await sharp(file).metadata();
     const { width, height } = meta.autoOrient || meta;
-    if (width && height) Object.assign(props, { width, height });
+    if (width && height) {
+      Object.assign(props, { width, height });
+      if (width > RESPONSIVE_MIN_WIDTH && isResponsiveRasterPath(url)) {
+        const origHref = src.split(/[?#]/)[0].replace(/\s/g, '%20').replace(/,/g, '%2C');
+        props.srcSet = `${responsiveVariantUrl(url)} ${RESPONSIVE_WIDTH}w, ${origHref} ${width}w`;
+        props.sizes = RESPONSIVE_SIZES;
+      }
+    }
   } catch {
     // Keep the URL intact for the publication audit and the reader's retry control.
   }
@@ -164,7 +178,7 @@ export function rehypeAuroraArticle() {
         }
       }
       if (node.tagName === 'img' && node.properties?.src) {
-        await prepareImage(node);
+        await prepareImage(node, state.images === 0);
         state.images++;
       }
     }

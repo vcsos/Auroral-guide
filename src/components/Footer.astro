@@ -20,6 +20,7 @@ const filingHtml = footerFilingRaw.replace(/<!--[\s\S]*?-->/g, '').trim();
       <a href={withBase('/study')}>我的学习</a>
       <a href={withBase('/now')}>目前工作</a>
       <a href={withBase('/goals')}>年度目标</a>
+      <a href={withBase('/rss.xml')}>RSS</a>
       <button data-do="top">回到顶部<Fragment set:html={ic('up', 16)} /></button>
     </div>
   </div>

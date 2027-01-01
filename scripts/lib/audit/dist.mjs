@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { parse as parseHtml } from 'parse5';
 import { parse as parseCss, walk as walkCss } from 'css-tree';
 import { imageFiles, imagePrefix } from '../../../src/utils/note-images.ts';
+import { extractMarkdownArticleImages, responsiveVariantName } from '../../../src/utils/responsive-images.ts';
 import { buildKnowledgeGraph, devlogAnchors, hasKnowledge } from '../../../src/utils/knowledge-graph.ts';
 import { buildSeriesGroups, buildTagGroups } from '../../../src/utils/series-tags.ts';
 import { imageKey } from '../../../src/utils/read-image.ts';
@@ -237,11 +238,23 @@ function verifyExpectedOutputFiles({ root, outRel, distInv, noteIndex, site, ext
     }
   }
 
+  const publishedResponsive = new Set();
+  for (const note of noteIndex.notes) {
+    for (const decodedUrl of extractMarkdownArticleImages(note.body || '')) {
+      publishedResponsive.add(responsiveVariantName(decodedUrl));
+    }
+  }
+
   for (const file of distInv.list) {
     if (file.startsWith('assets/articles/obsidian/')) {
       const name = file.slice('assets/articles/obsidian/'.length);
       if (!publishedManaged.has(name)) {
         issues.push(createIssue(`${outRel}/${file}:1:1`, file, '构建目录包含未被任何公开文章引用的托管图片（草稿图片泄漏或过期产物）'));
+      }
+    } else if (file.startsWith('assets/articles/responsive/')) {
+      const name = file.slice('assets/articles/responsive/'.length);
+      if (!publishedResponsive.has(name)) {
+        issues.push(createIssue(`${outRel}/${file}:1:1`, file, '构建目录包含未被任何公开文章引用的响应式图片变体（草稿泄漏或过期产物）'));
       }
     }
   }

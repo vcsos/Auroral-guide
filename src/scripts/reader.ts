@@ -152,7 +152,8 @@ function prepareChapters(): void {
       retry.onclick = () => {
         retry.remove();
         button.hidden = false;
-        img.src = img.src;
+        const currentSrc = img.getAttribute('src');
+        if (currentSrc) img.setAttribute('src', currentSrc);
       };
       button.hidden = true;
       button.after(retry);

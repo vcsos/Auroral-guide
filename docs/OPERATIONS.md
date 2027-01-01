@@ -439,10 +439,11 @@ npm run notes -- draft docker --type cheatsheet
 
 ### 改项目、推荐和联系方式
 
-- **项目**　`PROJECTS[].question` 是卡片上的问题，`stack` 是简短技术栈，`footStack` 在手记底部，`posts` 是关联笔记 ID。`intro` 和 `detail` 也用于搜索。要增加第三个项目，还需扩展 ID 类型、详情正文分支、演示组件、相邻链接和插图，否则可能套用 UniAuth 的内容。
-- **推荐**　有现成笔记时把 `shareHref` 写成 `'/notes/git'` 这样的站内路径。有独立指南时参照 `spring-ai`，填写 `guide` 并让 `shareHref` 指向 `'/picks/对应id'`。`year` 用数字，`category` 取 `'AI编程'` 或 `'效率开发'`。新工具在 `ICONS` 和 `PREVIEWS` 中使用相同 ID。
-- **联系**　修改 `PROFILE.email` 后验证复制和手动复制弹窗。微信图片默认是 `public/assets/wechat-qr.webp`，换图后检查 [about.astro](../src/pages/about.astro) 中的宽高与替代文字。改 GitHub 账号还需同步 `github`、`githubHandle`、`brandTag`、桌面导航、移动菜单和搜索结果中的仓库前缀。可全局搜索旧账号 `vcsos`。
-- **页脚备案号**　直接编辑独立文件 [src/data/footer-filing.html](../src/data/footer-filing.html)，取消注释或填入 ICP 备案号与公安联网备案号 `<a>` 标签即可在全站页脚居中显示；保存后直接构建发布即可（全字库字体由 `@fontsource` 自动按需分片，无需手动切字）。
+- **项目**　直接编辑 `src/content/projects/<id>.md` 的 frontmatter（`question` 是卡片问题、`stack` 是简短技术栈、`footStack` 在手记底部、`posts` 是关联笔记 ID、`intro` 与 `detail` 参与搜索）。若要增加带内置交互演示的新项目，再同步扩展 `ProjectDemo.astro` 与 `128×128` 主题 SVG。
+- **推荐**　直接编辑 `src/content/picks/<id>.md`：有现成笔记时把 `shareHref` 写成 `'/notes/git'`；有独立指南时写 `hasGuide: true`（或结构化 `guide`）并让正文成为 `/picks/<id>` 指南页。`year` 用数字，`category` 取 `'AI编程'` 或 `'效率开发'`，图标与预览在 `src/data/pick-art.ts` 使用相同 ID。
+- **全局配置**　[src/data/site.ts](../src/data/site.ts) 已精简为纯站点全局配置（`SHELVES`、`TRACKS`、`SERIES`、`PROFILE`），不再存放旧版重复数组。
+- **联系**　修改 `PROFILE.email` 后验证复制和手动复制弹窗。微信图片默认是 `public/assets/wechat-qr.webp`，换图后检查 [about.astro](../src/pages/about.astro) 中的宽高与替代文字。改 GitHub 账号还需同步 `github`、`githubHandle`、`brandTag`、`repo` 及搜索结果中的仓库前缀。
+- **页脚备案号与 RSS**　编辑独立文件 [src/data/footer-filing.html](../src/data/footer-filing.html) 填入 ICP / 公安备案号即可全站居中展示；页脚右侧已内置「RSS」文本链接直达 `/rss.xml`。
 
 ### 改颜色、字号、宽度和排版
 
@@ -476,6 +477,7 @@ npm run notes -- draft docker --type cheatsheet
 
 ```powershell
 Set-Location -LiteralPath 'E:\AIAuroral-guide'
+npm run lint
 npm run check
 npm run build
 npm test
@@ -486,7 +488,8 @@ npm run audit -- --dist .astro/subcheck --base /aurora
 npm run preview
 ```
 
-- `npm run build` 会在生成搜索索引前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本并打包自托管字体分片后再核对 `dist/` 页面、图片、站内路径、阅读器章节锚点与搜索索引。
+- `npm run lint` 由 [biome.json](../biome.json) 驱动，毫秒级检查 `src/`、`scripts/` 与 `tests/` 中的未使用变量/导入及潜在逻辑缺陷。
+- `npm run build` 会在生成搜索索引前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本、生成 OG 封面与 `800w` 响应式 WebP 配图后再核对 `dist/` 页面、图片（含 `srcset`）、站内路径、阅读器章节锚点与搜索索引。
 - 自动检查报错统一按 `相对路径:行:列 [出错目标] 原因` 输出（在 `site.ts` 或 JSON 中还会附带字段路径，如 `TRACKS[0].ids[1]`），可直接跳到对应源文件或构建 HTML 排错，失败时返回非零退出码。
 - 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或组件。切回根路径时重新执行 `npm run build`。
 - 搜索验收可输入 `redis缓存穿透`、`java线程池` 和 `springboot`。标题、章节标题、摘要和正文依次参与排序，词频用于同级排序。另开同一站点的标签页，切换主题、收藏、已读或 Aa 后，确认另一页同步更新。进度同步只刷新记录，不会强制另一页滚动。
@@ -507,8 +510,9 @@ npm run preview
 
 正式域名已在 [astro.config.mjs](../astro.config.mjs) 中配置为 `https://aauroral.cn`，构建时会自动生成：
 
-- 全站 Canonical、Open Graph、Twitter Card 与技术笔记 `Article` + `BreadcrumbList` JSON-LD；
-- 静态 SEO 与订阅端点：`/robots.txt`、`/sitemap.xml`、`/rss.xml`（自动排除草稿并兼容子路径）。
+- 全站 Canonical、Open Graph、Twitter 大图卡，以及首页 `WebSite`/`Person`、笔记 `Article`、短记与速查表 `TechArticle` + `BreadcrumbList` JSON-LD；
+- 静态 SEO 与订阅端点：`/robots.txt`、`/sitemap.xml`、`/rss.xml`（页脚自带 RSS 直达入口，自动排除草稿并兼容子路径）；
+- 性能优化资产：原生 `<script type="speculationrules">` 悬停温和预渲染、宽度 > 960px 文章配图的 `800w` 响应式 WebP 变体（`/assets/articles/responsive/`）及正文首图 `fetchpriority="high"`。
 
 ### 搜索收录、分享与字体检查
 
@@ -581,7 +585,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1 -DryRun -Full
 
 - `npm audit --registry=https://registry.npmjs.org` 检查依赖。`npm run audit` 检查内容和产物。CI 另行检查敏感文件、依赖公告和离线回滚，Dependabot 更新提交到开发分支。
 - 九类内容统一检查草稿配图。Markdown 支持无属性行内排版标签，HTML 示例使用代码围栏，配图由导入器转换为站内路径。公开仓库中的草稿源码仍可被读取，私人内容留在本机写作库。
-- CSP 仅允许两个经 SHA-256 校验的同步初始化脚本。修改主题或阅读器首屏引导代码后，同步更新 Nginx 和 Caddy 哈希并验收。滚动更新时先兼容新旧哈希，确认发布后移除旧值。
+- CSP 仅允许两个经 SHA-256 校验的同步初始化脚本，并附加 W3C 标准 `'inline-speculation-rules'` 放行 `<script type="speculationrules">`（仍保持零 `'unsafe-inline'`）。修改主题或阅读器首屏引导代码后，同步更新 Nginx 和 Caddy 哈希并验收。滚动更新时先兼容新旧哈希，确认发布后移除旧值。
 
 - [ ] 检查浏览器控制台及网络请求，确认无报错、无资源 404、页面无整体横向滚动。
 - [ ] 涉及发布、导入或自动检查脚本时运行 `npm test`。发布新文章时确认构建结果里的搜索条目和配图一致。

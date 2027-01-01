@@ -5,7 +5,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import BaseHtml from '../components/BaseHtml.astro';
 import SectionHead from '../components/SectionHead.astro';
 import TextLink from '../components/TextLink.astro';
-import { PROFILE, TOOLBOX } from '../data/site';
+import { PROFILE } from '../data/site';
 import { withBase } from '../utils/paths';
 import { ic, objectArt, GITHUB_MARK } from '../utils/icons';
 
@@ -16,7 +16,7 @@ const Content = rendered?.Content;
 const quote = aboutEntry?.data.quote || '祝生命一万次暴雨，一万次蝴蝶陨落，一万次山青崛起。';
 const contactNote =
   aboutEntry?.data.contactNote || '欢迎交流 Java 后端、RAG 与 AI 应用工程化实践，也欢迎针对文章错漏或开源项目直接沟通。';
-const toolbox = aboutEntry?.data.toolbox || TOOLBOX;
+const toolbox = aboutEntry?.data.toolbox || [];
 ---
 <BaseLayout current="about" title={`${aboutEntry?.data.title || '关于 Aurora'} · Aurora`} description={aboutEntry?.data.description}>
   <div class="narrow page bio letter">

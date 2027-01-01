@@ -35,5 +35,13 @@ export function unsafeMarkup(node, hashes) {
   const attrs = Object.fromEntries(node.attrs.map(a => [a.name, a.value]));
   if ('src' in attrs) return !/^\/(?!\/)[^\\?#]*\/_astro\/[^/]+\.js$|^\/_astro\/[^/]+\.js$/.test(attrs.src);
   if (['application/json', 'application/ld+json'].includes(attrs.type)) return false;
+  if (attrs.type === 'speculationrules') {
+    try {
+      const parsed = JSON.parse(node.childNodes.map(n => n.value).join(''));
+      return !parsed || typeof parsed !== 'object' || Array.isArray(parsed);
+    } catch {
+      return true;
+    }
+  }
   return !hashes.has(scriptHash(node.childNodes.map(n => n.value).join('')));
 }

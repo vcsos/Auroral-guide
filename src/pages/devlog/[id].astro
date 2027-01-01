@@ -23,8 +23,44 @@ interface Props {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 const { title, date, tag, tags, source, link, label, related } = entry.data;
+const description = entry.data.issue || title;
+const siteBase = Astro.site ?? new URL('https://aauroral.cn');
+const pageUrl = new URL(withBase(`/devlog/${entry.id}/`), siteBase).href;
+const ogImageUrl = new URL(withBase('/og/default.png'), siteBase).href;
+const devlogJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: title,
+    description,
+    image: ogImageUrl,
+    datePublished: date,
+    dateModified: date,
+    author: { '@type': 'Person', name: 'Aurora', url: new URL(withBase('/about/'), siteBase).href },
+    mainEntityOfPage: pageUrl,
+    keywords: [tag, ...tags].filter(Boolean).join(', '),
+    inLanguage: 'zh-CN',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: new URL(withBase('/'), siteBase).href },
+      { '@type': 'ListItem', position: 2, name: '开发短记', item: new URL(withBase('/devlog/'), siteBase).href },
+      { '@type': 'ListItem', position: 3, name: title, item: pageUrl },
+    ],
+  },
+];
 ---
-<BaseLayout current="projects" title={`${title} · 开发短记 · Aurora`} description={entry.data.issue || title}>
+<BaseLayout
+  current="projects"
+  title={`${title} · 开发短记 · Aurora`}
+  description={description}
+  ogType="article"
+  publishedTime={date}
+  modifiedTime={date}
+  jsonLd={devlogJsonLd}
+>
   <div class="narrow page case-page til-detail">
     <a class="back" href={withBase('/devlog')}><Fragment set:html={ic('back', 17)} />开发短记</a>
     <div class="log-meta til-meta">

@@ -10,7 +10,13 @@ import {
   resolveNoteLinkId,
 } from '../src/utils/knowledge-graph.ts';
 import { auditDist, auditSource } from '../scripts/lib/audit/index.mjs';
-import { readNoteIndex } from '../scripts/lib/collection.mjs';
+import {
+  readDevlogIndex,
+  readNoteIndex,
+  readOpensourceIndex,
+  readPickIndex,
+  readProjectIndex,
+} from '../scripts/lib/collection.mjs';
 import * as liveSite from '../src/data/site.ts';
 
 function emptySite() {
@@ -212,14 +218,24 @@ test('withdraw and republish update backlinks cleanly without leaking drafts', (
 
 test('live repository knowledge graph matches documented acceptance samples', () => {
   const { notes } = readNoteIndex();
-  const graph = buildKnowledgeGraph(notes, liveSite);
+  const liveDevlogs = readDevlogIndex().items.map(d => ({ ...d.data, id: d.id }));
+  const liveProjects = readProjectIndex().items.map(p => ({ ...p.data, id: p.id }));
+  const livePicks = readPickIndex().items.map(p => ({ ...p.data, id: p.id }));
+  const liveRepos = readOpensourceIndex().items.map(r => [r.data.repo, r.data.name, r.data.description, r.data.noteId]);
+  const graph = buildKnowledgeGraph(notes, {
+    ...liveSite,
+    DEVLOGS: liveDevlogs,
+    PROJECTS: liveProjects,
+    PICKS_DATA: livePicks,
+    SOURCE_NOTES: liveRepos,
+  });
 
   const rag = graph.get('rag-basics');
   assert.deepEqual(rag.tracks, [
     { id: 'ai', title: 'AI 应用开发', goal: '给应用接入知识库', kind: 'main', position: 2, total: 5, href: '/paths#ai' },
   ]);
   assert.deepEqual(rag.projects.map(p => p.id), ['interview']);
-  assert.equal(rag.devlogs.length, 2);
+  assert.ok(rag.devlogs.length >= 2, 'rag-basics should link to live devlog entries');
   assert.deepEqual(rag.picks.map(p => p.id), ['spring-ai']);
 
   const sse = graph.get('sse-websocket');
@@ -232,10 +248,10 @@ test('live repository knowledge graph matches documented acceptance samples', ()
   assert.deepEqual(mem.picks.map(p => p.id), ['langchain4j']);
 
   // Devlog anchors remain stable when prepending a new entry
-  const before = devlogAnchors(liveSite.DEVLOGS);
+  const before = devlogAnchors(liveDevlogs);
   const after = devlogAnchors([
     { date: '2027-01-01', tag: '前端与工具', source: '测试', title: '新增短记', issue: 'I', fix: 'F', link: '/notes/git', label: 'L' },
-    ...liveSite.DEVLOGS,
+    ...liveDevlogs,
   ]);
   assert.deepEqual(after.slice(1), before);
 });

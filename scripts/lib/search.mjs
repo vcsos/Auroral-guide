@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as siteMod from '../../src/data/site.ts';
-import { GLOSSARY_TERMS } from '../../src/data/glossary.ts';
 import { chaptersOf } from '../../src/utils/chapters.ts';
 import {
   CHEATSHEETS_DIR,
@@ -96,7 +95,6 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
     : [];
 
   const hasGlossaryDir = Boolean(root && fs.existsSync(path.resolve(root, GLOSSARY_DIR)));
-  const hasGlossaryFallback = Boolean(root && fs.existsSync(path.resolve(root, 'src/data/glossary.ts')));
   const glossary = hasGlossaryDir
     ? readGlossaryIndex(root).items.map(g => ({
         id: g.id,
@@ -106,16 +104,7 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
         summary: g.data.summary,
         intuition: g.data.intuition,
       }))
-    : hasGlossaryFallback
-      ? GLOSSARY_TERMS.map(g => ({
-          id: g.id,
-          term: g.term,
-          fullName: g.fullName || '',
-          category: site.shelfById(g.category)?.title || g.category,
-          summary: g.summary,
-          intuition: g.intuition,
-        }))
-      : [];
+    : [];
 
   const hasOpensourceDir = Boolean(root && fs.existsSync(path.resolve(root, OPENSOURCE_DIR)));
   const repos = hasOpensourceDir
@@ -125,7 +114,7 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
         r.data.description,
         r.data.noteId && byId.has(r.data.noteId) ? r.data.noteId : '',
       ])
-    : site.SOURCE_NOTES.map(([repo, name, description, id]) => [repo, name, description, byId.has(id) ? id : '']);
+    : (site.SOURCE_NOTES || []).map(([repo, name, description, id]) => [repo, name, description, byId.has(id) ? id : '']);
 
   const hasPicksDir = Boolean(root && fs.existsSync(path.resolve(root, PICKS_DIR)));
   const picks = hasPicksDir
@@ -141,7 +130,7 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
           href: rawHref && (rawHref.startsWith('/notes/') ? canLink(rawHref) : true) ? rawHref : '/picks',
         };
       })
-    : site.PICKS_DATA.map(p => ({
+    : (site.PICKS_DATA || []).map(p => ({
         id: p.id,
         name: p.name,
         subtitle: p.subtitle,
@@ -164,8 +153,8 @@ export function searchPayload(index = readNoteIndex(), site = siteMod, root = si
         })),
       }
     : {
-        year: site.GOALS_DATA.year,
-        items: site.GOALS_DATA.items.map(g => ({
+        year: site.GOALS_DATA?.year || '',
+        items: (site.GOALS_DATA?.items || []).map(g => ({
           tag: g.tag,
           status: g.status,
           title: g.title,

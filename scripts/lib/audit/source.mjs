@@ -357,10 +357,14 @@ function discoverStaticPageRoutes(root, site, entries = [], extra = {}) {
   return routes;
 }
 
-function createSourceValidators({ root, site, allById, publicInv, managedInv, staticRoutes, pageAnchors, issues }) {
-  const pickById = new Map((site.PICKS_DATA || []).map(p => [p.id, p]));
+function createSourceValidators({ root, site, extraCollections = {}, allById, publicInv, managedInv, staticRoutes, pageAnchors, issues }) {
+  const pickList = extraCollections.picks?.present
+    ? extraCollections.picks.published.map(p => ({ id: p.id, guide: Boolean(p.data.guide || p.data.hasGuide) }))
+    : site.PICKS_DATA || [];
+  const pickById = new Map(pickList.map(p => [p.id, p]));
   const shelfIds = new Set((site.SHELVES || []).map(s => s.id));
-  const projectIds = new Set((site.PROJECTS || []).map(p => p.id));
+  const projectList = extraCollections.projects?.present ? extraCollections.projects.published : site.PROJECTS || [];
+  const projectIds = new Set(projectList.map(p => p.id));
 
   function checkImage(rawUrl, currentPage, where, { requireAssetsPrefix = false } = {}) {
     let target;
@@ -578,6 +582,13 @@ function createSourceValidators({ root, site, allById, publicInv, managedInv, st
         return;
       }
       const rel = target.path.replace(/^\/+/, '');
+      const pagesRoot = path.resolve(root, 'src/pages');
+      if (
+        fs.existsSync(path.resolve(pagesRoot, `${rel}.ts`)) ||
+        fs.existsSync(path.resolve(pagesRoot, `${rel}.js`))
+      ) {
+        return;
+      }
       if (publicInv.exact.has(rel)) return;
       const wrongCase = publicInv.lower.get(rel.toLowerCase());
       if (wrongCase) {
@@ -942,7 +953,7 @@ function scanScriptNoteGuards(code, baseOffset, file, raw, allById, validators, 
   visitNode(sf);
 }
 
-async function parseAstroFiles(root, site) {
+async function parseAstroFiles(root, site, extraCollections = {}) {
   const srcDir = path.resolve(root, 'src');
   if (!fs.existsSync(srcDir)) return { parsedFiles: [], pageAnchors: new Map() };
   const astroRels = filesUnder(srcDir).filter(f => f.endsWith('.astro'));
@@ -997,7 +1008,10 @@ async function parseAstroFiles(root, site) {
       for (const t of site.TRACKS || []) merged.add(t.id);
       dynamic = false;
     } else if (routeKey === '/devlog') {
-      for (const id of devlogAnchors(site.DEVLOGS || [])) merged.add(id);
+      const devlogs = extraCollections.devlogs?.present
+        ? extraCollections.devlogs.published.map(d => ({ date: d.data.date, title: d.data.title }))
+        : site.DEVLOGS || [];
+      for (const id of devlogAnchors(devlogs)) merged.add(id);
       dynamic = false;
     }
     pageAnchors.set(routeKey, { anchors: merged, hasDynamicId: dynamic });
@@ -1134,11 +1148,12 @@ export async function auditSource(root = process.cwd()) {
   const publicInv = inventoryOf(path.resolve(root, 'public'));
   const managedInv = inventoryOf(path.resolve(root, imageDir));
   const staticRoutes = discoverStaticPageRoutes(root, site, entries, extraCollections);
-  const { parsedFiles, pageAnchors } = await parseAstroFiles(root, site);
+  const { parsedFiles, pageAnchors } = await parseAstroFiles(root, site, extraCollections);
 
   const validators = createSourceValidators({
     root,
     site,
+    extraCollections,
     allById,
     publicInv,
     managedInv,
