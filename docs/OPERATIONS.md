@@ -517,7 +517,9 @@ npm run preview
 1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html)，运行 `npm run fonts` 补齐可能新增的汉字（如省份简称）。
 2. **DNS 解析**：在域名解析控制台添加 `@` 与 `www` 两条 `A` 记录指向云服务器公网 IP。
 3. **Web 服务器与 HTTPS 证书（二选一）**：
-   - **Nginx（推荐，与后续 Java/Spring 后端同机共存最灵活）**：将 [docs/deploy/nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 复制到服务器 `/etc/nginx/conf.d/aauroral.conf`，放好证书 `/etc/nginx/ssl/aauroral.cn.pem` 与 `.key` 后执行 `nginx -t && systemctl reload nginx`。
+   - **Nginx + acme.sh 自动免费续签（推荐，与后续 Java/Spring 后端同机共存最灵活）**：将 [docs/deploy/init-nginx-acme.sh](./deploy/init-nginx-acme.sh) 和 [docs/deploy/nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 上传到服务器：
+     1. 备案前先执行阶段 1 初始化：`sudo bash init-nginx-acme.sh --prepare`
+     2. 备案通过且 DNS 生效后执行阶段 2 自动签发并开启续签：`sudo bash init-nginx-acme.sh --enable-https --email 你的邮箱 --nginx-conf ./nginx-aauroral.conf`
    - **Caddy（全自动申请与续签 HTTPS 证书）**：将 [docs/deploy/Caddyfile](./deploy/Caddyfile) 复制到 `/etc/caddy/Caddyfile` 后执行 `systemctl reload caddy`。
 4. **本机填写一次部署参数（仅存本地，不入库）**：
 
