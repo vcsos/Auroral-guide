@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
+import '@fontsource-variable/noto-serif-sc';
 import '../styles/reader.css';
 import NoteRow from '../components/NoteRow.astro';
 import RepositoryLink from '../components/RepositoryLink.astro';
@@ -55,7 +56,7 @@ const showTocFilter = chapters.length >= 9;
 
 const prefGroups: [string, string, string[]][] = [
   ['tree', '书籍目录', ['展开当前章', '全部展开']],
-  ['face', '正文字体', ['无衬线', '宋体', 'MiSans']],
+  ['face', '正文字体', ['无衬线', '宋体']],
   ['leading', '行间距', ['紧凑', '标准', '宽松']],
   ['spacing', '段间距', ['0.75×', '1×', '1.25×', '1.5×']],
   ['measure', '阅读宽度', ['舒适', '标准', '全宽']],
@@ -139,7 +140,7 @@ const articleJsonLd = [
           const root = getComputedStyle(document.documentElement);
           const pixels = suffix => parseFloat(root.getPropertyValue('--reader-size' + suffix));
           const minSize = pixels('-min') || 14, maxSize = pixels('-max') || 24;
-          const faces = ['sans', 'serif', 'misans'];
+          const faces = ['sans', 'serif'];
           const defaults = { size: pixels('') || 18, tree: 0, face: 0, leading: 1, spacing: 1, measure: 2, paper: null, links: 1 };
           const limits = { size: maxSize, tree: 1, leading: 2, spacing: 3, measure: 2, paper: 2, links: 1 };
           function decode(raw) {
@@ -150,7 +151,7 @@ const articleJsonLd = [
                 const v = values[key];
                 if (Number.isInteger(v) && v >= (key === 'size' ? minSize : 0) && v <= max) result[key] = v;
               }
-              result.face = values.face === 2 ? 1 : Math.max(0, faces.indexOf(values.face));
+              result.face = values.face === 'serif' || values.face === 2 ? 1 : 0;
             } catch {}
             return result;
           }
@@ -161,7 +162,7 @@ const articleJsonLd = [
             style.setProperty('--reader-size', p.size + 'px');
             style.setProperty('--reader-leading', 'var(--leading-' + ['tight', 'normal', 'loose'][p.leading] + ')');
             style.setProperty('--reader-gap', 'var(--paragraph-' + ['xs', 'sm', 'md', 'lg'][p.spacing] + ')');
-            style.setProperty('--reader-font', ['var(--body-face)', 'var(--reader-serif)', 'var(--reader-misans)'][p.face]);
+            style.setProperty('--reader-font', ['var(--body-face)', 'var(--reader-serif)'][p.face]);
             style.setProperty('--reader-width', 'var(--reader-' + ['comfort', 'standard', 'full'][p.measure] + ')');
             article.classList.toggle('blue-links', p.links === 0);
           }

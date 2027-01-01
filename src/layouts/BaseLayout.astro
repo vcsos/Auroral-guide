@@ -1,4 +1,5 @@
 ---
+import '@fontsource-variable/noto-sans-sc';
 import '../styles/style.css';
 import '../styles/pages.css';
 import Header from '../components/Header.astro';
@@ -48,7 +49,7 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
     <meta name="description" content={description} />
     <meta
       name="font-credits"
-      content="默认 Noto Sans SC，可选 Noto Serif SC、MiSans。补充字形来自思源黑体，代码使用 JetBrains Mono。"
+      content="默认 Noto Sans SC（自托管分片），可选 Noto Serif SC，代码使用 JetBrains Mono。"
     />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" type="application/rss+xml" title="Aurora · 生存与认知 RSS" href={rssUrl} />
@@ -64,10 +65,6 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <link rel="icon" href={withBase('/assets/mark.svg')} />
-    <!-- BEGIN generated font preloads -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={withBase('/assets/fonts/subsets/sans-latin.b388ee10f024.woff2')} />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={withBase('/assets/fonts/subsets/sans-home.5f3789bff844.woff2')} />
-    <!-- END generated font preloads -->
     <title>{title}</title>
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
     <slot name="head" />

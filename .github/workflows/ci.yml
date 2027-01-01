@@ -28,14 +28,8 @@ jobs:
       - name: Astro sync & type check
         run: npm run check
 
-      - name: Audit source content and links
-        run: npm run audit -- --source
-
-      - name: Build search index
-        run: npm run search:index
-
-      - name: Build static site
-        run: npm run build:only
+      - name: Build static site (audit + search index + Astro build)
+        run: npm run build
 
       - name: Run automated tests
         run: npm test

@@ -78,7 +78,7 @@ Aurora · 生存与认知
 
 ### 📖 沉浸阅读与排版体验
 - [x] **三栏阅读版心** — 左侧同类目录、居中宽正文（1560px 外框 / 979px 中栏，与 Aa 宽度三档清晰拉开梯度）、右侧细线目录树与章节搜索
-- [x] **Aa 阅读偏好面板** — 实时调节字号（14–24px）、目录展开模式、正文字体（Noto Sans SC / 宋体 / MiSans）、行间距、段间距、阅读宽度（舒适 / 标准 / 全宽）、纯白 / 暖白 / 深色纸张与链接风格
+- [x] **Aa 阅读偏好面板** — 实时调节字号（14–24px）、目录展开模式、正文字体（无衬线 Noto Sans SC / 宋体 Noto Serif SC）、行间距、段间距、阅读宽度（舒适 / 标准 / 全宽）、纯白 / 暖白 / 深色纸张与链接风格
 - [x] **固定章节锚点** — 二、三级标题支持 `{#stable-id}` 永久锚点并自动兼容历史 `#partN` 链接，改标题不失效
 - [x] **划词互动与金句卡** — 正文选字浮现「划线 / 批注 / 生成金句卡」，支持 Canvas 本地导出 PNG 与剪贴板复制
 - [x] **文章双向链接与知识关联** — 构建期自动汇聚反向引用笔记、所属专题、学习路线位置、项目手记、开发短记、工具指南与开源仓库
@@ -94,7 +94,7 @@ Aurora · 生存与认知
 ### 🛠️ 内容工程与长期维护
 - [x] **9 大独立 Markdown 内容集合** — 所有内容型页面均由 Astro Content Layer + Zod Schema 强类型驱动，日常维护无需修改代码
 - [x] **Obsidian 一键导入与图片压缩** — 自动解析 `[[双链]]`、用 Sharp 压缩转 WebP（默认最大宽 1600px / 质量 82 / 去 EXIF）、按 SHA-256 去重并严格隔离草稿图片
-- [x] **本地中文字体增量分片** — 自动扫描 `src/` 提取字符、锁定旧分片哈希仅向末尾追加新字、保留 `MiSans-Regular.otf` 原件
+- [x] **全字库自托管中文字体** — 通过 `@fontsource-variable/noto-sans-sc` / `noto-serif-sc` 由 Astro 直接打包为 `/_astro/*.woff2` 按需分片，无需 Python 或手动切字，100% 离线可控
 - [x] **发布前全链路自动审计** — `npm run audit` 自动校验源文件、Zod 字段、重复 ID、托管 WebP 哈希、站内锚点、知识图谱、搜索索引一致性及 CSS 本地资源
 
 ---
@@ -104,7 +104,6 @@ Aurora · 生存与认知
 ### 环境要求
 - **Node.js** `>= 22`（已用 Node.js 24 验证）
 - **npm**（随 Node.js 安装）
-- **Python** `>= 3.10`（仅重新构建/核验本地字体子集时需要）
 
 ### 本地开发
 
@@ -120,15 +119,6 @@ npm run dev
 ```
 
 需要预览未公开草稿（`draft: true`）时，可运行 `npm run dev:drafts`。
-
-### 首次准备字体环境（如需更新或核验本地字体）
-
-```powershell
-python -m pip install -r tools/requirements-fonts.txt
-npm run fonts:check
-```
-
-将源字库（Noto Sans SC / Noto Serif SC 可变字库与 `SourceHanSansSC.woff2`，文件名见 `public/assets/fonts/subsets/manifest.json` 的 `source` 字段）置于本地 `tools/font-sources/`（该目录不纳入 Git）。日常增改文章后只需执行 `npm run fonts` 增量补字。
 
 ### 线上静态部署（正式域名 `https://aauroral.cn`）
 
@@ -255,15 +245,12 @@ E:\AIAuroral-guide/
 | --- | --- |
 | `npm run dev` | 启动本地开发服务器（`http://localhost:4321`） |
 | `npm run dev:drafts` | 启动含草稿预览的开发服务器 |
-| `npm run build` | 全链路发布构建：源检查 → 重建搜索索引 → 只读字体核验 → Astro 静态构建 → 产物完整性与索引审计 |
-| `npm run build:only` | 跳过字体核验的快速 Astro 编译（仍执行产物审计） |
+| `npm run build` | 全链路发布构建：源检查 → 重建搜索索引 → Astro 静态构建 → 产物完整性与索引审计 |
+| `npm run build:only` | 快速 Astro 编译（仍执行产物审计） |
 | `npm run preview` | 本地预览 `dist/` 静态构建产物 |
 | `npm run check` | 运行 `astro sync && astro check` 全量类型检查 |
 | `npm run audit` | 只读审计源文件、站内链接、托管图片、搜索索引及已构建的 `dist/` |
 | `npm test` | 运行全部 47 项自动化单元测试与集成回归测试 |
-| `npm run fonts` | 扫描 `src/` 增量补齐本地中文字体 WOFF2 分片（锁定旧分片哈希） |
-| `npm run fonts:check` | 只读核验全站字符覆盖与字体分片完整性 |
-| `npm run fonts:rebalance` | 按全站最新字频重整全部分片（大版本维护时使用） |
 | `npm run search:index` | 手动重建 `public/search-index.json` |
 | `npm run import:obsidian -- <路径> [选项]` | 从 Obsidian 一键导入任意 9 类内容集合并压缩去重配图 |
 | `npm run notes -- <list\|drafts\|publish\|draft> [id] [--type <类型\|all>]` | 查看全部或指定集合的公开/草稿清单，或一键切换任意集合的发布/草稿状态 |
@@ -273,5 +260,5 @@ E:\AIAuroral-guide/
 ## 📄 许可与联系
 
 - **文章内容**：默认采用 **CC BY-NC-SA 4.0** 知识共享协议（可在单篇 Frontmatter 中通过 `license: false` 单独关闭）。
-- **本地字体**：Noto Sans SC、Noto Serif SC、Source Han Sans SC、JetBrains Mono 与 MiSans 均附带各自原始许可文件，存放于 `public/assets/fonts/`。
+- **本地字体**：Noto Sans SC / Noto Serif SC 通过 `@fontsource-variable/*` 自托管打包，代码使用 JetBrains Mono；原始许可文件存放于 `public/assets/fonts/`。
 - **联系作者**：GitHub [@vcsos](https://github.com/vcsos) · Email `auroral.life@outlook.com`

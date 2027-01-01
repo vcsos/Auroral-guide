@@ -442,7 +442,7 @@ npm run notes -- draft docker --type cheatsheet
 - **项目**　`PROJECTS[].question` 是卡片上的问题，`stack` 是简短技术栈，`footStack` 在手记底部，`posts` 是关联笔记 ID。`intro` 和 `detail` 也用于搜索。要增加第三个项目，还需扩展 ID 类型、详情正文分支、演示组件、相邻链接和插图，否则可能套用 UniAuth 的内容。
 - **推荐**　有现成笔记时把 `shareHref` 写成 `'/notes/git'` 这样的站内路径。有独立指南时参照 `spring-ai`，填写 `guide` 并让 `shareHref` 指向 `'/picks/对应id'`。`year` 用数字，`category` 取 `'AI编程'` 或 `'效率开发'`。新工具在 `ICONS` 和 `PREVIEWS` 中使用相同 ID。
 - **联系**　修改 `PROFILE.email` 后验证复制和手动复制弹窗。微信图片默认是 `public/assets/wechat-qr.webp`，换图后检查 [about.astro](../src/pages/about.astro) 中的宽高与替代文字。改 GitHub 账号还需同步 `github`、`githubHandle`、`brandTag`、桌面导航、移动菜单和搜索结果中的仓库前缀。可全局搜索旧账号 `vcsos`。
-- **页脚备案号**　直接编辑独立文件 [src/data/footer-filing.html](../src/data/footer-filing.html)，取消注释或填入 ICP 备案号与公安联网备案号 `<a>` 标签即可在全站页脚居中显示；保存后若引入新汉字，执行 `npm run fonts`（字体脚本已自动扫描该 HTML）再构建即可。
+- **页脚备案号**　直接编辑独立文件 [src/data/footer-filing.html](../src/data/footer-filing.html)，取消注释或填入 ICP 备案号与公安联网备案号 `<a>` 标签即可在全站页脚居中显示；保存后直接构建发布即可（全字库字体由 `@fontsource` 自动按需分片，无需手动切字）。
 
 ### 改颜色、字号、宽度和排版
 
@@ -458,7 +458,7 @@ npm run notes -- draft docker --type cheatsheet
 
 例如想减小首页主标题，在 `style.css` 中找到 `:root` 下的 `--fs-hero: 3.5rem`，先试 `3.25rem`，再查同名变量的手机断点。只想改变首页标题与简介的距离时，在 `pages.css` 中找 `.hero-copy` 的 `gap`，不要修改所有页面共用的间距值。
 
-站点浅色看 `:root`，深色看 `:root.night` 和 `body.night`。暖白是阅读器的 `main[data-paper="1"]`。Aa 的个人设置会覆盖部分默认值，调试时先点击「恢复默认设置」。字体生成区和预加载链接由 `npm run fonts` 管理，手工修改会导致下次校验失败。
+站点浅色看 `:root`，深色看 `:root.night` 和 `body.night`。暖白是阅读器的 `main[data-paper="1"]`。Aa 的个人设置会覆盖部分默认值，调试时先点击「恢复默认设置」。中文字体由 `@fontsource-variable/noto-sans-sc` 与 `@fontsource-variable/noto-serif-sc` 自动提供全字库分片，无需手工维护 `@font-face`。
 
 ### 学习数据备份与恢复
 
@@ -476,13 +476,12 @@ npm run notes -- draft docker --type cheatsheet
 
 ```powershell
 Set-Location -LiteralPath 'E:\AIAuroral-guide'
-npm run fonts
 npm run check
 npm run build
 npm run preview
 ```
 
-- `fonts` 增量补字。`npm run build` 会在生成搜索索引和只读核验字体前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本后再核对 `dist/` 页面、图片、站内路径、阅读器章节锚点与搜索索引。常规更新无需重排字体，也不要改动 MiSans 原件。
+- `npm run build` 会在生成搜索索引前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本并打包自托管字体分片后再核对 `dist/` 页面、图片、站内路径、阅读器章节锚点与搜索索引。
 - 自动检查报错统一按 `相对路径:行:列 [出错目标] 原因` 输出（在 `site.ts` 或 JSON 中还会附带字段路径，如 `TRACKS[0].ids[1]`），可直接跳到对应源文件或构建 HTML 排错，失败时返回非零退出码。
 - 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或生成器，保留字体生成区的统一路径。切回根路径时重新执行 `npm run build`。
 - 搜索验收可输入 `redis缓存穿透`、`java线程池` 和 `springboot`。标题、章节标题、摘要和正文依次参与排序，词频用于同级排序。另开同一站点的标签页，切换主题、收藏、已读或 Aa 后，确认另一页同步更新。进度同步只刷新记录，不会强制另一页滚动。
@@ -514,7 +513,7 @@ npm run preview
 
 ### 首次上线步骤
 
-1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html)，运行 `npm run fonts` 补齐可能新增的汉字（如省份简称）。
+1. **域名实名与备案**：完成 `aauroral.cn` 实名认证并在云服务器厂商提交个人 ICP 备案；通过后将备案号写入 [src/data/footer-filing.html](../src/data/footer-filing.html) 并直接执行一键发布即可。
 2. **DNS 解析**：在域名解析控制台添加 `@` 与 `www` 两条 `A` 记录指向云服务器公网 IP。
 3. **Web 服务器与 HTTPS 证书（二选一）**：
    - **Nginx + acme.sh 自动免费续签（推荐，与后续 Java/Spring 后端同机共存最灵活）**：将 [docs/deploy/init-nginx-acme.sh](./deploy/init-nginx-acme.sh) 和 [docs/deploy/nginx-aauroral.conf](./deploy/nginx-aauroral.conf) 上传到服务器：
@@ -566,5 +565,4 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-server.ps1
 | 更新时提示目标已存在 | 检查是否使用相同库根、原稿路径和 ID。仅在确认同来源、需要更新副本时加 `--update`。 |
 | 导入后找不到图片 | 草稿用 `npm run dev:drafts` 查看。确认 `src/note-images/` 的成品随笔记一起保存，发布后重建。旧文章另检查 `public/assets/articles/` 下的大小写和扩展名。 |
 | 手机菜单跟桌面导航不一致 | 同时检查 `Header.astro` 与 `finder.ts` 的 `openMenuModal`。 |
-| 构建提示字库缺字或清单过期 | 先运行 `npm run fonts`。如果提示缺少源字库，按 README 补齐 `tools/font-sources/`。仍有未覆盖字符时根据报出的文件和码位定位。 |
 | 修改保存后界面没变化 | 检查当前打开的是开发服务还是旧的静态预览，再确认编辑的是 `src/` 中的源文件。 |

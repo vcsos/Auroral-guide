@@ -97,7 +97,7 @@ function readerPrefs(value: unknown): StudyData['reader'] {
     const face = prefs.face;
     check(typeof face === 'string' ? ['sans', 'serif', 'misans'].includes(face)
       : typeof face === 'number' && [0, 1, 2].includes(face), 'reader.face');
-    result.face = typeof face === 'string' ? face : face === 2 ? 'serif' : 'sans';
+    result.face = face === 'serif' || face === 2 ? 'serif' : 'sans';
   }
   return result;
 }

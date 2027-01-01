@@ -8,14 +8,12 @@
 ## 技术栈红线
 1. **样式**：直接沿用 `src/styles/style.css`、`src/styles/pages.css`、`src/styles/reader.css` 三层原生 CSS，禁止引入 Tailwind CSS、Sass 或任何第三方 UI 组件库。`reader.css` 仅在文章阅读布局 `PostLayout.astro` 中引入。
 2. **脚本**：交互层使用原生 TypeScript 模块按需加载，禁止引入 React / Vue / Svelte 运行时。
-3. **字体**：保持全站 100% 离线本地字体（方案五：Noto Sans SC / Noto Serif SC 子集分片 + 思源黑体符号兜底 + JetBrains Mono + 按需原件 `MiSans-Regular.otf`）。禁止接入 Google Fonts 或任何外部 CDN，禁止裁剪/转码 `MiSans-Regular.otf`。
+3. **字体**：保持全站 100% 自托管本地字体：通过 `@fontsource-variable/noto-sans-sc`（全站默认无衬线）与 `@fontsource-variable/noto-serif-sc`（阅读器可选宋体）由 Astro 打包为带内容哈希的 `/_astro/*.woff2` 全字库 `unicode-range` 分片，代码沿用本地 `public/assets/fonts/jetbrains-mono.woff2`。禁止接入 Google Fonts 或任何外部字体 CDN；无需 Python 切字脚本。
 4. **路由与部署**：使用 Astro Content Layer API（`src/content.config.ts`），标准 MPA 路由（默认不启用 `<ClientRouter />`），生产域名配置在 `astro.config.mjs` 的 `site: 'https://aauroral.cn'`（供 Canonical / Sitemap / RSS 生成），所有站内路径统一通过 `withBase()` 适配根路径与子路径。严禁将服务器 IP、SSH 私钥、TLS 证书私钥或 `.env.deploy` 提交到 Git。
 5. **存储与无障碍**：复用原 `localStorage` 键名（`a2-night` / `a2-bookmarks` / `a2-reading` / `a2-done` / `a2-reader` / `a2-paused` / `a2-savedAt`）；保持 WCAG AA 对比度、移动端 44px 触控热区、单次 Esc 关闭弹窗并还原焦点、深色首屏零闪白（`<script is:inline>`）。
 6. **禁止修改参考目录**：只读写当前 Astro 工程目录 `E:\AIAuroral-guide`，禁止修改 `E:\Aurora-guide\design-v4`。
 
 ## 日常命令与验收标准
-- `npm run fonts`：增量更新本地 WOFF2 字体子集分片（锁定既有分片哈希）
-- `npm run fonts:check`：校验全站字符覆盖、分片哈希、CSS `@font-face` 与首页预加载清单
 - `npm run search:index`：生成构建期全文检索索引 `public/search-index.json`
-- `npm run check`：运行 `astro check` 类型检查
-- `npm run build`：执行搜索索引生成、字体缺字校验与 `astro build`
+- `npm run check`：运行 `astro sync && astro check` 类型检查
+- `npm run build`：执行源审计、搜索索引生成与 `astro build`（含产物完整性审计）

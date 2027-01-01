@@ -337,10 +337,13 @@ test('footer filing slot loads standalone HTML and strips comments cleanly', () 
   assert.match(footerAstro, /footer-filing\.html\?raw/, 'Footer.astro must import standalone footer-filing.html');
   assert.match(footerAstro, /class="foot-filing"/, 'Footer.astro must render .foot-filing slot');
 
-  const fontsPy = fs.readFileSync(path.resolve('scripts/build_fonts.py'), 'utf8');
-  assert.match(fontsPy, /"data\/\*\.html"/, 'build_fonts.py must scan src/data/*.html for filing characters');
-  assert.match(fontsPy, /"content\/\*\*\/\*\.md"/, 'build_fonts.py must scan all 9 Markdown collections');
-  assert.match(fontsPy, /"files-all"/, 'build_fonts.py must query files-all for published filtering');
+  const baseLayout = fs.readFileSync(path.resolve('src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(baseLayout, /@fontsource-variable\/noto-sans-sc/, 'BaseLayout must load self-hosted @fontsource Noto Sans SC');
+  const postLayout = fs.readFileSync(path.resolve('src/layouts/PostLayout.astro'), 'utf8');
+  assert.match(postLayout, /@fontsource-variable\/noto-serif-sc/, 'PostLayout must load self-hosted @fontsource Noto Serif SC');
+  assert.doesNotMatch(postLayout, /MiSans/, 'PostLayout must not expose removed MiSans option');
+  assert.equal(fs.existsSync(path.resolve('public/assets/fonts/MiSans-Regular.otf')), false, 'MiSans-Regular.otf must be removed');
+  assert.equal(fs.existsSync(path.resolve('scripts/build_fonts.py')), false, 'legacy Python font script must be removed');
 });
 
 test('all-collection CLI helpers list all published files and toggle draft state across collections', async () => {
@@ -411,7 +414,7 @@ test('deployment security ignores secrets and configures aauroral.cn SEO/RSS/sit
   const nginx = fs.readFileSync(path.resolve('docs/deploy/nginx-aauroral.conf'), 'utf8');
   assert.match(nginx, /server_name aauroral\.cn;/);
   assert.match(nginx, /error_page 404 \/404\.html;/);
-  assert.match(nginx, /location \^~ \/assets\/fonts\/subsets\//, 'font subsets must use ^~ prefix so they outrank ^~ /assets/');
+  assert.match(nginx, /location \^~ \/_astro\//, 'bundled Astro assets and @fontsource WOFF2 slices must use ^~ /_astro/');
   assert.match(nginx, /limit_req_zone\s+\$binary_remote_addr\s+zone=aurora_page/);
   assert.match(nginx, /limit_req_status\s+429;/);
   assert.match(nginx, /immutable/);

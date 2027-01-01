@@ -78,7 +78,8 @@ test('merge retains newer progress and combines bookmarks, completion and dates 
   assert.equal(merged.reading.git.part, 1);
   assert.equal(merged.reading.git.sectionOffset, 0.2);
   assert.equal(merged.night, false);
-  assert.equal(merged.reader.face, 'misans');
+  // Removed MiSans preference in older backups gracefully normalizes to default 'sans'
+  assert.equal(merged.reader.face, 'sans');
   assert.equal(restoreData(b, a, false, false).reading.redis.progress, 0.6);
   const replaced = restoreData(a, b, true, false);
   assert.equal(replaced.night, true);

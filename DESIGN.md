@@ -31,12 +31,11 @@ tokens:
     --shadow: "none"
     --overlay-shadow: "0 12px 32px rgb(21 33 52 / 14%), 0 2px 8px rgb(21 33 52 / 8%)"
   fonts:
-    --body-face: '"Aurora Sans", "Aurora Symbols", "Aurora Sans Fallback", system-ui, sans-serif'
+    --body-face: '"Noto Sans SC Variable", "Aurora Sans Fallback", system-ui, sans-serif'
     --display: 'var(--body-face)'
-    --mono: '"JetBrains Mono", "Aurora Sans", "Aurora Symbols", "Aurora Sans Fallback", monospace'
+    --mono: '"JetBrains Mono", "Noto Sans SC Variable", "Aurora Sans Fallback", monospace'
     --reader-font: "var(--body-face)"
-    --reader-misans: '"Aurora MiSans", var(--body-face)'
-    --reader-serif: '"Aurora Serif", "Aurora Symbols", "Aurora Serif Fallback", serif'
+    --reader-serif: '"Noto Serif SC Variable", "Aurora Serif Fallback", serif'
     --regular: 400
     --medium: 500
     --semibold: 600
@@ -345,42 +344,23 @@ tokens:
 | 辅助计数、来源、键位 | `--fs-small` / `--lh-meta` | `--regular`，数字等宽对齐 |
 | 代码块、行内代码 | `--fs-code` / `--lh-code`，行内 `--fs-inline-code` 继承行高 | `--mono` |
 
-界面默认 `--body-face`。标题使用无衬线。默认字形为 Noto Sans SC，宋体和 MiSans 均为可选阅读字体。长英文标识符必要时在行内断开，日期、数字与单位成组。标题自然折行，禁止以省略号截去关键技术名词。
+界面默认 `--body-face`。标题使用无衬线。默认字形为 Noto Sans SC，宋体（Noto Serif SC）为可选阅读字体。长英文标识符必要时在行内断开，日期、数字与单位成组。标题自然折行，禁止以省略号截去关键技术名词。
 
 **版心**　普通页宽取 `--wrap-max` 与视口扣除两侧 `--gutter` 的较小值。笔记和项目索引用 `--narrow-max`，项目详情用 `--case-max`，信件用 `--letter-max`，均居中且不超父级。页首、页尾和区块分别用 `--page-top`、`--page-bottom`、`--section-gap`。区块标题距内容 `--s4`，行内信息距 `--s2`，相邻控件距 `--s3`，常规列表行上下各 `--s4`。列和可换行子项允许收缩到零。
 
 
-### 本地字体与资源构建
+### 本地自托管字体
 
-全站不依赖外部字体服务。首页、列表、导航、标题和默认内文共用 Noto Sans SC 的本地可变字重。`Aurora Sans`、`Aurora Serif`、`Aurora Symbols` 是本站分片的字体族名。Aa 仅改变段落、列表和表格等阅读内容。代码使用 JetBrains Mono，中文注释回退到默认无衬线。按钮始终用界面字体，打开 Aa 面板不会为了展示选项提前请求其他字库。
+全站不依赖任何外部字体 CDN。首页、列表、导航、标题和默认内文使用 `@fontsource-variable/noto-sans-sc`（`Noto Sans SC Variable`），阅读器可选宋体使用 `@fontsource-variable/noto-serif-sc`（`Noto Serif SC Variable`，仅在 `PostLayout.astro` 引入）。Aa 仅改变段落、列表和表格等阅读内容。代码使用本地 `public/assets/fonts/jetbrains-mono.woff2`，中文注释回退到默认无衬线。按钮始终用界面字体，打开 Aa 面板不会提前请求宋体分片。
 
 | 用途 | 文件与来源 | 加载时机 |
 | --- | --- | --- |
-| 默认无衬线 | `assets/fonts/subsets/sans-*.woff2`，由 Noto Sans SC 生成 | 按当页字符范围匹配 Latin、首页常用字、正文及扩展分片 |
-| 宋体 | `assets/fonts/subsets/serif-*.woff2`，由 Noto Serif SC 生成 | 仅选中宋体或恢复已保存的宋体偏好后，按阅读内容请求 |
-| MiSans | `assets/fonts/MiSans-Regular.otf` 原件 | 仅选中或恢复 MiSans 时请求，缺字转无衬线 |
-| 补充字形 | `symbols-fallback.*.woff2`，由思源黑体生成 | 框线、箭头等 Noto 字库未覆盖的字符出现时请求 |
-| 代码与键位 | `jetbrains-mono.woff2` | 代码、键位或技术栈使用等宽字体时请求 |
+| 默认无衬线 | `@fontsource-variable/noto-sans-sc`（构建打包至 `/_astro/*.woff2`） | 按浏览器 `unicode-range` 自动按需加载当页出现的汉字分片 |
+| 宋体 | `@fontsource-variable/noto-serif-sc`（仅阅读页引入，打包至 `/_astro/*.woff2`） | 仅选中宋体或恢复已保存的宋体偏好后，按阅读内容请求 |
+| 代码与键位 | `public/assets/fonts/jetbrains-mono.woff2` | 代码、键位或技术栈使用等宽字体时请求 |
 
-- `font-display: swap` 允许文字先行显示。各分片通过 `unicode-range` 精确匹配，不预加载完整中文字体；仅在 `http(s):` 协议下由 `index.html` 生成区预加载首页关键分片（`sans-latin`、`sans-home`），本地 `file://` 自动跳过以保持零报错。同时提供与目标字库度量对齐的本地回退族 `Aurora Sans Fallback`（`ascent-override: 116%`、`descent-override: 28.8%`、`line-gap-override: 0%`）与 `Aurora Serif Fallback`（`115.1%` / `28.6%` / `0%`），配合顶栏预留 `min-height: var(--bar)`，避免首次渲染和字体替换时的版面跳动。全量 Noto 与思源黑体源字库归档在 `tools/font-sources/`，仅供本地构建使用；`assets/fonts/` 只保留运行时子集、等宽字、原件 MiSans 与各自许可文件。MiSans 原文件不裁剪、不转码。
-- 浏览器 `a2-reader` 按 `sans`、`serif`、`misans` 保存字体偏好。旧版数字 2 对应宋体，0 和 1 迁移为新默认无衬线。旧版无法区分主动选择 MiSans 和保存其他偏好时附带的默认值。需要 MiSans 的老读者可重新选择一次。其他阅读设置沿用已有值。
-- 以已发布的数据为准。新增或修改 Markdown 时，先按原流程更新 `assets/text/`、`articles.js` 等文章数据。修改首页、组件和文案时直接重新构建字体。以下命令均在 `design-v4` 执行，静态浏览无需安装构建工具。
-
-```sh
-# 首次准备构建环境，使用 Python 3.10 或以上版本
-python -m pip install -r tools/requirements-fonts.txt
-# 增量更新分片（锁定既有分片哈希，仅向末尾追加新字符）
-node build-fonts.mjs
-# 大版本手动按全站字频重整全部分片
-node build-fonts.mjs --rebalance
-# 发布前只读检查
-node build-fonts.mjs --check
-```
-
-- 构建脚本从 HTML、页面脚本、三个样式文件、笔记、项目和文章内容提取字符（兼容 `\uXXXX`、`\u{...}` 与 UTF-16 代理对转义）。基础拉丁字形单列，首页常用字优先分组，其余简体字每片最多 288 个目标字符。默认模式锁定 `assets/fonts/subsets/manifest.json` 已有分片的字符集合，新增文章只将新字追加到末尾分片（满 288 字后自动开新片），保障浏览器/CDN 长期缓存不失效；需要整体重排时使用 `--rebalance`。多片变更时自动并行编码，同步维护 `manifest.json`、`style.css` 末尾的 `@font-face` 生成区及 `index.html` 的预加载生成区。禁止手改生成区。发布时同批更新 HTML、CSS 与分片。
-- 检查覆盖源字符、分片摘要、输出字形映射、字重轴、CSS 字符范围与首页预加载清单。已知系统符号和格式控制符单独列出，系统符号的形状随设备变化。遇到其他未覆盖字符时报告文件与码位并失败，先补足合法来源的字形再重新构建。搜索框输入和未发布内容可能使用系统字体回退。
-- 验收使用全新浏览器上下文，关闭网络压缩，以资源响应体计数。首页目标为字体 ≤150 KB，页面合计 ≤500 KB。普通文章默认字体目标 ≤600 KB。再验证切换按钮、刷新恢复、重置、冷启动与本地离线打开。手动启用的整份 MiSans 和宋体增量单列。
-- 本轮实测基线（15 个 WOFF2 分片、1,373 字符、0 缺字）：冷启动首页字体 97.9 KB、页面合计 280.1 KB（`reader.css` 延后至阅读页加载）；22 篇常规文章默认字体 324.3–395.4 KB；模拟 350 ms 字体延迟下首页与文章页 CLS ≤ 0.00006；打开 Aa 面板 0 B 额外请求，切换宋体与 MiSans 均按需加载，本地 `file://` 离线打开零报错零告警。运行目录 `assets/` 总计 10.3 MB（其中文章 29 张配图压缩后为 2.80 MB，已移除 `assets/downloads/` 与 `mermaid.min.js`，RAG 流程图改用主题自适应原生 SVG）。
+- `font-display: swap` 允许文字先行显示。各分片由 Fontsource 官方按通用字频切分为全字库 `unicode-range` WOFF2，并由 Astro 输出至 `/_astro/` 享受 1 年 `immutable` 缓存；新增文章或备案号汉字无需任何手动切字命令或 Python 依赖。同时保留度量对齐的本地回退族 `Aurora Sans Fallback`（`ascent-override: 116%`、`descent-override: 28.8%`、`line-gap-override: 0%`）与 `Aurora Serif Fallback`（`115.1%` / `28.6%` / `0%`），配合顶栏预留 `min-height: var(--bar)`，降低字体替换时的版面跳动。
+- 浏览器 `a2-reader` 按 `sans`、`serif` 保存字体偏好。旧版数字 `2` 兼容映射为 `serif`；历史备份中的 `misans` 偏好自动平滑回退为默认 `sans`，不会阻塞导入。其他阅读设置沿用已有值。
 
 ### 全局外壳与查找
 
@@ -478,7 +458,7 @@ node build-fonts.mjs --check
 | --- | --- | --- |
 | 字体大小 | 减号、当前 px 值、加号。`--reader-size-min` 至 `--reader-size-max`，每次 `--reader-size-step`，到界禁用 | 18px |
 | 书籍目录 | 展开当前章 / 全部展开 | 展开当前章 |
-| 正文字体 | 无衬线 / 宋体 / MiSans，依次对应 `--body-face`、`--reader-serif`、`--reader-misans` | 无衬线（Noto Sans SC） |
+| 正文字体 | 无衬线 / 宋体，依次对应 `--body-face`、`--reader-serif` | 无衬线（Noto Sans SC） |
 | 行间距 | 紧凑 / 标准 / 宽松，对应 `--leading-tight`、`--leading-normal`、`--leading-loose` | 标准 |
 | 段间距 | 0.75× / 1× / 1.25× / 1.5×，对应 `--paragraph-xs` 至 `--paragraph-lg` | 1× |
 | 阅读宽度 | 舒适 / 标准 / 全宽，取 `--reader-comfort`、`--reader-standard`、`--reader-full` | 全宽 |

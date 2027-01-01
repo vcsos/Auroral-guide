@@ -101,16 +101,16 @@ async function drawShareCard(): Promise<void> {
   const theme = CARD_THEMES[shareState.theme];
   const n = shareState.note;
   const quote = (shareState.quote || '').trim() || n.intro;
-  const headingFace = '"Aurora Sans", "Aurora Symbols", "Aurora Sans Fallback", system-ui, sans-serif';
+  const headingFace = '"Noto Sans SC Variable", "Aurora Sans Fallback", system-ui, sans-serif';
   const quoteFace = shareState.useSerif
-    ? '"Aurora Serif", "Aurora Symbols", "Aurora Serif Fallback", serif'
+    ? '"Noto Serif SC Variable", "Aurora Serif Fallback", serif'
     : headingFace;
 
   if (document.fonts) {
     const sample = `${n.title}${quote}${n.category}Aurora 生存与认知 ${PROFILE.brandTag}`;
     await Promise.allSettled([
-      document.fonts.load('700 48px "Aurora Sans"', sample),
-      document.fonts.load(`400 32px ${shareState.useSerif ? '"Aurora Serif"' : '"Aurora Sans"'}`, sample),
+      document.fonts.load('700 48px "Noto Sans SC Variable"', sample),
+      document.fonts.load(`400 32px ${shareState.useSerif ? '"Noto Serif SC Variable"' : '"Noto Sans SC Variable"'}`, sample),
       document.fonts.ready,
     ]);
   }
