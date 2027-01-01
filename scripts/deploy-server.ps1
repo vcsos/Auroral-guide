@@ -175,27 +175,28 @@ try {
         Fail 'SCP 上传失败，请检查服务器防火墙、SSH 端口与私钥权限。'
     }
 
-    $remoteScript = @"
+    $remoteTemplate = @'
 set -euo pipefail
-TARGET='$deployDir'
-PARENT="\$(dirname "\$TARGET")"
-NEXT="\${TARGET}.next"
-PREV="\${TARGET}.prev"
-mkdir -p "\$PARENT"
-rm -rf "\$NEXT"
-mkdir -p "\$NEXT"
-tar -xzf '$remoteArchive' -C "\$NEXT"
-chmod -R a+rX "\$NEXT"
-rm -rf "\$PREV"
-if [ -d "\$TARGET" ]; then
-  mv "\$TARGET" "\$PREV"
+TARGET='__TARGET__'
+ARCHIVE='__ARCHIVE__'
+PARENT="$(dirname "$TARGET")"
+NEXT="${TARGET}.next"
+PREV="${TARGET}.prev"
+mkdir -p "$PARENT"
+rm -rf "$NEXT"
+mkdir -p "$NEXT"
+tar -xzf "$ARCHIVE" -C "$NEXT"
+chmod -R a+rX "$NEXT"
+rm -rf "$PREV"
+if [ -d "$TARGET" ]; then
+  mv "$TARGET" "$PREV"
 fi
-mv "\$NEXT" "\$TARGET"
-rm -f '$remoteArchive'
-echo "DEPLOY_OK:\$TARGET"
-"@
+mv "$NEXT" "$TARGET"
+rm -f "$ARCHIVE"
+echo "DEPLOY_OK:$TARGET"
+'@
 
-    $remoteCmd = $remoteScript -replace "`r`n", "`n"
+    $remoteCmd = $remoteTemplate.Replace('__TARGET__', $deployDir).Replace('__ARCHIVE__', $remoteArchive).Replace("`r`n", "`n")
     if ((Invoke-Native 'ssh' ($sshBaseArgs + @("${deployUser}@${deployHost}", $remoteCmd))) -ne 0) {
         Fail '远端解压与原子切换失败。'
     }
