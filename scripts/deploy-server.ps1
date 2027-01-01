@@ -33,6 +33,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# 统一控制台与管道编解码为 UTF-8，避免 Windows PowerShell 5.1 (GBK) 显示 Astro 日志符号乱码
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding  = $utf8NoBom
+[Console]::OutputEncoding = $utf8NoBom
+$OutputEncoding           = $utf8NoBom
+
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $Root
 
