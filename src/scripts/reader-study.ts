@@ -154,20 +154,36 @@ export function openFeedbackDialog(note: ReaderStudyNote): void {
   const chapters = listArticleChapters();
   const initialChapter = detectActiveChapterId(chapters);
   const publicRepo = normalizeRepoSlug(PROFILE.repo);
+  const maxDetailLen = 1500;
 
-  dialog.className = '';
+  dialog.className = 'feedback-dialog';
   dialog.innerHTML = `<div class="modal feedback-modal">
-    <div class="head">
-      <h2 id="modal-title">文章纠错与反馈</h2>
-      <button data-do="close" title="关闭" aria-label="关闭">${ic('close', 20)}</button>
+    <div class="feedback-head">
+      <div class="feedback-head-copy">
+        <h2 id="modal-title">文章纠错与反馈</h2>
+        <p class="feedback-note">${
+          publicRepo
+            ? '已自动定位当前文章与章节，确认后提交 GitHub Issue 或复制草稿。'
+            : '已整理好带章节定位的反馈草稿，可一键复制或邮件联系作者。'
+        }</p>
+      </div>
+      <button type="button" data-do="close" title="关闭" aria-label="关闭">${ic('close', 20)}</button>
     </div>
-    <p class="feedback-note">${
-      publicRepo
-        ? '已自动预填文章标题与章节地址，确认后可前往 GitHub 提交 Issue 或复制反馈内容。'
-        : '当前博客源码仓库未公开，已为你整理好带章节位置的反馈草稿，可一键复制或邮件联系作者。'
-    }</p>
+
+    <div class="feedback-context" aria-label="当前定位信息">
+      <div class="feedback-context-row">
+        <span class="feedback-context-label">当前文章</span>
+        <strong class="feedback-context-title">${esc(note.title)}</strong>
+      </div>
+      <div class="feedback-context-row">
+        <span class="feedback-context-label">定位地址</span>
+        <code class="feedback-context-url" id="fb-location"></code>
+      </div>
+    </div>
+
     <div class="feedback-grid">
-      <label class="hl-label">涉及章节
+      <div class="feedback-field">
+        <label class="feedback-label" for="fb-chapter">涉及章节</label>
         <select id="fb-chapter">
           <option value="">全文 / 整体建议</option>
           ${chapters
@@ -177,28 +193,41 @@ export function openFeedbackDialog(note: ReaderStudyNote): void {
             )
             .join('')}
         </select>
-      </label>
-      <label class="hl-label">反馈类型
+      </div>
+      <div class="feedback-field">
+        <label class="feedback-label" for="fb-type">反馈类型</label>
         <select id="fb-type">
           ${FEEDBACK_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
         </select>
-      </label>
+      </div>
     </div>
-    <label class="hl-label">问题描述或改进建议
-      <textarea id="fb-detail" rows="3" maxlength="1500" placeholder="例如：某段代码参数有误、某处概念有更准确的解释…"></textarea>
-    </label>
-    <label class="hl-label">将生成的反馈内容
-      <textarea id="fb-preview" rows="6" readonly></textarea>
-    </label>
-    <div class="hl-actions feedback-actions">
+
+    <div class="feedback-field">
+      <div class="feedback-label-row">
+        <label class="feedback-label" for="fb-detail">问题描述或改进建议</label>
+        <small class="feedback-counter" id="fb-count">0 / ${maxDetailLen}</small>
+      </div>
+      <textarea id="fb-detail" rows="3" maxlength="${maxDetailLen}" placeholder="例如：某段代码参数有误、某处概念有更准确的解释…"></textarea>
+    </div>
+
+    <details class="feedback-preview" open>
+      <summary>
+        <span class="feedback-preview-arrow" aria-hidden="true">${ic('chevron', 14)}</span>
+        <span>将生成的反馈草稿</span>
+        <small class="feedback-preview-badge" id="fb-badge"></small>
+      </summary>
+      <pre id="fb-preview" class="feedback-preview-code"></pre>
+    </details>
+
+    <div class="feedback-actions">
       ${
         publicRepo
-          ? `<a class="primary" id="fb-issue" target="_blank" rel="noopener noreferrer">前往 GitHub 提交 Issue</a>
-             <button type="button" data-fb-copy>复制反馈内容</button>`
-          : `<button class="primary" type="button" data-fb-copy>复制反馈内容</button>
-             <a id="fb-mail">发送邮件反馈</a>`
+          ? `<a class="feedback-btn feedback-btn-primary" id="fb-issue" target="_blank" rel="noopener noreferrer">${ic('arrow', 15)}<span>前往 GitHub 提交 Issue</span></a>
+             <button class="feedback-btn feedback-btn-secondary" type="button" data-fb-copy>${ic('copy', 15)}<span>复制反馈内容</span></button>`
+          : `<button class="feedback-btn feedback-btn-primary" type="button" data-fb-copy>${ic('copy', 15)}<span>复制反馈内容</span></button>
+             <a class="feedback-btn feedback-btn-secondary" id="fb-mail">${ic('mail', 15)}<span>发送邮件反馈</span></a>`
       }
-      <button type="button" data-do="close">关闭</button>
+      <button class="feedback-btn-cancel" type="button" data-do="close">关闭</button>
     </div>
   </div>`;
 
@@ -207,9 +236,24 @@ export function openFeedbackDialog(note: ReaderStudyNote): void {
   const chapterSel = dialog.querySelector<HTMLSelectElement>('#fb-chapter')!;
   const typeSel = dialog.querySelector<HTMLSelectElement>('#fb-type')!;
   const detailArea = dialog.querySelector<HTMLTextAreaElement>('#fb-detail')!;
-  const previewArea = dialog.querySelector<HTMLTextAreaElement>('#fb-preview')!;
+  const countEl = dialog.querySelector<HTMLElement>('#fb-count')!;
+  const locationEl = dialog.querySelector<HTMLElement>('#fb-location')!;
+  const badgeEl = dialog.querySelector<HTMLElement>('#fb-badge')!;
+  const previewEl = dialog.querySelector<HTMLPreElement>('#fb-preview')!;
   const issueLink = dialog.querySelector<HTMLAnchorElement>('#fb-issue');
   const mailLink = dialog.querySelector<HTMLAnchorElement>('#fb-mail');
+  const copyBtn = dialog.querySelector<HTMLButtonElement>('[data-fb-copy]')!;
+  let currentDraftBody = '';
+  let copyTimer = 0;
+
+  const formatShortUrl = (fullUrl: string) => {
+    try {
+      const parsed = new URL(fullUrl);
+      return `${parsed.pathname}${parsed.hash}`;
+    } catch {
+      return fullUrl;
+    }
+  };
 
   const syncDraft = () => {
     const chapterId = chapterSel.value;
@@ -223,7 +267,12 @@ export function openFeedbackDialog(note: ReaderStudyNote): void {
       type: typeSel.value,
       detail: detailArea.value,
     });
-    previewArea.value = draft.body;
+    currentDraftBody = draft.body;
+    previewEl.textContent = draft.body;
+    locationEl.textContent = formatShortUrl(draft.locationUrl);
+    locationEl.title = draft.locationUrl;
+    badgeEl.textContent = typeSel.value;
+    countEl.textContent = `${detailArea.value.length} / ${maxDetailLen}`;
     if (issueLink) issueLink.href = buildGitHubIssueUrl(publicRepo, draft.subject, draft.body);
     if (mailLink) mailLink.href = buildMailtoUrl(PROFILE.email, draft.subject, draft.body);
   };
@@ -234,14 +283,27 @@ export function openFeedbackDialog(note: ReaderStudyNote): void {
   syncDraft();
   detailArea.focus();
 
-  dialog.querySelector<HTMLButtonElement>('[data-fb-copy]')!.onclick = async () => {
+  copyBtn.onclick = async () => {
+    const resetLabel = `${ic('copy', 15)}<span>复制反馈内容</span>`;
     try {
-      await navigator.clipboard.writeText(previewArea.value);
+      await navigator.clipboard.writeText(currentDraftBody);
+      copyBtn.classList.add('is-copied');
+      copyBtn.innerHTML = `${ic('check', 15)}<span>已复制</span>`;
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        copyBtn.innerHTML = resetLabel;
+      }, 1800);
       notify('已复制反馈内容，可直接发送给作者');
     } catch {
-      previewArea.focus();
-      previewArea.select();
-      notify('请按 Ctrl+C 复制下方反馈内容');
+      const previewDetails = dialog.querySelector<HTMLDetailsElement>('.feedback-preview');
+      if (previewDetails) previewDetails.open = true;
+      const range = document.createRange();
+      range.selectNodeContents(previewEl);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      notify('已选中草稿文本，请按 Ctrl+C 复制');
     }
   };
 }
