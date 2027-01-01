@@ -41,14 +41,50 @@ export function initLabs(): void {
 
   if (track && slides.length > 0) {
     let activeIdx = 0;
+    let lockedTarget: number | null = null;
+    let unlockTimer = 0;
     const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const syncDeckUI = (idx: number) => {
+    const slideLeft = (idx: number): number => {
+      const first = slides[0];
+      const target = slides[idx];
+      if (!first || !target) return 0;
+      return Math.max(0, target.offsetLeft - first.offsetLeft);
+    };
+
+    const nearestSlideIndex = (): number => {
+      const currentLeft = track.scrollLeft;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < slides.length; i++) {
+        const dist = Math.abs(currentLeft - slideLeft(i));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    };
+
+    const syncHash = (idx: number) => {
+      const slide = slides[idx];
+      if (slide?.id && location.hash !== `#${slide.id}`) {
+        history.replaceState(history.state, '', `#${slide.id}`);
+      }
+    };
+
+    const syncDeckUI = (idx: number, updateHash = false) => {
       activeIdx = Math.max(0, Math.min(slides.length - 1, idx));
       deckBtns.forEach((btn, i) => {
         const on = i === activeIdx;
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-selected', String(on));
+        btn.tabIndex = on ? 0 : -1;
+      });
+      slides.forEach((slide, i) => {
+        const on = i === activeIdx;
+        slide.setAttribute('aria-hidden', String(!on));
+        if ('inert' in slide) (slide as HTMLElement & { inert: boolean }).inert = !on;
       });
       dotBtns.forEach((dot, i) => dot.classList.toggle('is-active', i === activeIdx));
       if (prevDeckBtn) prevDeckBtn.disabled = activeIdx === 0;
@@ -60,24 +96,42 @@ export function initLabs(): void {
         const name = activeBtn.querySelector('strong')?.textContent || '';
         labelEl.textContent = `${topic} · ${name}`;
       }
+      if (updateHash) syncHash(activeIdx);
     };
 
     const goToSlide = (idx: number, instant = false) => {
       const targetIdx = Math.max(0, Math.min(slides.length - 1, idx));
-      const slide = slides[targetIdx];
-      if (!slide) return;
-      syncDeckUI(targetIdx);
-      track.scrollTo({
-        left: slide.offsetLeft,
-        behavior: instant || reducedMotion() ? 'instant' : 'smooth',
-      });
-      if (slide.id && location.hash !== `#${slide.id}`) {
-        history.replaceState(history.state, '', `#${slide.id}`);
+      const destLeft = slideLeft(targetIdx);
+      const immediate = instant || reducedMotion();
+      syncDeckUI(targetIdx, true);
+      clearTimeout(unlockTimer);
+      if (immediate) {
+        lockedTarget = null;
+        track.scrollTo({ left: destLeft, behavior: 'instant' });
+      } else {
+        lockedTarget = targetIdx;
+        track.scrollTo({ left: destLeft, behavior: 'smooth' });
+        unlockTimer = window.setTimeout(() => {
+          lockedTarget = null;
+        }, 550);
       }
     };
 
     deckBtns.forEach(btn => {
       btn.addEventListener('click', () => goToSlide(Number(btn.dataset.labGoto || 0)));
+      btn.addEventListener('keydown', e => {
+        const cur = Number(btn.dataset.labGoto || 0);
+        let next = -1;
+        if (e.key === 'ArrowRight') next = (cur + 1) % slides.length;
+        else if (e.key === 'ArrowLeft') next = (cur - 1 + slides.length) % slides.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = slides.length - 1;
+        if (next >= 0) {
+          e.preventDefault();
+          deckBtns[next]?.focus();
+          goToSlide(next);
+        }
+      });
     });
     dotBtns.forEach(dot => {
       dot.addEventListener('click', () => goToSlide(Number(dot.dataset.labDot || 0)));
@@ -85,19 +139,44 @@ export function initLabs(): void {
     prevDeckBtn?.addEventListener('click', () => goToSlide(activeIdx - 1));
     nextDeckBtn?.addEventListener('click', () => goToSlide(activeIdx + 1));
 
+    const onScrollSettled = () => {
+      if (lockedTarget !== null) {
+        const dist = Math.abs(track.scrollLeft - slideLeft(lockedTarget));
+        if (dist <= 4) {
+          lockedTarget = null;
+          clearTimeout(unlockTimer);
+        }
+        return;
+      }
+      const nearest = nearestSlideIndex();
+      if (nearest !== activeIdx) syncDeckUI(nearest, true);
+    };
+
     let scrollTimer = 0;
     track.addEventListener(
       'scroll',
       () => {
         clearTimeout(scrollTimer);
-        scrollTimer = window.setTimeout(() => {
-          const width = track.clientWidth || 1;
-          const nearest = Math.round(track.scrollLeft / width);
-          if (nearest !== activeIdx) syncDeckUI(nearest);
-        }, 60);
+        scrollTimer = window.setTimeout(onScrollSettled, 90);
       },
       { passive: true },
     );
+    track.addEventListener('scrollend', () => {
+      clearTimeout(scrollTimer);
+      lockedTarget = null;
+      clearTimeout(unlockTimer);
+      const nearest = nearestSlideIndex();
+      if (nearest !== activeIdx) syncDeckUI(nearest, true);
+    });
+
+    // Keep active slide aligned on viewport resize
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        track.scrollTo({ left: slideLeft(activeIdx), behavior: 'instant' });
+      }, 60);
+    });
 
     track.addEventListener('keydown', e => {
       if ((e.target as HTMLElement)?.closest('input,button,select,textarea,a')) return;
@@ -112,12 +191,17 @@ export function initLabs(): void {
 
     const syncHashSlide = (instant: boolean) => {
       const hashId = location.hash.replace(/^#/, '');
-      if (!hashId) return;
+      if (!hashId) {
+        syncDeckUI(0, false);
+        track.scrollTo({ left: 0, behavior: 'instant' });
+        return;
+      }
       const idx = slides.findIndex(s => s.id === hashId);
       if (idx >= 0) goToSlide(idx, instant);
     };
-    syncDeckUI(0);
-    syncHashSlide(true);
+    syncDeckUI(0, false);
+    // Defer initial hash scroll one frame so browser native anchor jump cannot override us
+    requestAnimationFrame(() => syncHashSlide(true));
     window.addEventListener('hashchange', () => syncHashSlide(false));
   }
 

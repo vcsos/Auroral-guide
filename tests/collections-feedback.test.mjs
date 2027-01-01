@@ -318,4 +318,9 @@ test('lab SVG illustrations strictly follow Aurora technical ink & hatching spec
     assert.match(svg, /fill="#EDF3F8"/, `${name} must use #EDF3F8 hatching base`);
     assert.match(svg, /#235DA3/, `${name} must include #235DA3 accent blue`);
   }
+  const pagesCss = fs.readFileSync(path.resolve('src/styles/pages.css'), 'utf8');
+  const labsTs = fs.readFileSync(path.resolve('src/scripts/labs.ts'), 'utf8');
+  assert.match(pagesCss, /\.lab-deck-track\{[^}]*position:relative/, '.lab-deck-track must establish positioning context');
+  assert.doesNotMatch(pagesCss, /scroll-snap-stop:always/, '.lab-card must not block multi-slide jumps with scroll-snap-stop:always');
+  assert.match(labsTs, /target\.offsetLeft\s*-\s*first\.offsetLeft/, 'slideLeft must subtract first slide offsetLeft');
 });

@@ -531,13 +531,14 @@ button.fp-cell[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1p
 .lab-deck-nav button{display:inline-flex;align-items:center;gap:var(--s1)}
 .lab-deck-nav button:disabled{opacity:.42;cursor:not-allowed}
 .lab-deck-track{
-  display:flex;gap:var(--s4);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  position:relative;display:flex;align-items:flex-start;gap:var(--s4);
+  overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
   overscroll-behavior-x:contain;padding-bottom:var(--s2);scrollbar-width:none
 }
 .lab-deck-track::-webkit-scrollbar{display:none}
 @media(prefers-reduced-motion:reduce){.lab-deck-track{scroll-behavior:auto}}
 .lab-card{
-  position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;
+  position:relative;box-sizing:border-box;flex:0 0 100%;width:100%;min-width:0;scroll-snap-align:start;
   padding:var(--s6);background:var(--paper);border:var(--border);border-radius:var(--radius-block);overflow:hidden
 }
 .lab-card-band{
