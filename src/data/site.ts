@@ -210,8 +210,8 @@ export const PROFILE = {
   brandTag: 'github.com/vcsos',
   github: 'https://github.com/vcsos',
   githubHandle: 'vcsos',
-  // 若博客源码仓库公开，填入 "owner/repo" 即可在文章纠错弹窗中启用 GitHub Issue 草稿入口；留空则仅展示复制反馈与联系作者。
-  repo: '',
+  // 博客源码仓库（公开）：用于文章底部「提交纠错」弹窗自动生成 GitHub Issue 草稿链接
+  repo: 'vcsos/Auroral-guide',
   wechatQr: '/assets/wechat-qr.webp',
   wechatHint: '扫码加微信，欢迎备注来源（如：Aurora 博客 / 技术交流）。',
 };
