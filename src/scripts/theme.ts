@@ -1,5 +1,5 @@
 import { ic } from '../utils/icons';
-import { readStore, saveStore, hydrateNoteRows, toggleBookmarkById, restoreModalFocus } from './storage';
+import { readStore, saveStore, hydrateNoteRows, toggleBookmarkById, restoreModalFocus, watchStore } from './storage';
 
 export function isNightMode(): boolean {
   return document.documentElement.classList.contains('night') || readStore('night') === 'true';
@@ -37,6 +37,8 @@ export function initGlobalShell(): void {
   // Sync initial night class onto body & button icons
   applyTheme(readStore('night') === 'true');
   hydrateNoteRows();
+  watchStore(['night'], () => applyTheme(readStore('night') === 'true'));
+  watchStore(['bookmarks', 'done', 'reading'], hydrateNoteRows);
 
   // This only changes the hint. Both shortcuts work on every platform.
   if (/\b(?:Macintosh|Mac OS X|iPhone|iPad|iPod)\b/i.test(navigator.userAgent)) {

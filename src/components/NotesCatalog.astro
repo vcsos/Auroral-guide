@@ -74,7 +74,7 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
 
   <script type="application/json" id="library-resume-data" set:html={JSON.stringify(resumeCandidates)} />
   <script>
-    import { announce, getCompleted, getReadingMap } from '../scripts/storage';
+    import { announce, getCompleted, getReadingMap, watchStore } from '../scripts/storage';
     import { esc, withBase } from '../utils/paths';
     import { ic } from '../utils/icons';
 
@@ -84,21 +84,25 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
       ? JSON.parse(dataEl.textContent || '[]')
       : [];
     const validIds = new Set(candidates.map(c => c.id));
-    const completed = getCompleted(validIds);
-    const reading = getReadingMap();
+    function syncProgress() {
+      const completed = getCompleted(validIds);
+      const reading = getReadingMap();
 
-    // Populate "上次读到" bar if user has an unfinished article in this view
-    if (lastReadBox) {
-      const resume = candidates
-        .filter(n => reading[n.id]?.progress && !completed.has(n.id))
-        .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
-      if (resume) {
-        const base = document.body.dataset.base || '/';
-        const partTitle = resume.chapters[reading[resume.id].part] || resume.chapters[0] || '';
-        lastReadBox.innerHTML = `<a href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">上次读到 · ${esc(resume.shortTitle)} <span class="resume-part"><i>/</i> ${esc(partTitle)} ${ic('right', 15)}</span></a>`;
-        lastReadBox.hidden = false;
+      // Populate "上次读到" bar if user has an unfinished article in this view
+      if (lastReadBox) {
+        const resume = candidates
+          .filter(n => reading[n.id]?.progress && !completed.has(n.id))
+          .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
+        if (resume) {
+          const base = document.body.dataset.base || '/';
+          const partTitle = resume.chapters[reading[resume.id].part] || resume.chapters[0] || '';
+          lastReadBox.innerHTML = `<a href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">上次读到 · ${esc(resume.shortTitle)} <span class="resume-part"><i>/</i> ${esc(partTitle)} ${ic('right', 15)}</span></a>`;
+        }
+        lastReadBox.hidden = !resume;
       }
     }
+    syncProgress();
+    watchStore(['reading', 'done'], syncProgress);
 
     // Scope filtering (全部文章 / 未读完 / 已读)
     const rowsBox = document.getElementById('library-rows');
@@ -136,6 +140,7 @@ const pageTitle = activeShelf ? `${activeShelf.title} · 技术笔记 · Aurora`
     }
 
     if (currentScope !== 'all') applyScope(currentScope);
+    watchStore(['done'], () => applyScope(currentScope));
 
     document.addEventListener('click', e => {
       const btn = (e.target as HTMLElement)?.closest<HTMLButtonElement>('button[data-do="scope"]');

@@ -102,7 +102,7 @@ const notesMeta = allNotes.map(n => ({
 
   <script type="application/json" id="home-notes-meta" set:html={JSON.stringify(notesMeta)} />
   <script>
-    import { getCompleted, getReadingMap } from '../scripts/storage';
+    import { getCompleted, getReadingMap, watchStore } from '../scripts/storage';
     import { esc, withBase } from '../utils/paths';
     import { ic } from '../utils/icons';
 
@@ -112,15 +112,22 @@ const notesMeta = allNotes.map(n => ({
     if (metaEl && pickBox) {
       const notes: { id: string; shortTitle: string }[] = JSON.parse(metaEl.textContent || '[]');
       const validIds = new Set(notes.map(n => n.id));
-      const completed = getCompleted(validIds);
-      const reading = getReadingMap();
-      const resume = notes
-        .filter(n => reading[n.id]?.progress && !completed.has(n.id))
-        .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
-      if (resume) {
-        const base = document.body.dataset.base || '/';
-        pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${reading[resume.id].part + 1} 节 ${ic('right', 14)}</a>`;
-      }
+      const fallback = pickBox.innerHTML;
+      const syncProgress = () => {
+        const completed = getCompleted(validIds);
+        const reading = getReadingMap();
+        const resume = notes
+          .filter(n => reading[n.id]?.progress && !completed.has(n.id))
+          .sort((a, b) => (reading[b.id].updated || reading[b.id].at) - (reading[a.id].updated || reading[a.id].at))[0];
+        if (resume) {
+          const base = document.body.dataset.base || '/';
+          pickBox.innerHTML = `<span>继续阅读</span><a class="issue" href="${withBase(`/notes/${resume.id}`, base)}" data-resume="${esc(resume.id)}">${esc(resume.shortTitle)} · 第 ${reading[resume.id].part + 1} 节 ${ic('right', 14)}</a>`;
+        } else {
+          pickBox.innerHTML = fallback;
+        }
+      };
+      syncProgress();
+      watchStore(['reading', 'done'], syncProgress);
     }
 
     // Featured / Latest tab toggle with history.state persistence

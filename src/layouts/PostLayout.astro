@@ -25,6 +25,7 @@ const articleHtml = (await Astro.slots.render('default'))
     if (id && id !== 'category' && !publishedIds.has(id)) return prefix;
     return prefix + ' href="' + withBase(href) + '"';
   });
+const imageCount = (articleHtml.match(/<img\b[^>]*\bclass="illustration"/g) || []).length;
 const shelfTitle = shelfById(note.data.dir)?.title || note.data.dir;
 const [headline, ...subParts] = note.data.title.split('：');
 const subtitle = subParts.join('：');
@@ -81,11 +82,52 @@ const bootPayload = {
     </aside>
 
     <article>
+      <!-- Apply the same validated values before any article content and on later Aa changes. -->
+      <script is:inline>
+        (() => {
+          const article = document.currentScript.parentElement;
+          const main = article.closest('main');
+          const root = getComputedStyle(document.documentElement);
+          const pixels = suffix => parseFloat(root.getPropertyValue('--reader-size' + suffix));
+          const minSize = pixels('-min') || 14, maxSize = pixels('-max') || 24;
+          const faces = ['sans', 'serif', 'misans'];
+          const defaults = { size: pixels('') || 18, tree: 0, face: 0, leading: 1, spacing: 1, measure: 2, paper: null, links: 1 };
+          const limits = { size: maxSize, tree: 1, leading: 2, spacing: 3, measure: 2, paper: 2, links: 1 };
+          function decode(raw) {
+            const result = { ...defaults };
+            try {
+              const values = JSON.parse(raw || '{}');
+              for (const [key, max] of Object.entries(limits)) {
+                const v = values[key];
+                if (Number.isInteger(v) && v >= (key === 'size' ? minSize : 0) && v <= max) result[key] = v;
+              }
+              result.face = values.face === 2 ? 1 : Math.max(0, faces.indexOf(values.face));
+            } catch {}
+            return result;
+          }
+          function paint(p) {
+            if (p.paper === null) delete main.dataset.paper;
+            else main.dataset.paper = String(p.paper);
+            const style = article.style;
+            style.setProperty('--reader-size', p.size + 'px');
+            style.setProperty('--reader-leading', 'var(--leading-' + ['tight', 'normal', 'loose'][p.leading] + ')');
+            style.setProperty('--reader-gap', 'var(--paragraph-' + ['xs', 'sm', 'md', 'lg'][p.spacing] + ')');
+            style.setProperty('--reader-font', ['var(--body-face)', 'var(--reader-serif)', 'var(--reader-misans)'][p.face]);
+            style.setProperty('--reader-width', 'var(--reader-' + ['comfort', 'standard', 'full'][p.measure] + ')');
+            article.classList.toggle('blue-links', p.links === 0);
+          }
+          article.readerSettings = { decode, paint, defaults, faces, minSize, maxSize, sizeStep: pixels('-step') || 1 };
+          article.classList.add('reader-enabled');
+          if (document.fullscreenEnabled) article.classList.add('can-fullscreen');
+          try { paint(decode(localStorage.getItem('a2-reader'))); } catch {}
+        })();
+      </script>
       <div class="crumb">
         <a href={withBase('/notes')}>技术笔记</a>
         <i>/</i>
         <a href={withBase(`/notes/category/${note.data.dir}`)}>{shelfTitle}</a>
         {note.data.draft && <strong>草稿预览</strong>}
+        {imageCount > 0 && <button data-do="image" class="gallery-link"><Fragment set:html={ic('gallery', 16)} />配图 {imageCount}</button>}
       </div>
 
       <h1>
@@ -108,7 +150,9 @@ const bootPayload = {
       <div class="meta">
         <div class="byline">
           <span title="作者"><Fragment set:html={ic('person', 16)} />{note.data.author}</span>
-          <time datetime={note.data.date} title="发布日期"><Fragment set:html={ic('calendar', 16)} />{note.data.date}</time>
+          <time datetime={note.data.date} title="发布日期"><Fragment set:html={ic('calendar', 16)} />{note.data.updated && '首发 '}{note.data.date}</time>
+          {note.data.updated && <time datetime={note.data.updated}>修订 {note.data.updated}</time>}
+          {note.data.env && <span class="note-env">{note.data.env}</span>}
           <span title="预计阅读时间"><Fragment set:html={ic('clock', 16)} />约 {note.data.minutes} 分钟</span>
         </div>
         <div class="actions">

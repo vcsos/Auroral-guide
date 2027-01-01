@@ -49,6 +49,18 @@ export function saveStore(key: string, value: string): boolean {
   }
 }
 
+// Cross-document updates only. Observers read the latest snapshot and never echo the event.
+export function watchStore(keys: string[], refresh: (cleared: boolean) => void): void {
+  const wanted = new Set(keys.map(key => 'a2-' + key));
+  window.addEventListener('storage', event => {
+    if (event.key !== null && !wanted.has(event.key)) return;
+    if (event.storageArea === localStorage) refresh(event.newValue === null);
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refresh(false);
+  });
+}
+
 export function getBookmarks(validIds?: Set<string>): Set<string> {
   const raw = (readStore('bookmarks') || '').split(',').filter(Boolean);
   return new Set(validIds ? raw.filter(id => validIds.has(id)) : raw);

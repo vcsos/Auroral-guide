@@ -7,6 +7,7 @@ import {
   readStore,
   saveStore,
   showModalDialog,
+  watchStore,
 } from './storage';
 import { isNightMode } from './theme';
 import { initShareCardBindings, type ShareNoteMeta } from './share-card';
@@ -18,17 +19,28 @@ export interface ReaderBootPayload {
   notesOrder: { id: string; title: string }[];
 }
 
-const PREF_OPTIONS: Record<string, string[]> = {
-  tree: ['书籍目录', '展开当前章', '全部展开'],
-  face: ['正文字体', '无衬线', '宋体', 'MiSans'],
-  leading: ['行间距', '紧凑', '标准', '宽松'],
-  spacing: ['段间距', '0.75×', '1×', '1.25×', '1.5×'],
-  measure: ['阅读宽度', '舒适', '标准', '全宽'],
-  paper: ['阅读背景', '纯白', '暖白', '深色'],
-  links: ['链接颜色', '微信蓝', '跟随主题'],
-};
+interface ReaderPrefs {
+  size: number;
+  tree: number;
+  face: number;
+  leading: number;
+  spacing: number;
+  measure: number;
+  paper: number | null;
+  links: number;
+}
 
-const FONT_CHOICES = ['sans', 'serif', 'misans'] as const;
+interface ReaderArticle extends HTMLElement {
+  readerSettings: {
+    decode: (raw: string | null) => ReaderPrefs;
+    paint: (prefs: ReaderPrefs) => void;
+    defaults: ReaderPrefs;
+    faces: string[];
+    minSize: number;
+    maxSize: number;
+    sizeStep: number;
+  };
+}
 
 function ragChartSvg(): string {
   return `<svg viewBox="0 0 760 228" role="img" aria-label="RAG 索引与检索流程图">
@@ -95,132 +107,6 @@ function ragChartButton(): HTMLElement {
   return box;
 }
 
-function renderNotes(): void {
-  const labels: Record<string, string> = {
-    NOTE: '说明',
-    TIP: '提示',
-    IMPORTANT: '重点',
-    WARNING: '注意',
-    CAUTION: '风险',
-  };
-  for (const el of document.querySelectorAll<HTMLElement>('.chapter blockquote, .chapter > p')) {
-    const body = el.querySelector('p') || el;
-    const text = body.firstChild as Text | null;
-    if (!text || text.nodeType !== 3) continue;
-    const marker = text.data.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*|^注意：/);
-    if (!marker) continue;
-    const kind = marker[1] || 'WARNING';
-    el.classList.add('callout', kind);
-    text.data = text.data.slice(marker[0].length);
-    const label = document.createElement('b');
-    label.innerHTML = ic(['WARNING', 'CAUTION'].includes(kind) ? 'warning' : 'info', 16) + ' ' + labels[kind];
-    body.prepend(label);
-  }
-  const flow = document.querySelector('.ink-flow');
-  if (flow) flow.after(ragChartButton());
-}
-
-function enhanceCode(block: HTMLElement, pre: HTMLPreElement, code: HTMLElement, lang: string): void {
-  const lines = (code.textContent || '').split('\n');
-  if (lines.at(-1) === '') lines.pop();
-  const controls = block.querySelector<HTMLElement>('.snippet-head')!;
-  const mark = code.dataset.lines || '';
-  const numbers = new Set<number>();
-  for (const range of mark.split(',')) {
-    const [from, to = from] = range.split('-').map(Number);
-    if (from > 0) for (let i = from; i <= Math.min(to, lines.length); i++) numbers.add(i);
-  }
-  if (code.dataset.file) {
-    const span = controls.querySelector('span');
-    if (span) span.textContent += ' · ' + code.dataset.file;
-  }
-
-  const count = document.createElement('button');
-  count.textContent = '行号';
-  count.setAttribute('aria-pressed', 'false');
-  count.onclick = () => {
-    if (pre.classList.contains('soft-wrap')) {
-      controls.querySelector<HTMLButtonElement>('[data-do="wrap"]')?.click();
-    }
-    count.setAttribute('aria-pressed', String(pre.classList.toggle('numbered')));
-  };
-  controls.querySelector('[data-do="wrap"]')?.before(count);
-
-  if (document.fullscreenEnabled) {
-    const zoom = document.createElement('button');
-    zoom.innerHTML = ic('expand', 16);
-    zoom.className = 'zoom-code';
-    zoom.setAttribute('aria-label', '全屏代码');
-    zoom.title = '全屏代码';
-    zoom.onclick = async () => {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        return;
-      }
-      try {
-        await block.requestFullscreen();
-      } catch {
-        notify('当前浏览器不支持全屏');
-      }
-    };
-    controls.append(zoom);
-  }
-
-  if (lines.length > 28) {
-    const expand = document.createElement('button');
-    expand.className = 'unfold-code';
-    const toggle = (collapsed: boolean) => {
-      block.classList.toggle('collapsed', collapsed);
-      expand.setAttribute('aria-expanded', String(!collapsed));
-      expand.textContent = collapsed ? `展开全部 ${lines.length} 行` : '收起代码';
-    };
-    toggle(true);
-    expand.onclick = () => {
-      const collapse = !block.classList.contains('collapsed');
-      toggle(collapse);
-      if (collapse && block.getBoundingClientRect().top < 0) block.scrollIntoView({ block: 'start' });
-    };
-    block.append(expand);
-  }
-
-  const source = code.textContent || '';
-  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-  const out = document.createDocumentFragment();
-  let index = 0;
-  function makeLine() {
-    const row = document.createElement('span');
-    row.className = 'source-line';
-    row.dataset.line = String(++index);
-    if (numbers.has(index)) row.classList.add('emphasis');
-    if (lang === 'diff') {
-      row.classList.add(lines[index - 1]?.startsWith('+') ? 'added' : lines[index - 1]?.startsWith('-') ? 'removed' : 'context');
-    }
-    out.append(row);
-    return row;
-  }
-  let row = makeLine();
-  for (const node of nodes) {
-    const pieces = node.data.split('\n');
-    pieces.forEach((piece, j) => {
-      if (j) {
-        out.append('\n');
-        row = makeLine();
-      }
-      if (!piece) return;
-      if (node.parentNode === code) row.append(piece);
-      else {
-        const token = node.parentNode!.cloneNode(false);
-        token.textContent = piece;
-        row.append(token);
-      }
-    });
-  }
-  if (!row.hasChildNodes() && source.endsWith('\n')) row.remove();
-  if (out.textContent === source) code.replaceChildren(out);
-}
-
 function setupCodeTabs(): void {
   for (const code of document.querySelectorAll<HTMLElement>('.chapter code[data-group]')) {
     const first = code.closest<HTMLElement>('.snippet');
@@ -253,35 +139,11 @@ function setupCodeTabs(): void {
 }
 
 function prepareChapters(): void {
-  renderNotes();
-  for (const cell of document.querySelectorAll<HTMLElement>('.table-scroll td')) {
-    if (/^[+−-]?[\d,]+(?:\.\d+)?%?$/.test(cell.textContent?.trim() || '')) {
-      cell.classList.add('numeric');
-    }
-  }
-  const images = [...document.querySelectorAll<HTMLImageElement>('.chapter img.illustration')];
-  if (images.length) {
-    document
-      .querySelector('.crumb')
-      ?.insertAdjacentHTML('beforeend', `<button data-do="image" class="gallery-link">${ic('gallery', 16)}配图 ${images.length}</button>`);
-  }
-  images.forEach((img, i) => {
-    const figure = document.createElement('figure');
-    figure.className = 'plate';
-    const button = document.createElement('button');
-    button.className = 'enlarge';
-    button.dataset.do = 'image';
-    button.dataset.index = String(i);
-    button.setAttribute('aria-label', '放大查看 ' + (img.alt || ''));
-    figure.append(button);
-    const parent = img.parentElement;
-    const host =
-      parent && parent.tagName === 'P' && parent.children.length === 1 && !(parent.textContent || '').trim()
-        ? parent
-        : img;
-    host.replaceWith(figure);
-    button.append(img);
-    img.addEventListener('error', () => {
+  document.querySelector('.ink-flow')?.after(ragChartButton());
+  for (const img of document.querySelectorAll<HTMLImageElement>('.plate img.illustration')) {
+    const button = img.closest('button')!;
+    const failed = () => {
+      if (button.hidden) return;
       const retry = document.createElement('button');
       retry.className = 'retry-img';
       retry.textContent = '图片加载失败，点击重试';
@@ -291,48 +153,11 @@ function prepareChapters(): void {
         img.src = img.src;
       };
       button.hidden = true;
-      figure.append(retry);
-    });
-  });
-
-  document.querySelectorAll<HTMLElement>('.chapter pre > code').forEach(code => {
-    const pre = code.parentNode as HTMLPreElement;
-    const lang = (code.className || '').replace(/^language-/, '');
-    const text = (code.textContent || '').trim();
-    const labelMap: Record<string, string> = {
-      java: 'Java',
-      shell: 'Shell',
-      bash: 'Shell',
-      markdown: 'Markdown',
-      typescript: 'TypeScript',
-      yml: 'YAML',
-      yaml: 'YAML',
+      button.after(retry);
     };
-    const label =
-      lang === 'latex'
-        ? /[├└]──/.test(text)
-          ? '目录结构'
-          : text.startsWith('---')
-            ? 'YAML'
-            : text.startsWith('# ')
-              ? 'Markdown'
-              : text.startsWith('data:')
-                ? 'SSE'
-                : text.startsWith('feat(')
-                  ? '提交说明'
-                  : '示例'
-        : labelMap[lang] || lang.toUpperCase() || '示例';
-    if (lang === 'latex' && label === '示例') code.className = 'language-text';
-    const block = document.createElement('div');
-    block.className = 'snippet';
-    block.innerHTML = `<div class="snippet-head"><span>${esc(label)}</span>
-      <button data-do="wrap" aria-pressed="false">自动换行</button>
-      <button data-do="copy-code">${ic('copy', 16)}复制代码</button></div>`;
-    pre.replaceWith(block);
-    block.append(pre);
-    enhanceCode(block, pre, code, lang);
-  });
-
+    img.addEventListener('error', failed);
+    if (img.complete && !img.naturalWidth) failed();
+  }
   setupCodeTabs();
   const selected = document.querySelector<HTMLElement>('.left .selected');
   if (selected && selected.parentElement && selected.offsetTop + selected.offsetHeight > selected.parentElement.clientHeight) {
@@ -524,39 +349,9 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   let previousSub: string | undefined;
   let previousActive: HTMLElement | null = null;
 
-  const rootStyle = getComputedStyle(document.documentElement);
-  const readerPixels = (suffix: string) => parseFloat(rootStyle.getPropertyValue('--reader-size' + suffix));
-  const minSize = readerPixels('-min') || 14;
-  const maxSize = readerPixels('-max') || 24;
-  const sizeStep = readerPixels('-step') || 1;
-  const defaults = {
-    size: readerPixels('') || 18,
-    tree: 0,
-    face: 0,
-    leading: 1,
-    spacing: 1,
-    measure: 2,
-    paper: null as number | null,
-    links: 1,
-  };
-  let prefs = { ...defaults };
-  try {
-    const values = JSON.parse(readStore('reader') || '{}');
-    values.face =
-      typeof values.face === 'string'
-        ? Math.max(0, FONT_CHOICES.indexOf(values.face as any))
-        : values.face === 2
-          ? 1
-          : 0;
-    for (const k of Object.keys(defaults) as (keyof typeof defaults)[]) {
-      const v = values[k];
-      const upper = k === 'size' ? maxSize : PREF_OPTIONS[k].length - 2;
-      const lower = k === 'size' ? minSize : 0;
-      if (Number.isInteger(v) && v >= lower && v <= upper) {
-        (prefs as any)[k] = v;
-      }
-    }
-  } catch {}
+  const { decode, paint, defaults, faces, minSize, maxSize, sizeStep } =
+    main.querySelector<ReaderArticle>('.reading article')!.readerSettings;
+  let prefs = decode(readStore('reader'));
 
   function setBranch(b: HTMLElement, open: boolean) {
     b.setAttribute('aria-expanded', String(open));
@@ -641,21 +436,9 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
 
   function applyPrefs() {
     const box = document.querySelector<HTMLElement>('#preferences');
-    const article = document.querySelector<HTMLElement>('.reading article');
-    if (!box || !article) return;
+    if (!box) return;
     const paper = prefs.paper ?? (isNightMode() ? 2 : 0);
-    if (prefs.paper === null) delete main.dataset.paper;
-    else main.dataset.paper = String(paper);
-
-    article.style.setProperty('--reader-size', prefs.size + 'px');
-    article.style.setProperty('--reader-leading', 'var(--leading-' + ['tight', 'normal', 'loose'][prefs.leading] + ')');
-    article.style.setProperty('--reader-gap', 'var(--paragraph-' + ['xs', 'sm', 'md', 'lg'][prefs.spacing] + ')');
-    article.style.setProperty(
-      '--reader-font',
-      ['var(--body-face)', 'var(--reader-serif)', 'var(--reader-misans)'][prefs.face],
-    );
-    article.style.setProperty('--reader-width', 'var(--reader-' + ['comfort', 'standard', 'full'][prefs.measure] + ')');
-    article.classList.toggle('blue-links', prefs.links === 0);
+    paint(prefs);
     const out = box.querySelector('output');
     if (out) out.textContent = prefs.size + ' px';
     for (const b of box.querySelectorAll<HTMLButtonElement>('[data-pref]')) {
@@ -677,8 +460,8 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
       if (!b || b.hasAttribute('popovertarget')) return;
       if (b.hasAttribute('data-reset')) prefs = { ...defaults };
       else if (b.dataset.step) prefs.size += Number(b.dataset.step) * sizeStep;
-      else if (b.dataset.pref) (prefs as any)[b.dataset.pref] = Number(b.dataset.choice);
-      saveStore('reader', JSON.stringify({ ...prefs, face: FONT_CHOICES[prefs.face] }));
+      else if (b.dataset.pref) prefs[b.dataset.pref as keyof ReaderPrefs] = Number(b.dataset.choice);
+      saveStore('reader', JSON.stringify({ ...prefs, face: faces[prefs.face] }));
       applyPrefs();
       if (b.dataset.pref === 'tree' || b.hasAttribute('data-reset')) syncTree(lastChapter, true);
       placePanel();
@@ -687,6 +470,12 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     applyPrefs();
   }
   window.addEventListener('aurora:theme-changed', () => applyPrefs());
+  watchStore(['reader'], () => {
+    prefs = decode(readStore('reader'));
+    applyPrefs();
+    syncTree(lastChapter, true);
+    placePanel();
+  });
 
   // Chapter search filtering
   for (const input of document.querySelectorAll<HTMLInputElement>('.toc-search input')) {
@@ -735,7 +524,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   watchOverflow();
 
   // Reading progress & finish state
-  const completed = getCompleted();
+  let completed = getCompleted();
   const reading = getReadingMap();
   const old = reading[note.id];
   reading[note.id] = {
@@ -751,7 +540,17 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     if (!pendingWrite) return;
     clearTimeout(pendingWrite);
     pendingWrite = 0;
-    saveStore('reading', JSON.stringify(reading));
+    // Another tab can have advanced a different article during the debounce.
+    const latest = getReadingMap();
+    const current = reading[note.id];
+    const remote = latest[note.id];
+    if (remote && remote.updated > current.updated) {
+      reading[note.id] = remote;
+      return;
+    }
+    if (remote?.hidden && remote.at >= current.at && remote.updated >= current.updated) return;
+    latest[note.id] = { ...current, at: Math.max(current.at, remote?.at || 0) };
+    saveStore('reading', JSON.stringify(latest));
   }
   function scheduleSave() {
     clearTimeout(pendingWrite);
@@ -799,6 +598,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
   }
 
   function markRead(done: boolean) {
+    completed = getCompleted();
     if (done) completed.add(note.id);
     else completed.delete(note.id);
     saveStore('done', [...completed].join(','));
@@ -806,6 +606,19 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
     document.querySelector('.reading')?.classList.toggle('looking', lookup && !done);
   }
   setFinishUI();
+  watchStore(['done'], () => {
+    completed = getCompleted();
+    setFinishUI();
+    document.querySelector('.reading')?.classList.toggle('looking', lookup && !completed.has(note.id));
+  });
+  watchStore(['reading'], cleared => {
+    const remote = getReadingMap()[note.id];
+    if (cleared || (remote && remote.updated > reading[note.id].updated) || !pendingWrite) {
+      clearTimeout(pendingWrite);
+      pendingWrite = 0;
+      reading[note.id] = remote || { at: Date.now(), updated: 0, progress: 0, part: 0, hidden: true };
+    }
+  });
 
   function remember() {
     if (!scrolling) return;
@@ -1093,13 +906,30 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
         notify('已记录当前阅读位置');
         break;
       }
+      case 'fullscreen': {
+        const block = b.closest<HTMLElement>('.snippet');
+        if (!block || !document.fullscreenEnabled) break;
+        const pending = document.fullscreenElement ? document.exitFullscreen() : block.requestFullscreen();
+        pending.catch(() => notify('当前浏览器不支持全屏'));
+        break;
+      }
+      case 'unfold': {
+        const block = b.closest<HTMLElement>('.snippet')!;
+        const collapsed = block.classList.toggle('collapsed');
+        b.setAttribute('aria-expanded', String(!collapsed));
+        b.textContent = collapsed ? `展开全部 ${b.dataset.count} 行` : '收起代码';
+        if (collapsed && block.getBoundingClientRect().top < 0) block.scrollIntoView({ block: 'start' });
+        break;
+      }
+      case 'numbers':
       case 'wrap': {
-        const pre = b.closest('.snippet')?.querySelector('pre');
-        if (!pre) break;
-        if (pre.classList.contains('numbered')) {
-          pre.closest('.snippet')?.querySelector<HTMLButtonElement>('.snippet-head button')?.click();
-        }
-        b.setAttribute('aria-pressed', String(pre.classList.toggle('soft-wrap')));
+        const block = b.closest('.snippet');
+        const pre = block?.querySelector('pre');
+        if (!block || !pre) break;
+        const wrap = b.dataset.do === 'wrap';
+        pre.classList.remove(wrap ? 'numbered' : 'soft-wrap');
+        block.querySelector(wrap ? '[data-do="numbers"]' : '[data-do="wrap"]')?.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-pressed', String(pre.classList.toggle(wrap ? 'soft-wrap' : 'numbered')));
         checkOverflow(pre);
         break;
       }
@@ -1128,6 +958,7 @@ export async function initReader(payload: ReaderBootPayload): Promise<void> {
           travel = 0;
           reading[note.id].progress = 0;
           reading[note.id].part = 0;
+          reading[note.id].updated = Date.now();
           scheduleSave();
           scrollTo(0, 0);
         }

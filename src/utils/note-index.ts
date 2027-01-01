@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
+const dateField = z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.string().date());
+
 // Shared by the Astro collection, search, fonts and the Obsidian importer.
 export const noteSchema = z.object({
   title: z.string().trim().min(1),
   rawTitle: z.string(),
   shortTitle: z.string().trim().min(1),
   dir: z.enum(['java', 'ai', 'database', 'tools']),
-  date: z.preprocess(value => value instanceof Date ? value.toISOString().slice(0, 10) : value, z.string().date()),
+  date: dateField,
+  updated: dateField.optional(),
+  env: z.string().trim().min(1).optional(),
   minutes: z.number().int().positive(),
   intro: z.string(),
   author: z.string().default('Aurora'),
@@ -15,6 +19,8 @@ export const noteSchema = z.object({
   featuredOrder: z.number().int().positive().optional(),
   featuredTitle: z.string().optional(),
   featuredIntro: z.string().optional(),
+}).refine(data => !data.updated || data.updated >= data.date, {
+  path: ['updated'], message: '修订日期不能早于发布日期',
 });
 
 export type NoteData = z.infer<typeof noteSchema>;
@@ -54,5 +60,7 @@ export function createNoteIndex<T extends { id: string; data: NoteData }>(entrie
     const match = /^\/notes\/([^/#?]+)(?:[/?#]|$)/.exec(href);
     return !match || match[1] === 'category' || byId.has(match[1]);
   }
-  return { notes, drafts, byId, featured, canLink };
+  const latestRevision = notes.filter(n => n.data.updated)
+    .sort((a, b) => b.data.updated!.localeCompare(a.data.updated!) || byDate(a, b))[0];
+  return { notes, drafts, byId, featured, latestRevision, canLink };
 }

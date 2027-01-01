@@ -656,7 +656,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
   font-style: normal;
   font-weight: 250 900;
   font-display: swap;
-  src: url("/assets/fonts/subsets/symbols-fallback.d5481825671b.woff2") format("woff2");
-  unicode-range: U+2190,U+2192,U+2318,U+2500,U+2502,U+2514,U+251C,U+26A0,U+2713;
+  src: url("/assets/fonts/subsets/symbols-fallback.ee1bc31a8f4b.woff2") format("woff2");
+  unicode-range: U+2010-2011,U+2190,U+2192,U+2318,U+2500,U+2502,U+2514,U+251C,U+26A0,U+2713;
 }
 /* END generated font faces */

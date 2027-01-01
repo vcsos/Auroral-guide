@@ -92,6 +92,8 @@ git log -n 3 --oneline -- src/pages/index.astro
 | --- | --- | --- |
 | `author` | 默认 `"Aurora"` | 署名和搜索作者。 |
 | `license` | 默认 `false` | 设为 `true` 会在文末显示 `CC BY-NC-SA 4.0`。按文章实际授权填写。 |
+| `updated` | `"2026-12-20"` | 最近修订日期，格式与 `date` 一致，不能早于首发。填写后作者栏会同时显示两个日期，列表仍按首发日期排序。 |
+| `env` | `"Java 21 · Spring AI 1.0"` | 显示在作者栏。填入本篇实际使用的工具或框架版本，留空时省略整个字段。 |
 | `draft` | 项目原生笔记省略时默认 `false` | 设为 `true` 隐藏。首次导入无状态的外部原稿默认是草稿。请使用布尔值。 |
 | `featuredOrder` | 例如 `2` | 首页及空搜索推荐共用的顺序。正整数越小越靠前，同号按日期倒序、再按 ID 排。普通文章省略。 |
 | `featuredTitle` | `"哪次提交改了首页？"` | 首页精选卡片短标题，省略时回退到 `title`。 |
@@ -105,6 +107,8 @@ git log -n 3 --oneline -- src/pages/index.astro
 - 第一个 `##` 对应 `#part0`，第二个对应 `#part1`，第一个章节下的第一个 `###` 是 `#part0-0`。开头先放正文或图片会自动生成「导读」，占用 `#part0`。需要导言时明确写 `## 导读`。
 - 插入、删除或移动章节后，检查旧深链与续读位置。文章页的复制章节链接按钮可以取得新地址。`rag-basics` 第 0、9 章还有 [专用插图和旁注](../src/plugins/rehype-aurora-article.mjs)，改顺序要同步检查。
 - 代码用三个反引号包围，首行注明 `java`、`bash`、`sql`、`json` 或 `typescript` 等语言。表格按标准 Markdown 写，阅读器会加横向滚动容器。正文图片单独成段，前后各留一空行。
+- 在代码围栏首行写 `java title="Main.java" {2,4-6}` 可显示文件名并强调指定行。超过 28 行的代码默认折叠，复制仍取全文。关闭 JavaScript 时展示完整代码。按 Ctrl+P / ⌘P 打印或另存 PDF 会隐藏操作栏和两侧目录，自动展开长代码并换行。
+- 提示框首行写 `> [!TIP]`，下一行写 `> 你的提示内容`。同样支持 `NOTE`、`IMPORTANT`、`WARNING` 和 `CAUTION`。静态结构由 [阅读器构建插件](../src/plugins/reader-blocks.mjs) 生成。
 - 同篇链接可用 `[再看某个文件](#part1)`。跨篇可用 `[读 Git 入门](/notes/git)`。阅读布局会给站内根路径和正文图片补部署前缀，未发布文章的链接保留文字、隐藏跳转。`.astro` 文件中的站内链接统一使用 `withBase()`。
 
 ## 3 设置 Obsidian
@@ -239,7 +243,7 @@ npm run notes -- publish git-history
 
 #### 图片优化与查重
 
-[Astro 的 public 图片规则](https://docs.astro.build/en/guides/images/) 是原样复制。本站的 [Markdown 插件](../src/plugins/rehype-aurora-article.mjs) 会为能识别的本地 WebP 读取宽高并设置懒加载、异步解码，[阅读脚本](../src/scripts/reader.ts) 提供看图器。手动放入 `public` 的原图需要自行压缩。
+[Astro 的 public 图片规则](https://docs.astro.build/en/guides/images/) 是原样复制。本站的 [Markdown 插件](../src/plugins/rehype-aurora-article.mjs) 通过 Sharp 为可识别的本地 WebP、PNG、JPEG、SVG 等图片读取宽高，并设置懒加载、异步解码。构建只读取尺寸，手动放入 `public` 的原图需要自行压缩。单独成段的图片可直接点击放大，行内图与链接图片保留原排版。
 
 以下是建议起点，可按放大后的文字清晰度调整。当前 29 张文章配图共约 2.8 MiB，最大的约 196 KiB。优先处理新增大图，现有图片可以保留。
 
@@ -300,7 +304,7 @@ Get-ChildItem -LiteralPath .\public\assets\articles -File -Recurse |
 | --- | --- | --- |
 | 网页标题、默认描述、站点图标 | [BaseLayout.astro](../src/layouts/BaseLayout.astro) | 页面传入的 `title`、`description` 优先。图标在 `public/assets/mark.svg`。 |
 | 站名、顶部导航、GitHub | [Header.astro](../src/components/Header.astro) | 桌面导航看 `sections`，手机菜单还要改 [finder.ts](../src/scripts/finder.ts) 的 `openMenuModal` 和 `GITHUB_URL`。 |
-| 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 「最近修订」只在首页显示，文案和链接均需手动更新。 |
+| 页脚版权、最近修订、底部按钮 | [Footer.astro](../src/components/Footer.astro) | 首页自动选取 `updated` 最新的公开笔记。没有修订日期时保留原有 RAG 提示，撤回对应笔记后隐藏。 |
 | 二级导航 | [NotebookHead.astro](../src/components/NotebookHead.astro) · [SectionHead.astro](../src/components/SectionHead.astro) | 前者管笔记与路线，后者管项目、精选标题及关于栏目。 |
 | 搜索入口、收藏、历史 | [SearchBar.astro](../src/components/SearchBar.astro) · [finder.ts](../src/scripts/finder.ts) | 索引由 [build-search-index.mjs](../scripts/build-search-index.mjs) 生成。快捷键提示和全局主题在 [theme.ts](../src/scripts/theme.ts)。 |
 | 文章列表行、收藏反馈 | [NoteRow.astro](../src/components/NoteRow.astro) · [storage.ts](../src/scripts/storage.ts) | 改动会影响首页、笔记列表、项目及指南中的相关笔记。 |
@@ -400,6 +404,8 @@ npm run preview
 
 - `fonts` 增量补字。`npm run build` 会在生成搜索索引和只读核验字体前先检查笔记源文件、配图、`site.ts` 关联与 Astro 模板静态链接，在 `astro build` 清理草稿旧图副本后再核对 `dist/` 页面、图片、站内路径、阅读器章节锚点与搜索索引。常规更新无需重排字体，也不要改动 MiSans 原件。
 - 自动检查报错统一按 `相对路径:行:列 [出错目标] 原因` 输出（在 `site.ts` 或 JSON 中还会附带字段路径，如 `TRACKS[0].ids[1]`），可直接跳到对应源文件或构建 HTML 排错，失败时返回非零退出码。
+- 构建后检查每个 CSS 文件里的本地 `url(...)`，相对路径以样式表为准。子路径部署可执行 `npm run build -- --base /aurora`，再用 `npm run audit -- --dist --base /aurora` 复查。若报部署前缀或大小写错误，根据输出定位到源样式或生成器，保留字体生成区的统一路径。切回根路径时重新执行 `npm run build`。
+- 搜索验收可输入 `redis缓存穿透`、`java线程池` 和 `springboot`。标题、章节标题、摘要和正文依次参与排序，词频用于同级排序。另开同一站点的标签页，切换主题、收藏、已读或 Aa 后，确认另一页同步更新。进度同步只刷新记录，不会强制另一页滚动。
 - 不触发构建时，可单独运行以下只读检查命令：
 
 | 只读检查命令 | 用途 |

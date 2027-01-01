@@ -1,3 +1,4 @@
+import { matchesSearch, matchNote, searchTerms, type NoteMatch, type SearchNoteItem } from '../utils/search-match';
 import { ic, GITHUB_MARK } from '../utils/icons';
 import { esc, withBase } from '../utils/paths';
 import {
@@ -9,23 +10,9 @@ import {
   saveStore,
   showModalDialog,
   statusTextOf,
+  watchStore,
 } from './storage';
 import { isNightMode } from './theme';
-
-export interface SearchNoteItem {
-  id: string;
-  dir: string;
-  category: string;
-  title: string;
-  shortTitle: string;
-  rawTitle: string;
-  featuredTitle?: string;
-  intro: string;
-  date: string;
-  author: string;
-  chapterTitles: string[];
-  sections: string[];
-}
 
 export interface SearchIndexPayload {
   featuredIds: string[];
@@ -138,7 +125,7 @@ function cachePanel(): void {
 
 function finderRow(
   n: SearchNoteItem,
-  query: string,
+  match: NoteMatch | undefined,
   bookmarks: Set<string>,
   completed: Set<string>,
   reading: ReturnType<typeof getReadingMap>,
@@ -151,26 +138,16 @@ function finderRow(
   let target = withBase(`/notes/${n.id}`, baseOf());
   let term = '';
 
-  if (query && panelTab === 'search') {
-    const terms = query.split(/\s+/).sort((a, b) => b.length - a.length);
-    const i = n.sections.findIndex(s => terms.every(t => s.toLowerCase().includes(t)));
-    const part = i >= 0 ? i : n.sections.findIndex(s => terms.some(t => s.toLowerCase().includes(t)));
-    if (part >= 0) {
-      const text = n.sections[part];
-      const low = text.toLowerCase();
-      term = terms.find(t => low.includes(t)) || '';
-      const m = term ? low.indexOf(term) : -1;
-      if (m >= 0) {
-        summary =
-          (m > 12 ? '…' : '') +
-          esc(text.slice(Math.max(0, m - 12), m)) +
-          '<mark>' +
-          esc(text.slice(m, m + term.length)) +
-          '</mark>' +
-          esc(text.slice(m + term.length, m + 86));
-      }
-      target += `#part${part}`;
-    }
+  if (match && panelTab === 'search' && match.part >= 0) {
+    const { start: m, part } = match;
+    const text = n.sections[part];
+    term = match.term;
+    summary =
+      (m > 12 ? '…' : '') +
+      esc(text.slice(Math.max(0, m - 12), m)) +
+      '<mark>' + esc(term) + '</mark>' +
+      esc(text.slice(m + term.length, m + term.length + 86));
+    target += `#part${part}`;
   }
 
   return `<div class="result">
@@ -233,10 +210,8 @@ function refreshPanel(changedId?: string): void {
 
   const all = panelTab === 'search';
   const saved = panelTab === 'saved';
-  const terms = query ? query.split(/\s+/) : [];
-  const match = (str: string) => terms.every(q => str.toLowerCase().includes(q));
-  const rank = (n: SearchNoteItem) =>
-    Number(match(`${n.title} ${n.rawTitle} ${n.shortTitle} ${n.featuredTitle || ''}`));
+  const terms = searchTerms(query);
+  const match = (str: string) => matchesSearch(str, terms);
 
   const sortedNotes = [...indexData.notes].sort((a, b) => b.date.localeCompare(a.date));
   const featuredNotes = indexData.featuredIds.map(id => byId.get(id)).filter((x): x is SearchNoteItem => !!x);
@@ -249,12 +224,13 @@ function refreshPanel(changedId?: string): void {
       ? [...bookmarks].reverse().map(id => byId.get(id)).filter((x): x is SearchNoteItem => !!x)
       : historyList;
 
-  const hits = query
-    ? candidates.filter(n =>
-        match([n.title, n.shortTitle, n.rawTitle, n.featuredTitle || '', n.intro, n.author, n.category, ...n.sections].join(' ')),
-      )
-    : candidates;
-  if (query && all) hits.sort((a, b) => rank(b) - rank(a));
+  const matches = new Map<string, NoteMatch>();
+  const hits = query ? candidates.filter(note => {
+    const result = matchNote(note, terms);
+    if (result) matches.set(note.id, result);
+    return !!result;
+  }) : candidates;
+  if (query && all) hits.sort((a, b) => matches.get(b.id)!.score - matches.get(a.id)!.score);
 
   const work = all && query ? indexData.projects.filter(p => match([p.title, p.type, p.intro, p.stack, p.detail].join(' '))) : [];
   const repos = all && query ? indexData.repos.filter(row => match(row.join(' '))) : [];
@@ -290,7 +266,7 @@ function refreshPanel(changedId?: string): void {
 
   const base = baseOf();
   results.innerHTML =
-    hits.map(n => finderRow(n, query, bookmarks, completed, reading, savedAt)).join('') +
+    hits.map(n => finderRow(n, matches.get(n.id), bookmarks, completed, reading, savedAt)).join('') +
       goalsHit
         .map(
           g =>
@@ -457,6 +433,19 @@ export function initGlobalDialogs(): void {
   }
   document.addEventListener('compositionend', endComposition);
   document.addEventListener('focusout', endComposition);
+
+  watchStore(['bookmarks', 'done', 'reading', 'savedAt'], () => {
+    if (!dialog.open || !dialog.classList.contains('finder') || composingTarget) return;
+    const focused = document.activeElement?.closest<HTMLElement>('.results .hit, .results .save-post');
+    cachePanel();
+    refreshPanel();
+    if (focused) {
+      const replacement = [...dialog.querySelectorAll<HTMLElement>('.results .hit, .results .save-post')]
+        .find(el => focused.dataset.id ? el.dataset.id === focused.dataset.id
+          : el.getAttribute('href') === focused.getAttribute('href'));
+      (replacement || dialog.querySelector('input'))?.focus({ preventScroll: true });
+    }
+  });
 
   window.addEventListener('aurora:bookmarks-changed', (ev: Event) => {
     if (dialog.open && dialog.classList.contains('finder')) {

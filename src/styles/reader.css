@@ -26,6 +26,7 @@
 .meta{border-bottom:var(--border);padding-bottom:var(--s4);flex-wrap:wrap}
 .byline{flex-wrap:wrap;gap:var(--s2) var(--s5);font-variant-numeric:tabular-nums}
 .byline :is(span,time){gap:var(--s1);white-space:nowrap}
+.byline .note-env{white-space:normal;overflow-wrap:anywhere}
 .actions{gap:var(--s1)}
 #aa{font:var(--medium) var(--fs-row)/var(--lh-ui) var(--display)}
 #aa:hover,article:has(#preferences:popover-open) #aa,.actions [aria-pressed=true]{background:var(--pale);color:var(--blue)}
@@ -136,7 +137,9 @@
 .snippet pre,.viewport,.table-scroll{outline-offset:calc(-1 * var(--indicator))}
 .snippet pre{padding:var(--s4);tab-size:4;white-space:pre;overflow-wrap:normal;line-height:var(--lh-code)}
 .snippet pre.soft-wrap{white-space:pre-wrap;overflow-wrap:anywhere}
-.snippet.collapsed:not(:fullscreen) pre{max-height:var(--code-preview);overflow-y:hidden}
+.reader-enabled .snippet.collapsed:not(:fullscreen) pre{max-height:var(--code-preview);overflow-y:hidden}
+article:not(.can-fullscreen) .zoom-code,
+article:not(.reader-enabled) :is(.snippet-head button,.unfold-code,.gallery-link){display:none}
 .unfold-code{display:block;width:100%;border-top:var(--border);font:var(--fs-meta)/var(--lh-ui) var(--body-face);color:var(--blue)}
 .numbered .source-line:before{content:attr(data-line);display:inline-block;width:3ch;text-align:right;color:var(--muted);margin-right:2ch;user-select:none}
 .source-line.emphasis,.source-line.added{background:var(--pale);text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:var(--s1)}
@@ -257,4 +260,33 @@ html:has(body.immersive .chapter-tools){scroll-padding-top:calc(var(--bar) + var
   body:not(.immersive) .chapter-nav{display:none}
   body:not(.immersive) .chapter-tools{position:static}
   body:not(.immersive) .looking .adopt{position:fixed;background:var(--paper);min-height:var(--hit);padding-inline:var(--s4);border:var(--rule) solid var(--control-line)}
+}
+
+@media print{
+  @page{margin:16mm}
+  :root,body,main,.reading article,.reading article *{
+    background:transparent!important;color:#111!important;box-shadow:none!important
+  }
+  :root,body,main{background:#fff!important;color-scheme:light}
+  body{padding:0!important}
+  header,footer,dialog,.feedback,.progress,.skip,.reading>aside,
+  .reading :is(.crumb,.actions,.chapter-tools,.anchor-copy,.exit-focus,.related,.neighbours,.out,.rows,
+    .snippet-head button,.unfold-code,.chart-trigger,.code-group>div:first-child),
+  .reading article>h2,#preferences{display:none!important}
+  .reading,.reading article{display:block;width:100%;max-width:none;padding:0;margin:0}
+  .reading article{--copy-size:11pt;--copy-leading:1.6}
+  .chapter{margin-top:1.5em}
+  .chapter :is(h2,h3,h4),.snippet-head{break-after:avoid}
+  .snippet,.plate,.chapter tr{break-inside:avoid}
+  .code-group .snippet[hidden]{display:block!important}
+  .snippet,.snippet pre,.table-scroll,.chart-output{
+    max-height:none!important;overflow:visible!important;max-width:100%
+  }
+  .snippet pre,.snippet code,.snippet code span{
+    font-size:9pt;white-space:pre-wrap!important;overflow-wrap:anywhere
+  }
+  .numbered .source-line:before{display:none}
+  .chapter table{width:100%;min-width:0;table-layout:fixed}
+  .chapter :is(td,th){white-space:normal;overflow-wrap:anywhere;min-width:0}
+  .plate img{max-height:70vh;max-width:100%;height:auto;object-fit:contain}
 }

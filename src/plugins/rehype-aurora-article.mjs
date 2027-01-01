@@ -1,19 +1,27 @@
-import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
+import { markCallout, plate, snippet, textOf } from './reader-blocks.mjs';
 
-function readWebpDimensions(filePath) {
-  if (!fs.existsSync(filePath)) return null;
-  const buf = fs.readFileSync(filePath);
-  if (buf.length < 30 || buf.toString('ascii', 8, 12) !== 'WEBP') return null;
-  switch (buf.toString('ascii', 12, 16)) {
-    case 'VP8X':
-      return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1];
-    case 'VP8L':
-      return [(buf.readUInt32LE(21) & 16383) + 1, ((buf.readUInt32LE(21) >>> 14) & 16383) + 1];
-    case 'VP8 ':
-      return [buf.readUInt16LE(26) & 16383, buf.readUInt16LE(28) & 16383];
-    default:
-      return null;
+async function prepareImage(node) {
+  const props = node.properties;
+  const src = String(props.src);
+  props.className = ['illustration'];
+  props.loading = 'lazy';
+  props.decoding = 'async';
+  let url = src.split(/[?#]/)[0];
+  try { url = decodeURIComponent(url); } catch { return; }
+  props['data-title'] = String(props.title || path.basename(url, path.extname(url)));
+  delete props.title;
+  if (!url.startsWith('/') || url.startsWith('//') || url.includes('\\') || url.split('/').includes('..')) return;
+  const file = /^\/assets\/articles\/obsidian\/[0-9a-f]{64}\.webp$/.test(url)
+    ? path.resolve('src/note-images', path.basename(url))
+    : path.resolve('public', '.' + url);
+  try {
+    const meta = await sharp(file).metadata();
+    const { width, height } = meta.autoOrient || meta;
+    if (width && height) Object.assign(props, { width, height });
+  } catch {
+    // Keep the URL intact for the publication audit and the reader's retry control.
   }
 }
 
@@ -132,17 +140,18 @@ export function auroraShikiTransformer() {
 /**
  * Rehype plugin that transforms standard Markdown AST into Aurora's exact reader DOM:
  * - Wraps tables in <div class="table-scroll"> and strips inline align/style
- * - Adds intrinsic width/height + lazy decoding + .illustration class to local WebP images
+ * - Adds intrinsic width/height + lazy decoding + .illustration class to local images
  * - Adds target="_blank" rel="noopener noreferrer" to external links
  * - Groups top-level <h2> sections into <section class="chapter" id="partN"> with <h3 id="partN-M">
  */
 export function rehypeAuroraArticle() {
-  const publicDir = path.resolve(process.cwd(), 'public');
-
-  function transformTree(node) {
+  async function transformTree(node, state) {
     if (!node || typeof node !== 'object') return;
     if (node.type === 'element') {
       if ((node.tagName === 'th' || node.tagName === 'td') && node.properties) {
+        if (node.tagName === 'td' && /^[+−-]?[\d,]+(?:\.\d+)?%?$/.test(textOf(node).trim())) {
+          node.properties.className = ['numeric'];
+        }
         delete node.properties.align;
         delete node.properties.style;
       }
@@ -154,29 +163,19 @@ export function rehypeAuroraArticle() {
         }
       }
       if (node.tagName === 'img' && node.properties?.src) {
-        const src = String(node.properties.src);
-        const rel = decodeURIComponent(src).replace(/^\/+/, '');
-        const abs = /^assets\/articles\/obsidian\/[0-9a-f]{64}\.webp$/.test(rel)
-          ? path.resolve('src/note-images', path.basename(rel))
-          : path.join(publicDir, rel);
-        const dims = readWebpDimensions(abs);
-        node.properties.className = ['illustration'];
-        node.properties.loading = 'lazy';
-        node.properties.decoding = 'async';
-        const title = node.properties.title || path.basename(rel, path.extname(rel));
-        node.properties['data-title'] = String(title);
-        delete node.properties.title;
-        if (dims) {
-          node.properties.width = dims[0];
-          node.properties.height = dims[1];
-        }
+        await prepareImage(node);
+        state.images++;
       }
     }
 
     if (Array.isArray(node.children)) {
       for (let i = 0; i < node.children.length; i++) {
         const child = node.children[i];
-        transformTree(child);
+        const index = state.images;
+        await transformTree(child, state);
+        if (child.tagName === 'pre') node.children[i] = snippet(child);
+        if (child.tagName === 'blockquote' || (child.tagName === 'p' && node.type === 'root')) markCallout(child);
+        if (child.tagName === 'p' && state.images > index) node.children[i] = plate(child, index);
         if (child.type === 'element' && child.tagName === 'table') {
           const alreadyWrapped =
             node.type === 'element' &&
@@ -196,12 +195,12 @@ export function rehypeAuroraArticle() {
     }
   }
 
-  return (tree, file) => {
-    transformTree(tree);
+  return async (tree, file) => {
 
     const filePath = String(file?.history?.[0] || '').replace(/\\/g, '/');
     const isNote = filePath.includes('/src/content/notes/');
     if (!isNote) return;
+    await transformTree(tree, { images: 0 });
     const isRag = filePath.endsWith('/rag-basics.md');
 
     const sections = [];

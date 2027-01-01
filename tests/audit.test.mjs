@@ -50,6 +50,27 @@ function createFixture(t) {
   };
 }
 
+test('CSS URLs resolve against their stylesheet and respect the deployment prefix and filename case', t => {
+  const fx = createFixture(t);
+  fx.write('dist/index.html', '<body data-base="/aurora"></body>');
+  fx.write('dist/assets/字 体.woff2', 'test');
+  fx.write('dist/_astro/site.css', [
+    '@font-face{src:url("../assets/字%20体.woff2?v=1")}',
+    'a{background:url("/aurora/assets/字 体.woff2");mask:url(#shape)}',
+    'b{background:url(data:image/png;base64,abc);content:"url(no.png)"}',
+    'c{background:url(/assets/wrong.png)}',
+    'd{background:url(missing.png)}',
+    'e{--image:url("../assets/字 体.WOFF2")}',
+  ].join('\n'));
+  const { issues } = auditDist({ root: fx.root, outDir: path.join(fx.root, 'dist'), base: '/aurora' });
+  assert.deepEqual(issues.map(i => [i.file, i.line, i.column]), [
+    ['dist/_astro/site.css', 4, 14], ['dist/_astro/site.css', 5, 14], ['dist/_astro/site.css', 6, 11],
+  ]);
+  assert.match(issues[0].reason, /部署路径/);
+  assert.match(issues[1].reason, /_astro\/missing.png/);
+  assert.match(issues[2].reason, /大小写/);
+});
+
 function makeNote({
   title = '测试笔记：章节检查',
   rawTitle = '测试笔记',

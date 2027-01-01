@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { parse as parseHtml } from 'parse5';
+import { parse as parseCss, walk as walkCss } from 'css-tree';
 import { imageFiles, imagePrefix } from '../../../src/utils/note-images.ts';
 import { imageKey } from '../../../src/utils/read-image.ts';
 import { privateImages } from '../publication.mjs';
@@ -16,6 +17,35 @@ import {
   slash,
   walkHtml,
 } from './files.mjs';
+
+// A relative CSS URL resolves against the stylesheet, independent of the HTML route.
+function verifyStylesheets(outDir, label, inventory, base, issues) {
+  for (const file of inventory.list.filter(f => f.endsWith('.css'))) {
+    const ast = parseCss(fs.readFileSync(path.join(outDir, file), 'utf8'), {
+      positions: true,
+      parseCustomProperty: true,
+    });
+    walkCss(ast, {
+      visit: 'Url',
+      enter({ value, loc }) {
+        if (value.startsWith('#')) return;
+        const where = `${label}/${file}:${loc.start.line}:${loc.start.column}`;
+        try {
+          const target = localTarget(value, '/' + file, base);
+          if (!target) return;
+          const rel = target.path.slice(1);
+          if (inventory.exact.has(rel)) return;
+          const actual = inventory.lower.get(rel.toLowerCase());
+          issues.push(createIssue(where, value, actual
+            ? 'CSS 资源路径大小写不匹配，实际文件为 ' + actual
+            : 'CSS 资源不存在 ' + label + '/' + rel));
+        } catch (error) {
+          issues.push(createIssue(where, value, error.message));
+        }
+      },
+    });
+  }
+}
 
 function attrOf(node, name) {
   return node.attrs?.find(a => a.name === name)?.value;
@@ -390,6 +420,7 @@ export function auditDist({
   }
 
   const effectiveBase = configuredBase ?? detectedBodyBase ?? '/';
+  verifyStylesheets(absOut, outLabel, distInv, effectiveBase, issues);
   if (configuredBase !== null && detectedBodyBase !== null && configuredBase !== detectedBodyBase) {
     issues.push(
       createIssue(

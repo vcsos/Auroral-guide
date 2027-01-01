@@ -144,16 +144,16 @@
     },
     {
       "id": "symbols-fallback",
-      "file": "symbols-fallback.d5481825671b.woff2",
+      "file": "symbols-fallback.ee1bc31a8f4b.woff2",
       "source": "SourceHanSansSC.woff2",
-      "input": "3fe862a09f78afc8d50517a84a311f933c63115ee20a0aced535519157e2cc98",
-      "sha256": "d5481825671b68c8dd2cdbebf160355342afee325899b25a1890ec1f58307794",
-      "glyphs": 9,
-      "bytes": 2588,
-      "chars": "U+2190,U+2192,U+2318,U+2500,U+2502,U+2514,U+251C,U+26A0,U+2713"
+      "input": "cdcb1afc11e7de42fadab9941ca7ec5ae57970c24076780a14edd7f511398bad",
+      "sha256": "ee1bc31a8f4b13163c2870c0566d02c1bfadd49251816c0f2ec0bd2354a7e03e",
+      "glyphs": 11,
+      "bytes": 2752,
+      "chars": "U+2010-2011,U+2190,U+2192,U+2318,U+2500,U+2502,U+2514,U+251C,U+26A0,U+2713"
     }
   ],
-  "characters": 1409,
+  "characters": 1411,
   "platform": "✅ (U+2705) ✗ (U+2717) ❌ (U+274C) 🔥 (U+1F525) 🚫 (U+1F6AB)",
   "controls": "​ (U+200B) ️ (U+FE0F)"
 }

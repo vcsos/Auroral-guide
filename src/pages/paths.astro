@@ -76,10 +76,8 @@ const tracks = TRACKS.map(track => ({
   </div>
 
   <script>
-    import { badgeHtmlOf, getCompleted, getReadingMap } from '../scripts/storage';
+    import { badgeHtmlOf, getCompleted, getReadingMap, watchStore } from '../scripts/storage';
 
-    const completed = getCompleted();
-    const reading = getReadingMap();
     const books = [...document.querySelectorAll<HTMLDetailsElement>('.route-book')];
 
     // Restore previously opened track from history.state
@@ -88,30 +86,35 @@ const tracks = TRACKS.map(track => ({
       for (const b of books) b.open = b.id === chosenId;
     }
 
-    for (const book of books) {
-      const ids = (book.dataset.trackIds || '').split(',').filter(Boolean);
-      const finished = ids.filter(id => completed.has(id)).length;
-      const next = ids.find(id => !completed.has(id));
-      const status = !next
-        ? '已完成'
-        : finished || ids.some(id => reading[id]?.progress)
-          ? '学习中'
-          : '未开始';
+    function syncProgress() {
+      const completed = getCompleted();
+      const reading = getReadingMap();
+      for (const book of books) {
+        const ids = (book.dataset.trackIds || '').split(',').filter(Boolean);
+        const finished = ids.filter(id => completed.has(id)).length;
+        const next = ids.find(id => !completed.has(id));
+        const status = !next
+          ? '已完成'
+          : finished || ids.some(id => reading[id]?.progress)
+            ? '学习中'
+            : '未开始';
 
-      const countEl = book.querySelector<HTMLElement>('[data-track-count]');
-      if (countEl) countEl.textContent = `${finished} / ${ids.length}　${status}`;
+        const countEl = book.querySelector<HTMLElement>('[data-track-count]');
+        if (countEl) countEl.textContent = `${finished} / ${ids.length}　${status}`;
 
-      for (const link of book.querySelectorAll<HTMLAnchorElement>('a[data-lesson-id]')) {
-        const id = link.dataset.lessonId!;
-        const isNext = next === id;
-        link.classList.toggle('next-step', isNext);
-        const stateSlot = link.querySelector<HTMLElement>('.lesson-state');
-        if (stateSlot) {
-          stateSlot.innerHTML = isNext ? '<em>下一篇</em>' : badgeHtmlOf(id, completed, reading);
+        for (const link of book.querySelectorAll<HTMLAnchorElement>('a[data-lesson-id]')) {
+          const id = link.dataset.lessonId!;
+          const isNext = next === id;
+          link.classList.toggle('next-step', isNext);
+          const stateSlot = link.querySelector<HTMLElement>('.lesson-state');
+          if (stateSlot) {
+            stateSlot.innerHTML = isNext ? '<em>下一篇</em>' : badgeHtmlOf(id, completed, reading);
+          }
         }
       }
     }
-
+    syncProgress();
+    watchStore(['reading', 'done'], syncProgress);
     // Persist track open state and series context on navigation
     document.querySelector('main')?.addEventListener(
       'toggle',
