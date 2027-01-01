@@ -23,9 +23,9 @@ const { sheet } = Astro.props;
 const { Content } = await render(sheet);
 const shelfTitle = shelfById(sheet.data.dir)?.title || sheet.data.dir;
 ---
-<BaseLayout title={`${sheet.data.title} · 速查表 · Aurora`} description={sheet.data.intro} current="library">
+<BaseLayout title={`${sheet.data.title} · 速查手册 · Aurora`} description={sheet.data.intro} current="library">
   <div class="narrow page case-page cheatsheet-detail">
-    <a class="back" href={withBase('/cheatsheets')}><Fragment set:html={ic('back', 17)} />速查表</a>
+    <a class="back" href={withBase('/cheatsheets')}><Fragment set:html={ic('back', 17)} />速查手册</a>
     <div class="log-meta til-meta">
       <span>{shelfTitle}</span>
       <time datetime={sheet.data.date}>{sheet.data.date.replaceAll('-', '.')}</time>

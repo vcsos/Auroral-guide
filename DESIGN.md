@@ -291,6 +291,7 @@ tokens:
   - **无底框文本交互规则（全站硬性约定）**：所有水平标签切换（`.tabs button`、`.find-tabs button`、`.study-tablist button`）、二级导航（`.notes-nav a`）、分类筛选（`.filter a, .filter button`）以及页脚与行内文本操作按钮（`.foot button`、`.link`、`.back`、`.clear-filter`、`.retry`）在悬停时**严禁出现灰色背景底框（`background: none`）**，仅通过文字颜色变化（未选中 hover 变 `--blue`）配合底部 `--indicator`（2px）主色指示线或文字下划线反馈。
   - **图标与分段/描边控件**：顶栏图标按钮（`.utility`）、书签/关闭图标按钮及显式边框按钮（`.study-op`）允许使用 `--hover` 或 `--pale` 底色；二选一/三选一状态切换（如阅读状态、年份、交互实验模式）统一使用 `.study-options` 分段控件。
 - 分类筛选栏（`.filter`）统一规则：所有分类筛选（全部文章、精选推荐、开发短记、技术词典）统一采用纯文本水平底线风格，计数以无括号 `<small>` 紧跟标签文字（如 `全部 18`），选中项添加 `.picked` 显示 `--blue` 文字与底部 2px 蓝线。
+- 知识点标签（`.tag-chip`、`.tag-pill` 与标签详情标题）统一直接展示标签名称，**不加 `#` 前缀**。
 - 控件圆角 `--radius-control`，代码行内底 `--radius-code`，整块代码、表格外框和媒体 `--radius-block`，浮层 `--radius-panel`。只对颜色、边线、透明度使用 `--transition`，减少动态效果时用 `--reduced`。禁止滚动触发逐卡入场、悬浮抬升和内容位移动画。
 
 ### 字阶与节奏

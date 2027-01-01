@@ -16,7 +16,7 @@ const groups = buildTagGroups(notes);
     <div class="tag-cloud">
       {groups.map(group => (
         <a class="tag-chip" href={withBase(group.href)}>
-          <span>#{group.tag}</span>
+          <span>{group.tag}</span>
           <small>{group.notes.length}</small>
         </a>
       ))}

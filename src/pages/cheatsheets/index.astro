@@ -24,7 +24,7 @@ const { items: sheets } = await getCheatsheetIndex();
             <p class="series-desc">{sheet.data.intro}</p>
             {sheet.data.tags.length > 0 && (
               <div class="tag-pills">
-                {sheet.data.tags.map(t => <span class="tag-pill">#{t}</span>)}
+                {sheet.data.tags.map(t => <span class="tag-pill">{t}</span>)}
               </div>
             )}
             <a class="link series-more" href={withBase(`/cheatsheets/${sheet.id}`)}>

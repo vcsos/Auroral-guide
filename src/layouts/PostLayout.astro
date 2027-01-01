@@ -192,7 +192,7 @@ const bootPayload = {
       {note.data.tags.length > 0 && (
         <div class="note-tags" aria-label="文章标签">
           {note.data.tags.map(tag => (
-            <a class="tag-pill" href={withBase(tagHref(tag))}>#{tag}</a>
+            <a class="tag-pill" href={withBase(tagHref(tag))}>{tag}</a>
           ))}
         </div>
       )}
