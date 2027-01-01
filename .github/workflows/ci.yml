@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - main
+      - master
       - auroral-guide01-astro-migration
   pull_request:
 
